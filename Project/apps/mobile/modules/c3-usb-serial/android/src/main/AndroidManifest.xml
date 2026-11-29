@@ -1,0 +1,4 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- USB host is used when present; the app still installs on phones without it. -->
+  <uses-feature android:name="android.hardware.usb.host" android:required="false" />
+</manifest>

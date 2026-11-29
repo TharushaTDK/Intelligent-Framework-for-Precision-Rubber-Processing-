@@ -1,4 +1,6 @@
 Check,Status,Details
+Train/Validation SHA-256 match verified Stage-09 splits,PASS,Train=5d72e288e1686f0ea241dbd213d9566e716cbe4f405f8c3435dc0b8cca5b173c; Validation=bca33622d8a459c293cf7a754854a0a6bc20814ce5920cc0d2ba48559987c03f
+"Feature contract: 20 unique transformed features, volume once (numeric), area absent, all finite",PASS,Transformed=20; volume count=1
 Frozen Stage-09 Train row count,PASS,"Rows=16,246"
 Frozen Stage-09 Validation row count,PASS,"Rows=4,159"
 Stage-08 selected feature count,PASS,Features=17

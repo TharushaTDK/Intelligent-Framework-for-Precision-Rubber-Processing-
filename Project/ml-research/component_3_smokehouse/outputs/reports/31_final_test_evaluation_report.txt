@@ -1,12 +1,16 @@
-COMPONENT 3 - STAGE 31: LOCKED FINAL TEST EVALUATION
+COMPONENT 3 - STAGE 31: HELD-OUT TEST EVALUATION (REPEAT EVALUATION)
 ==============================================================================
+
+EVALUATION STATUS
+-----------------
+This is a repeat evaluation of the existing held-out test partition (SH01_B03, SH02_B04). The partition was evaluated earlier in the research process, so these results confirm the training pipeline but are not a first-time blind holdout or an independent external validation. Both smokehouses also appear in the development data, so these results do not measure performance on unseen smokehouses.
 
 METHODOLOGY
 -----------
 Train and Validation were combined into the full development dataset.
 Median imputation, StandardScaler and OneHotEncoder were fitted on Development only.
 Frozen Stage-19 and Stage-29 model configurations were refitted on Development only.
-The locked Final Test was opened only after all fitting steps were complete.
+The held-out test partition was read only after all fitting steps were complete.
 No Test row was used for preprocessing fit, model fit, weighting, tuning or reselection.
 
 DATA ISOLATION
@@ -49,6 +53,6 @@ Actual_Critical                 0                 18                   0
 
 FINAL STATUS
 ------------
-STAGE 31 LOCKED FINAL TEST EVALUATION: COMPLETE
+STAGE 31 HELD-OUT TEST EVALUATION (REPEAT): COMPLETE
 Methodological status: PASS
 No tuning, model reselection or threshold adjustment is permitted from these test results.

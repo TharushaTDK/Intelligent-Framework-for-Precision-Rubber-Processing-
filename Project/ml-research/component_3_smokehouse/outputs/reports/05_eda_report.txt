@@ -7,9 +7,9 @@ INPUT DATASET
 -------------
 Dataset: Component3_Dataset_Preprocessed.csv
 Rows: 24,463
-Columns: 17
+Columns: 18
 Missing cells: 0
-Processed SHA-256: 957c9c150b4b9a8bd303576473a46feb67ea5415b8a8b7c6dc5304bdb28f59eb
+Processed SHA-256: ebd4d8f5bff0b1bc582fd24b15a7e1c8abf6ce31b4b38131e914ebadcf4d25a1
 
 LAYER-LEVEL PATTERN
 -------------------
@@ -34,6 +34,42 @@ Predictor_For_Exploration  Pearson_Correlation_With_Remaining_Drying_Time  Absol
        Temperature_Change                                        0.098286              0.098286              24463
          Number_of_Sheets                                        0.045265              0.045265              24463
             Layer_Area_m2                                       -0.032782              0.032782              24463
+     Smokehouse_Volume_m3                                       -0.032782              0.032782              24463
+
+SMOKEHOUSE VOLUME
+-----------------
+Column: Smokehouse_Volume_m3 (cubic metres, m3)
+Min: 33.08  Max: 39.60  Mean (row-weighted): 36.2831  Median: 33.08
+Distinct values: [33.08, 39.6]
+
+Volume and area by smokehouse:
+               Records  Volume_m3  Unique_Volume_Values  Layer_Area_m2  Unique_Area_Values
+Smokehouse_ID                                                                             
+SH01             12445      33.08                     1           10.5                   1
+SH02             12018      39.60                     1           12.0                   1
+
+Max unique volume values per smokehouse across batches: 1
+Max unique volume values per smokehouse across layers: 1
+
+Area-volume pairing (rows):
+ Layer_Area_m2  Smokehouse_Volume_m3  Rows
+          10.5                 33.08 12445
+          12.0                 39.60 12018
+Area and volume are one-to-one aligned: True
+
+Row-level Pearson correlations with volume:
+  Smokehouse_ID (SH02 indicator): 1.000000
+  Layer_Area_m2: 1.000000
+  Number_of_Sheets: -0.451751
+  Temperature_C: 0.054779
+  Humidity_%: 0.040692
+  Remaining_Drying_Time: -0.032782
+
+Volume limitations:
+- Only two smokehouses exist, so there are only TWO independent volume values (33.08 and 39.60 m3). Repeated rows are not independent volume measurements.
+- Volume and Layer_Area_m2 are each fully determined by Smokehouse_ID (|r| = 1.0 with the SH02 indicator). They encode the same two-group distinction.
+- Correlations between volume and Number_of_Sheets, temperature, humidity or drying time only reflect differences between SH01 and SH02. They do NOT show that volume independently affects drying duration or fire risk, and no claim is made that volume improves model accuracy.
+- Volume values come from an assumed gable-roof dimensional scenario and are not physically verified.
 
 FIRE-RISK CLASS DISTRIBUTION
 ----------------------------
@@ -76,15 +112,18 @@ FIGURES
 
 PASS / FAIL CHECKS
 ------------------
-                                             Check Status                 Details
-                                Expected row count   PASS             Rows=24,463
-                         Expected 17-column schema   PASS              Columns=17
-         Preprocessed dataset has no missing cells   PASS         Missing cells=0
-                               No exact duplicates   PASS     Duplicate members=0
-                     No duplicate observation keys   PASS            Extra keys=0
-                 Expected 36 Batch-Layer sequences   PASS            Sequences=36
-Expected 4,098 unique hourly fire-risk assessments   PASS       Assessments=4,098
-                 Expected Warning assessment count   PASS Warning assessments=156
-                Expected Critical assessment count   PASS Critical assessments=26
+                                                                    Check Status                                                          Details
+                                                       Expected row count   PASS                                                      Rows=24,463
+                        Processed dataset SHA-256 matches Stage-04 output   PASS ebd4d8f5bff0b1bc582fd24b15a7e1c8abf6ce31b4b38131e914ebadcf4d25a1
+                                                Expected 18-column schema   PASS                                                       Columns=18
+Volume fixed per smokehouse (SH01=33.08, SH02=39.60; UNVERIFIED scenario)   PASS                                    {'SH01': 33.08, 'SH02': 39.6}
+                                Volume constant across batches and layers   PASS                   Max unique per smokehouse: batches=1, layers=1
+                                Preprocessed dataset has no missing cells   PASS                                                  Missing cells=0
+                                                      No exact duplicates   PASS                                              Duplicate members=0
+                                            No duplicate observation keys   PASS                                                     Extra keys=0
+                                        Expected 36 Batch-Layer sequences   PASS                                                     Sequences=36
+                       Expected 4,098 unique hourly fire-risk assessments   PASS                                                Assessments=4,098
+                                        Expected Warning assessment count   PASS                                          Warning assessments=156
+                                       Expected Critical assessment count   PASS                                          Critical assessments=26
 
 STAGE 05 STATUS: PASS

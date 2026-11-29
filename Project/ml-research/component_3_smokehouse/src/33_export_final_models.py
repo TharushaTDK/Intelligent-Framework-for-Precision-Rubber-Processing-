@@ -2,8 +2,9 @@ from pathlib import Path
 import ast
 import hashlib
 import json
+import os
 import platform
-import shutil
+import re
 import sys
 
 import joblib
@@ -24,17 +25,41 @@ from xgboost import XGBClassifier
 
 # ============================================================
 # COMPONENT 3 - STAGE 33:
-# EXPORT FINAL INFERENCE PIPELINES
+# RESEARCH-ONLY PIPELINE EXPORT (BACKEND DEPLOYMENT DISABLED)
 # ============================================================
 #
 # Purpose:
-#   Package the exact frozen Stage-31 model behavior for backend
-#   inference.
+#   Package the frozen Stage-31 research model behavior as
+#   RESEARCH artifacts only, under artifacts/pipelines/.
 #
-# Exported runtime artifacts:
+# SAFETY DESIGN (fail closed):
 #
-#   drying_time_pipeline.pkl
-#   fire_risk_pipeline.pkl
+#   - This script NEVER writes, copies or replaces anything under
+#     the backend directory (models, metadata, inference contract,
+#     preprocessing). There is no deployment code path and no
+#     override / force option.
+#   - A preflight (section 4B) runs BEFORE any data is loaded, any
+#     model is fitted or any file is written. Every write target is
+#     validated by resolved real path (symlinks/junctions followed),
+#     hard-link count and samefile checks; targets must already exist
+#     and be on an explicit research allowlist. Any integrity failure
+#     raises before a single byte is written.
+#   - The research classifier is MULTICLASS XGBoost XGB_03
+#     (multi:softprob, argmax). It is NOT the active backend Ordinal
+#     XGBoost pipeline and is never labelled or exported as one.
+#   - Operational promotion readiness is evaluated and recorded but
+#     never acted upon. Execution checks, accuracy, serialization or
+#     reload success do NOT imply promotion eligibility. XGB_03 fails
+#     the Critical-recall guardrail (Stage 30 and Stage 31) and is
+#     NOT eligible as an operational Critical-fire alarm.
+#   - Research/backend input-schema differences (for example
+#     Smokehouse_Volume_m3 vs Layer_Area_m2) are detected and
+#     reported; columns are never renamed or substituted.
+#
+# Research artifacts (pre-existing files, overwritten in place):
+#
+#   artifacts/pipelines/drying_time_pipeline.pkl
+#   artifacts/pipelines/fire_risk_pipeline.pkl  (multiclass XGB_03)
 #
 # Each pipeline includes:
 #   - median imputation for numeric features
@@ -97,20 +122,9 @@ BACKEND_MODEL_DIR = (
     / "component_3_smokehouse"
 )
 
-REPORT_DIR.mkdir(
-    parents=True,
-    exist_ok=True,
-)
-
-PIPELINE_ARTIFACT_DIR.mkdir(
-    parents=True,
-    exist_ok=True,
-)
-
-BACKEND_MODEL_DIR.mkdir(
-    parents=True,
-    exist_ok=True,
-)
+# No directories are created by this script. Required directories
+# must already exist; this is verified by the section-4B preflight.
+# BACKEND_MODEL_DIR is referenced READ-ONLY (protection checks only).
 
 TRAIN_PATH = (
     SPLIT_DIR
@@ -187,6 +201,9 @@ RESEARCH_CLS_PIPELINE_PATH = (
     / "fire_risk_pipeline.pkl"
 )
 
+# PROTECTED, READ-ONLY backend paths. They are hashed before and
+# after execution and rejected as write targets. This script never
+# writes to any of them.
 BACKEND_REG_PIPELINE_PATH = (
     BACKEND_MODEL_DIR
     / "drying_time_pipeline.pkl"
@@ -467,6 +484,576 @@ def normalize_label_column(
         .astype(str)
         .str.strip()
     )
+
+
+# ============================================================
+# 4B. FAIL-CLOSED EXPORT PREFLIGHT
+# ============================================================
+#
+# Runs BEFORE any data is loaded, any model is fitted and any file
+# is written. Everything in this section is read-only.
+#
+# Two separate outcomes are produced:
+#
+#   (a) RESEARCH-EXPORT INTEGRITY  - must pass, otherwise the script
+#       raises here and nothing is written.
+#   (b) OPERATIONAL PROMOTION READINESS - evaluated and recorded only.
+#       This script contains no deployment path, so (b) can never
+#       cause a backend write, and a PASS of (a) never implies (b).
+
+BACKEND_ROOT = (
+    PROJECT_ROOT / "backend"
+).resolve()
+
+RESEARCH_ROOT = ROOT.resolve()
+
+RESEARCH_WRITE_DIRS = (
+    (RESEARCH_ROOT / "artifacts" / "pipelines").resolve(),
+    (RESEARCH_ROOT / "outputs" / "reports").resolve(),
+)
+
+# Explicit allowlist: the only files this script may write.
+RESEARCH_WRITE_TARGETS = (
+    RESEARCH_REG_PIPELINE_PATH,
+    RESEARCH_CLS_PIPELINE_PATH,
+    CHECKS_PATH,
+    SUMMARY_PATH,
+    REPORT_PATH,
+)
+
+PROTECTED_BACKEND_FILES = (
+    BACKEND_REG_PIPELINE_PATH,
+    BACKEND_CLS_PIPELINE_PATH,
+    BACKEND_METADATA_PATH,
+    BACKEND_CONTRACT_PATH,
+    BACKEND_MODEL_DIR / "feature_builder.py",
+    BACKEND_MODEL_DIR / "model_loader.py",
+    BACKEND_MODEL_DIR / "ordinal_fire_risk_pipeline.py",
+)
+
+STAGE09_SPLIT_REPORT_PATH = (
+    REPORT_DIR / "09_batch_aware_split_report.txt"
+)
+
+STAGE10_PREPROCESSOR_METADATA_PATH = (
+    ROOT
+    / "artifacts"
+    / "preprocessing"
+    / "component3_feature_preprocessor_metadata.json"
+)
+
+STAGE30_SUMMARY_PATH = (
+    REPORT_DIR / "30_group_cross_validation_summary.json"
+)
+
+EXPECTED_RESEARCH_FEATURES = [
+    "Smokehouse_ID",
+    "Layer_ID",
+    "Temperature_C",
+    "Humidity_%",
+    "Elapsed_Drying_Hours",
+    "Number_of_Sheets",
+    "Smokehouse_Volume_m3",
+    "Temperature_Rate_per_10min",
+    "Humidity_Rate_per_10min",
+    "Temperature_Change_30m",
+    "Humidity_Change_30m",
+    "Temperature_Change_60m",
+    "Humidity_Change_60m",
+    "Temperature_RollStd_30m",
+    "Humidity_RollStd_30m",
+    "Temperature_RollStd_60m",
+    "Humidity_RollStd_60m",
+]
+
+EXPECTED_TRANSFORMED_FEATURES = [
+    "Temperature_C",
+    "Humidity_%",
+    "Elapsed_Drying_Hours",
+    "Number_of_Sheets",
+    "Smokehouse_Volume_m3",
+    "Temperature_Rate_per_10min",
+    "Humidity_Rate_per_10min",
+    "Temperature_Change_30m",
+    "Humidity_Change_30m",
+    "Temperature_Change_60m",
+    "Humidity_Change_60m",
+    "Temperature_RollStd_30m",
+    "Humidity_RollStd_30m",
+    "Temperature_RollStd_60m",
+    "Humidity_RollStd_60m",
+    "Smokehouse_ID_SH01",
+    "Smokehouse_ID_SH02",
+    "Layer_ID_L1",
+    "Layer_ID_L2",
+    "Layer_ID_L3",
+]
+
+# Identity of the research classifier built by this script.
+RESEARCH_CLASSIFIER_IDENTITY = {
+    "model_family": "XGBoost",
+    "trial": "XGB_03",
+    "estimator_class": "XGBClassifier",
+    "objective": "multi:softprob",
+    "classifier_type": "multiclass_argmax",
+    "is_ordinal": False,
+}
+
+# Class name of the ACTIVE backend classifier. The research
+# classifier must never be presented as, or replace, this pipeline.
+ACTIVE_BACKEND_CLASSIFIER_CLASS = "OrdinalFireRiskPipeline"
+
+# Existing project guardrails (unchanged).
+WARNING_RECALL_REQUIREMENT = 0.80
+CRITICAL_RECALL_REQUIREMENT = 0.50
+
+
+def _norm(path):
+    return os.path.normcase(
+        os.path.abspath(str(path))
+    )
+
+
+def _is_within(path, root):
+    path_text = _norm(path)
+    root_text = _norm(root)
+    return (
+        path_text == root_text
+        or path_text.startswith(
+            root_text.rstrip(os.sep) + os.sep
+        )
+    )
+
+
+def _path_has_link(path):
+    # Reject symlinks / junctions anywhere in the path chain.
+    current = Path(os.path.abspath(str(path)))
+    for part in [current, *current.parents]:
+        if part.is_symlink():
+            return True
+        is_junction = getattr(part, "is_junction", None)
+        if is_junction is not None and is_junction():
+            return True
+    return False
+
+
+def resolve_research_write_target(path):
+    """
+    Return the verified real path of an allowed research write
+    target, or raise. Called during preflight for every target and
+    again immediately before each write.
+    """
+    candidate = Path(path)
+
+    if not candidate.is_absolute():
+        raise RuntimeError(
+            f"Write target is not absolute: {candidate}"
+        )
+
+    if not candidate.exists():
+        raise RuntimeError(
+            "Write target does not already exist; creating new "
+            f"files is not permitted: {candidate}"
+        )
+
+    if not candidate.is_file():
+        raise RuntimeError(
+            f"Write target is not a regular file: {candidate}"
+        )
+
+    if _path_has_link(candidate):
+        raise RuntimeError(
+            "Write target path contains a symlink or junction: "
+            f"{candidate}"
+        )
+
+    real = candidate.resolve(strict=True)
+
+    if _norm(real) != _norm(candidate):
+        raise RuntimeError(
+            "Write target resolves to a different real path: "
+            f"{candidate} -> {real}"
+        )
+
+    if _is_within(real, BACKEND_ROOT) or _is_within(
+        candidate, BACKEND_ROOT
+    ):
+        raise RuntimeError(
+            "Write target is inside the protected backend "
+            f"directory: {real}"
+        )
+
+    for protected in PROTECTED_BACKEND_FILES:
+        if protected.exists() and os.path.samefile(
+            real, protected
+        ):
+            raise RuntimeError(
+                "Write target is the same file as protected "
+                f"backend file {protected}"
+            )
+
+    if os.stat(real).st_nlink != 1:
+        raise RuntimeError(
+            "Write target has additional hard links: "
+            f"{real}"
+        )
+
+    if not any(
+        _norm(real.parent) == _norm(allowed_dir)
+        for allowed_dir in RESEARCH_WRITE_DIRS
+    ):
+        raise RuntimeError(
+            "Write target is outside the research output "
+            f"directories: {real}"
+        )
+
+    if _norm(real) not in {
+        _norm(Path(target).resolve())
+        for target in RESEARCH_WRITE_TARGETS
+    }:
+        raise RuntimeError(
+            "Write target is not on the explicit research "
+            f"allowlist: {real}"
+        )
+
+    return real
+
+
+def _read_json(path):
+    with open(path, "r", encoding="utf-8") as handle:
+        return json.load(handle)
+
+
+def _as_float(value):
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+print("=" * 78)
+print("STAGE 33 PREFLIGHT (read-only, before any load/fit/write)")
+print("=" * 78)
+
+integrity_failures = []
+preflight_records = []
+
+
+def _record(group, name, passed, detail=""):
+    preflight_records.append(
+        {
+            "Group": group,
+            "Check": name,
+            "Status": "PASS" if passed else "FAIL",
+            "Detail": detail,
+        }
+    )
+    if group == "INTEGRITY" and not passed:
+        integrity_failures.append(f"{name}: {detail}")
+
+
+# ---- (a1) Output destinations ----------------------------------
+for target in RESEARCH_WRITE_TARGETS:
+    try:
+        resolve_research_write_target(target)
+        _record("INTEGRITY", f"Write target allowed: {target.name}", True)
+    except Exception as error:
+        _record(
+            "INTEGRITY",
+            f"Write target allowed: {target.name}",
+            False,
+            str(error),
+        )
+
+for directory in (REPORT_DIR, PIPELINE_ARTIFACT_DIR):
+    _record(
+        "INTEGRITY",
+        f"Directory already exists: {directory.name}",
+        directory.is_dir(),
+        str(directory),
+    )
+
+# ---- (a2) Protected backend files: hash snapshot (read-only) ----
+PROTECTED_BACKEND_HASHES_BEFORE = {}
+for protected in PROTECTED_BACKEND_FILES:
+    if protected.exists():
+        PROTECTED_BACKEND_HASHES_BEFORE[str(protected)] = (
+            sha256_file(protected)
+        )
+    else:
+        PROTECTED_BACKEND_HASHES_BEFORE[str(protected)] = None
+
+# ---- (a3) Current dataset split integrity ----------------------
+try:
+    stage10_meta = _read_json(STAGE10_PREPROCESSOR_METADATA_PATH)
+    split_report_text = STAGE09_SPLIT_REPORT_PATH.read_text(
+        encoding="utf-8"
+    )
+    test_match = re.search(
+        r"Test SHA-256:\s*([0-9a-f]{64})",
+        split_report_text,
+    )
+    expected_split_hashes = {
+        "train": stage10_meta.get("train_sha256"),
+        "validation": stage10_meta.get("validation_sha256"),
+        "test": test_match.group(1) if test_match else None,
+    }
+    for name, path in (
+        ("train", TRAIN_PATH),
+        ("validation", VALIDATION_PATH),
+        ("test", TEST_PATH),
+    ):
+        expected = expected_split_hashes[name]
+        actual = sha256_file(path) if path.exists() else None
+        _record(
+            "INTEGRITY",
+            f"{name} split hash matches recorded current hash",
+            expected is not None and actual == expected,
+            f"expected={expected} actual={actual}",
+        )
+except Exception as error:
+    _record(
+        "INTEGRITY",
+        "Split hash records readable",
+        False,
+        str(error),
+    )
+
+# ---- (a4) Research feature contract ----------------------------
+try:
+    preflight_features = (
+        pd.read_csv(REG_FEATURE_LIST_PATH)["Feature"]
+        .astype(str)
+        .tolist()
+    )
+    preflight_cls_features = (
+        pd.read_csv(CLS_FEATURE_LIST_PATH)["Feature"]
+        .astype(str)
+        .tolist()
+    )
+    _record(
+        "INTEGRITY",
+        "Stage-08 features equal expected research contract",
+        preflight_features == EXPECTED_RESEARCH_FEATURES
+        and preflight_cls_features == EXPECTED_RESEARCH_FEATURES,
+        f"{len(preflight_features)} features",
+    )
+    _record(
+        "INTEGRITY",
+        "Smokehouse_Volume_m3 present, Layer_Area_m2 absent",
+        "Smokehouse_Volume_m3" in preflight_features
+        and "Layer_Area_m2" not in preflight_features,
+    )
+except Exception as error:
+    _record(
+        "INTEGRITY",
+        "Stage-08 feature lists readable",
+        False,
+        str(error),
+    )
+
+# ---- (a5) Regression artifact identity -------------------------
+try:
+    stage19_summary = _read_json(REG_SELECTION_SUMMARY_PATH)
+    recorded_reg_sha = (
+        stage19_summary.get("artifact", {}).get("final_sha256")
+    )
+    actual_reg_sha = sha256_file(REG_SELECTED_ARTIFACT_PATH)
+    _record(
+        "INTEGRITY",
+        "Selected regression artifact hash matches Stage 19",
+        recorded_reg_sha is not None
+        and actual_reg_sha == recorded_reg_sha,
+        f"sha256={actual_reg_sha}",
+    )
+    _record(
+        "INTEGRITY",
+        "Stage 19 selection is Gradient_Boosting GB_02",
+        stage19_summary.get("selected_model_family")
+        == "Gradient_Boosting"
+        and stage19_summary.get("selected_trial_id") == "GB_02",
+    )
+except Exception as error:
+    _record(
+        "INTEGRITY",
+        "Stage 19 regression selection readable",
+        False,
+        str(error),
+    )
+
+# ---- (a6) Classification configuration identity ----------------
+try:
+    preflight_cls_config = pd.read_csv(
+        CLS_SELECTION_CONFIG_PATH
+    ).iloc[0]
+    preflight_cls_params = json.loads(
+        preflight_cls_config["Parameters_JSON"]
+    )
+    _record(
+        "INTEGRITY",
+        "Stage 29 selection is multiclass XGBoost XGB_03",
+        str(preflight_cls_config["Model_Family"])
+        == RESEARCH_CLASSIFIER_IDENTITY["model_family"]
+        and str(preflight_cls_config["Trial"])
+        == RESEARCH_CLASSIFIER_IDENTITY["trial"]
+        and preflight_cls_params.get("objective")
+        == RESEARCH_CLASSIFIER_IDENTITY["objective"],
+        f"objective={preflight_cls_params.get('objective')}",
+    )
+except Exception as error:
+    _record(
+        "INTEGRITY",
+        "Stage 29 selection readable",
+        False,
+        str(error),
+    )
+
+# ---- (b) Operational promotion readiness (recorded only) -------
+promotion_blockers = []
+
+try:
+    backend_contract = _read_json(BACKEND_CONTRACT_PATH)
+except Exception as error:
+    backend_contract = {}
+    promotion_blockers.append(
+        f"Backend inference contract unreadable: {error}"
+    )
+
+active_classifier_class = (
+    backend_contract.get("classification_output", {})
+    .get("pipeline_class")
+)
+backend_ordered_features = (
+    backend_contract.get("input_contract", {})
+    .get("ordered_features")
+)
+
+classifier_identity_compatible = (
+    active_classifier_class is not None
+    and active_classifier_class
+    == RESEARCH_CLASSIFIER_IDENTITY["estimator_class"]
+)
+if not classifier_identity_compatible:
+    promotion_blockers.append(
+        "Classifier identity mismatch: research classifier is "
+        "multiclass XGBClassifier XGB_03; active backend classifier "
+        f"is {active_classifier_class}. XGB_03 must not replace it."
+    )
+
+if isinstance(backend_ordered_features, list):
+    research_only = [
+        f for f in EXPECTED_RESEARCH_FEATURES
+        if f not in backend_ordered_features
+    ]
+    backend_only = [
+        f for f in backend_ordered_features
+        if f not in EXPECTED_RESEARCH_FEATURES
+    ]
+    schema_compatible = (
+        backend_ordered_features == EXPECTED_RESEARCH_FEATURES
+    )
+else:
+    research_only = list(EXPECTED_RESEARCH_FEATURES)
+    backend_only = []
+    schema_compatible = False
+
+if not schema_compatible:
+    promotion_blockers.append(
+        "Input schema mismatch with backend contract: research-only "
+        f"features {research_only}; backend-only features "
+        f"{backend_only}. Names, order and semantics must agree; "
+        "no renaming or substitution is performed."
+    )
+
+try:
+    stage30_cls = _read_json(STAGE30_SUMMARY_PATH).get(
+        "classification", {}
+    )
+except Exception:
+    stage30_cls = {}
+try:
+    stage31_cls_preflight = _read_json(STAGE31_SUMMARY_PATH).get(
+        "classification", {}
+    )
+except Exception:
+    stage31_cls_preflight = {}
+
+GUARDRAIL_EVIDENCE = {
+    "stage30_pooled_oof": {
+        "Warning_Recall": _as_float(
+            stage30_cls.get("pooled_oof_warning_recall")
+        ),
+        "Critical_Recall": _as_float(
+            stage30_cls.get("pooled_oof_critical_recall")
+        ),
+    },
+    "stage31_repeat_test": {
+        "Warning_Recall": _as_float(
+            stage31_cls_preflight.get("Warning_Recall")
+        ),
+        "Critical_Recall": _as_float(
+            stage31_cls_preflight.get("Critical_Recall")
+        ),
+    },
+}
+
+for source, values in GUARDRAIL_EVIDENCE.items():
+    warning_value = values["Warning_Recall"]
+    critical_value = values["Critical_Recall"]
+    values["Warning_Guardrail_Pass"] = (
+        warning_value is not None
+        and warning_value >= WARNING_RECALL_REQUIREMENT
+    )
+    values["Critical_Guardrail_Pass"] = (
+        critical_value is not None
+        and critical_value >= CRITICAL_RECALL_REQUIREMENT
+    )
+    if not values["Warning_Guardrail_Pass"]:
+        promotion_blockers.append(
+            f"{source}: Warning recall {warning_value} < "
+            f"{WARNING_RECALL_REQUIREMENT} (or missing)."
+        )
+    if not values["Critical_Guardrail_Pass"]:
+        promotion_blockers.append(
+            f"{source}: Critical recall {critical_value} < "
+            f"{CRITICAL_RECALL_REQUIREMENT} (or missing)."
+        )
+
+# Deployment authorization cannot be granted by this script.
+promotion_blockers.append(
+    "No deployment authorization: this script has no deployment "
+    "path. Any operational promotion requires a separate, explicitly "
+    "authorized and validated deployment process."
+)
+
+OPERATIONAL_PROMOTION_ELIGIBLE = False  # fixed; see blockers
+
+for blocker in promotion_blockers:
+    _record("PROMOTION", "Promotion blocker", False, blocker)
+
+for record in preflight_records:
+    print(
+        f"[{record['Group']:<9}] {record['Status']:<4} "
+        f"{record['Check']}"
+        + (f" -- {record['Detail']}" if record["Detail"] else "")
+    )
+
+print(
+    "\nOperational promotion eligible: "
+    f"{OPERATIONAL_PROMOTION_ELIGIBLE} "
+    f"({len(promotion_blockers)} blockers)"
+)
+
+if integrity_failures:
+    raise RuntimeError(
+        "Stage 33 preflight FAILED; nothing was written:\n  - "
+        + "\n  - ".join(integrity_failures)
+    )
+
+print(
+    "Research-export integrity preflight: PASS "
+    "(research artifacts only; backend writes are impossible)."
+)
 
 
 # ============================================================
@@ -980,1017 +1567,475 @@ print(
 
 
 # ============================================================
-# 11. SAVE RESEARCH PIPELINE ARTIFACTS
-# ============================================================
-
-joblib.dump(
-    regression_pipeline,
-    RESEARCH_REG_PIPELINE_PATH,
-)
-
-joblib.dump(
-    classification_pipeline,
-    RESEARCH_CLS_PIPELINE_PATH,
-)
-
-research_reg_hash = (
-    sha256_file(
-        RESEARCH_REG_PIPELINE_PATH
-    )
-)
-
-research_cls_hash = (
-    sha256_file(
-        RESEARCH_CLS_PIPELINE_PATH
-    )
-)
-
-
-# ============================================================
-# 12. COPY TO BACKEND RUNTIME LOCATION
-# ============================================================
-
-shutil.copy2(
-    RESEARCH_REG_PIPELINE_PATH,
-    BACKEND_REG_PIPELINE_PATH,
-)
-
-shutil.copy2(
-    RESEARCH_CLS_PIPELINE_PATH,
-    BACKEND_CLS_PIPELINE_PATH,
-)
-
-backend_reg_hash = (
-    sha256_file(
-        BACKEND_REG_PIPELINE_PATH
-    )
-)
-
-backend_cls_hash = (
-    sha256_file(
-        BACKEND_CLS_PIPELINE_PATH
-    )
-)
-
-reg_copy_identical = (
-    research_reg_hash
-    == backend_reg_hash
-)
-
-cls_copy_identical = (
-    research_cls_hash
-    == backend_cls_hash
-)
-
-if not (
-    reg_copy_identical
-    and cls_copy_identical
-):
-    raise RuntimeError(
-        "Backend pipeline copy hash "
-        "does not match research artifact."
-    )
-
-
-# ============================================================
-# 13. ARTIFACT INTEGRITY:
-#     REPRODUCE STAGE-31 PREDICTIONS
+# 11. CLASSIFIER IDENTITY AND TRANSFORMED CONTRACT (IN MEMORY)
 # ============================================================
 #
-# Test was already legitimately opened in Stage 31.
-# Here it is used ONLY to verify that exported artifacts reproduce
-# the saved Stage-31 predictions. No metrics or tuning are done.
+# The fitted research classifier is MULTICLASS XGBoost XGB_03
+# (multi:softprob, argmax). It is NOT the active backend Ordinal
+# XGBoost pipeline and is never labelled or exported as one.
 
-test_df = pd.read_csv(
-    TEST_PATH
-)
+fitted_reg_model = regression_pipeline.named_steps["model"]
+fitted_cls_model = classification_pipeline.named_steps["model"]
 
-for feature in (
-    NUMERIC_FEATURES
+identity_errors = []
+
+if not isinstance(fitted_reg_model, GradientBoostingRegressor):
+    identity_errors.append(
+        "Research regression model is not GradientBoostingRegressor."
+    )
+
+if (
+    type(fitted_cls_model).__name__
+    != RESEARCH_CLASSIFIER_IDENTITY["estimator_class"]
 ):
-    test_df[
-        feature
-    ] = pd.to_numeric(
-        test_df[
-            feature
-        ],
+    identity_errors.append(
+        "Research classifier is not XGBClassifier."
+    )
+
+if (
+    fitted_cls_model.get_params().get("objective")
+    != RESEARCH_CLASSIFIER_IDENTITY["objective"]
+):
+    identity_errors.append(
+        "Research classifier objective is not multi:softprob."
+    )
+
+if [int(c) for c in getattr(fitted_cls_model, "classes_", [])] != [
+    0,
+    1,
+    2,
+]:
+    identity_errors.append(
+        "Research classifier classes are not [0, 1, 2] "
+        "(Normal, Warning, Critical)."
+    )
+
+if (
+    type(classification_pipeline).__name__
+    == ACTIVE_BACKEND_CLASSIFIER_CLASS
+    or hasattr(classification_pipeline, "model_o1")
+    or hasattr(classification_pipeline, "model_o2")
+):
+    identity_errors.append(
+        "Research classifier presents as the ordinal pipeline."
+    )
+
+if selected_cls_trial != RESEARCH_CLASSIFIER_IDENTITY["trial"]:
+    identity_errors.append(
+        f"Selected classification trial is {selected_cls_trial}, "
+        "not XGB_03."
+    )
+
+if list(SELECTED_FEATURES) != EXPECTED_RESEARCH_FEATURES:
+    identity_errors.append(
+        "Selected raw features differ from the research contract."
+    )
+
+if reg_transformed_names != EXPECTED_TRANSFORMED_FEATURES:
+    identity_errors.append(
+        "Transformed feature names/order differ from the research "
+        "contract (20 features, Smokehouse_Volume_m3 at position 5)."
+    )
+
+if identity_errors:
+    raise RuntimeError(
+        "Model identity / contract check failed; nothing was "
+        "written:\n  - " + "\n  - ".join(identity_errors)
+    )
+
+
+# ============================================================
+# 12. VERIFY STAGE-31 REPRODUCTION IN MEMORY (BEFORE ANY WRITE)
+# ============================================================
+#
+# The held-out test partition was already evaluated in Stage 31
+# (repeat evaluation). Here it is used ONLY to confirm that the
+# in-memory pipelines reproduce the saved Stage-31 predictions.
+# No metrics, tuning, threshold change or selection occurs.
+
+test_df = pd.read_csv(TEST_PATH)
+
+for feature in NUMERIC_FEATURES:
+    test_df[feature] = pd.to_numeric(
+        test_df[feature],
         errors="coerce",
     )
 
-X_test_raw = (
-    test_df[
-        SELECTED_FEATURES
-    ].copy()
-)
+X_test_raw = test_df[SELECTED_FEATURES].copy()
 
-stage31_reg_predictions = (
-    pd.read_csv(
-        STAGE31_REG_PREDICTIONS_PATH
-    )
-)
+stage31_reg_predictions = pd.read_csv(STAGE31_REG_PREDICTIONS_PATH)
+stage31_cls_predictions = pd.read_csv(STAGE31_CLS_PREDICTIONS_PATH)
 
-stage31_cls_predictions = (
-    pd.read_csv(
-        STAGE31_CLS_PREDICTIONS_PATH
-    )
-)
+saved_reg_pred = pd.to_numeric(
+    stage31_reg_predictions["Predicted_Remaining_Drying_Time"],
+    errors="raise",
+).to_numpy()
 
-exported_reg_pred = (
-    regression_pipeline.predict(
-        X_test_raw
-    )
-)
+saved_cls_pred = pd.to_numeric(
+    stage31_cls_predictions["y_pred_int"],
+    errors="raise",
+).to_numpy(dtype=int)
 
-exported_cls_pred = (
-    classification_pipeline.predict(
-        X_test_raw
-    )
-    .astype(int)
+inmemory_reg_pred = regression_pipeline.predict(X_test_raw)
+inmemory_cls_pred = (
+    classification_pipeline.predict(X_test_raw).astype(int)
 )
-
-saved_reg_pred = (
-    pd.to_numeric(
-        stage31_reg_predictions[
-            "Predicted_Remaining_Drying_Time"
-        ],
-        errors="raise",
-    )
-    .to_numpy()
-)
-
-if "y_pred_int" in (
-    stage31_cls_predictions.columns
-):
-    saved_cls_pred = (
-        pd.to_numeric(
-            stage31_cls_predictions[
-                "y_pred_int"
-            ],
-            errors="raise",
-        )
-        .to_numpy(
-            dtype=int
-        )
-    )
-else:
-    saved_cls_pred = (
-        stage31_cls_predictions[
-            "Predicted_Fire_Risk_Label"
-        ]
-        .map(
-            CLASS_TO_INT
-        )
-        .to_numpy(
-            dtype=int
-        )
-    )
 
 reg_prediction_match = bool(
     np.allclose(
-        exported_reg_pred,
+        inmemory_reg_pred,
         saved_reg_pred,
         rtol=1e-10,
         atol=1e-10,
     )
 )
-
 cls_prediction_match = bool(
-    np.array_equal(
-        exported_cls_pred,
-        saved_cls_pred,
-    )
+    np.array_equal(inmemory_cls_pred, saved_cls_pred)
 )
 
-if not (
-    reg_prediction_match
-    and cls_prediction_match
-):
+if not (reg_prediction_match and cls_prediction_match):
     raise RuntimeError(
-        "Exported pipelines do not "
-        "reproduce Stage-31 predictions."
+        "In-memory pipelines do not reproduce Stage-31 predictions; "
+        "nothing was written."
     )
 
-# Reload backend copies and verify once more.
-backend_reg_pipeline = (
-    joblib.load(
-        BACKEND_REG_PIPELINE_PATH
-    )
+
+# ============================================================
+# 13. WRITE RESEARCH PIPELINE ARTIFACTS (GUARDED)
+# ============================================================
+#
+# Only the two pre-existing research pipeline files are written.
+# Each destination is re-validated immediately before writing.
+
+reg_write_target = resolve_research_write_target(
+    RESEARCH_REG_PIPELINE_PATH
 )
+joblib.dump(regression_pipeline, reg_write_target)
 
-backend_cls_pipeline = (
-    joblib.load(
-        BACKEND_CLS_PIPELINE_PATH
-    )
+cls_write_target = resolve_research_write_target(
+    RESEARCH_CLS_PIPELINE_PATH
 )
+joblib.dump(classification_pipeline, cls_write_target)
 
-backend_reg_pred = (
-    backend_reg_pipeline.predict(
-        X_test_raw
-    )
-)
+research_reg_hash = sha256_file(reg_write_target)
+research_cls_hash = sha256_file(cls_write_target)
 
-backend_cls_pred = (
-    backend_cls_pipeline.predict(
-        X_test_raw
-    )
-    .astype(int)
-)
+reloaded_reg_pipeline = joblib.load(reg_write_target)
+reloaded_cls_pipeline = joblib.load(cls_write_target)
 
-backend_reg_reload_match = bool(
+research_reg_reload_match = bool(
     np.allclose(
-        backend_reg_pred,
+        reloaded_reg_pipeline.predict(X_test_raw),
         saved_reg_pred,
         rtol=1e-10,
         atol=1e-10,
     )
 )
-
-backend_cls_reload_match = bool(
+research_cls_reload_match = bool(
     np.array_equal(
-        backend_cls_pred,
+        reloaded_cls_pipeline.predict(X_test_raw).astype(int),
         saved_cls_pred,
     )
 )
 
-if not (
-    backend_reg_reload_match
-    and backend_cls_reload_match
-):
-    raise RuntimeError(
-        "Reloaded backend artifacts "
-        "do not reproduce Stage-31 predictions."
-    )
+print("\n--- STAGE-31 REPRODUCTION (RESEARCH ARTIFACTS ONLY) ---")
+print("In-memory regression match      :", reg_prediction_match)
+print("In-memory classification match  :", cls_prediction_match)
+print("Reloaded regression match       :", research_reg_reload_match)
+print("Reloaded classification match   :", research_cls_reload_match)
 
-print(
-    "\n--- STAGE-31 ARTIFACT REPRODUCTION ---"
-)
-print(
-    "Research regression pipeline match      :",
-    reg_prediction_match,
-)
-print(
-    "Research classification pipeline match  :",
-    cls_prediction_match,
-)
-print(
-    "Backend regression reload match         :",
-    backend_reg_reload_match,
-)
-print(
-    "Backend classification reload match     :",
-    backend_cls_reload_match,
+
+# ============================================================
+# 14. PROTECTED BACKEND FILES MUST BE UNCHANGED
+# ============================================================
+
+PROTECTED_BACKEND_HASHES_AFTER = {
+    str(protected): (
+        sha256_file(protected) if protected.exists() else None
+    )
+    for protected in PROTECTED_BACKEND_FILES
+}
+
+backend_unchanged = (
+    PROTECTED_BACKEND_HASHES_AFTER
+    == PROTECTED_BACKEND_HASHES_BEFORE
 )
 
 
 # ============================================================
-# 14. FINAL PERFORMANCE / LIMITATION METADATA
+# 15. PERFORMANCE / LIMITATIONS
 # ============================================================
 
-stage31_regression = (
-    stage31_summary.get(
-        "regression",
-        {},
-    )
-)
+stage31_regression = stage31_summary.get("regression", {})
+stage31_classification = stage31_summary.get("classification", {})
 
-stage31_classification = (
-    stage31_summary.get(
-        "classification",
-        {},
-    )
+critical_recall = _as_float(
+    stage31_classification.get("Critical_Recall")
 )
-
-critical_recall = (
-    stage31_classification.get(
-        "Critical_Recall"
-    )
-)
-
-warning_recall = (
-    stage31_classification.get(
-        "Warning_Recall"
-    )
+warning_recall = _as_float(
+    stage31_classification.get("Warning_Recall")
 )
 
 critical_limitation = (
     critical_recall is None
-    or float(
-        critical_recall
-    )
-    < 0.50
+    or critical_recall < CRITICAL_RECALL_REQUIREMENT
 )
 
 
 # ============================================================
-# 15. BACKEND INFERENCE CONTRACT
+# 16. RESEARCH INFERENCE CONTRACT (RECORDED IN STAGE-33 SUMMARY)
 # ============================================================
+#
+# This describes the RESEARCH artifacts only. It is never written
+# to the backend and does not replace the active backend contract.
 
-feature_contract = []
-
-for feature in (
-    SELECTED_FEATURES
-):
-    feature_contract.append({
-        "name":
-            feature,
-        "type":
-            (
-                "categorical"
-                if feature
-                in CATEGORICAL_FEATURES
-                else "numeric"
-            ),
-        "required":
-            True,
-    })
-
-inference_contract = {
-    "component":
-        "component_3_smokehouse",
-    "model_version":
-        MODEL_VERSION,
-    "input_contract": {
-        "description":
-            (
-                "The backend must construct these 17 "
-                "post-feature-engineering inputs before "
-                "calling either exported sklearn pipeline."
-            ),
-        "feature_count":
-            len(
-                SELECTED_FEATURES
-            ),
-        "ordered_features":
-            SELECTED_FEATURES,
-        "features":
-            feature_contract,
-        "categorical_features":
-            CATEGORICAL_FEATURES,
-        "numeric_features":
-            NUMERIC_FEATURES,
-        "excluded_runtime_fields": [
-            "Batch_ID",
-            "Timestamp",
-            "Actual_Total_Drying_Time",
-            "Remaining_Drying_Time",
-            "Fire_Risk_Label",
-        ],
-        "note":
-            (
-                "Batch_ID/Timestamp may be needed by the backend "
-                "to construct temporal context, but they are not "
-                "passed as physical model predictors unless they "
-                "appear through an explicitly engineered selected "
-                "feature."
-            ),
-    },
-    "preprocessing_inside_pipeline": {
-        "numeric":
-            "SimpleImputer(strategy='median') + StandardScaler",
-        "categorical":
-            "OneHotEncoder(handle_unknown='ignore')",
-        "transformed_feature_count":
-            len(
-                reg_transformed_names
-            ),
-        "transformed_feature_order":
-            reg_transformed_names,
-    },
-    "regression_output": {
-        "pipeline_file":
-            "drying_time_pipeline.pkl",
-        "target":
-            "Remaining_Drying_Time",
-        "unit":
-            "hours",
-        "model_family":
-            selected_reg_family,
-        "selected_trial":
-            selected_reg_trial,
-        "postprocessing_note":
-            (
-                "Do not silently alter research evaluation outputs. "
-                "For runtime UI safety, a separate service-layer "
-                "rule may clamp impossible negative displayed time "
-                "to zero if explicitly documented."
-            ),
-    },
+research_inference_contract = {
+    "scope": "RESEARCH_ONLY_NOT_DEPLOYED",
+    "ordered_raw_features": list(SELECTED_FEATURES),
+    "categorical_features": list(CATEGORICAL_FEATURES),
+    "numeric_features": list(NUMERIC_FEATURES),
+    "transformed_feature_order": list(reg_transformed_names),
+    "preprocessing_inside_pipeline": (
+        "Median imputation + StandardScaler (numeric); "
+        "OneHotEncoder(handle_unknown='ignore') (categorical); "
+        "fitted on Development (Train + Validation) only"
+    ),
+    "temporal_feature_note": (
+        "Stage-07 temporal/rolling features are not built inside "
+        "the pipelines and must be constructed before inference."
+    ),
     "classification_output": {
-        "pipeline_file":
-            "fire_risk_pipeline.pkl",
-        "target":
-            "Fire_Risk_Label",
-        "model_family":
-            selected_cls_family,
-        "selected_trial":
-            selected_cls_trial,
-        "pipeline_predict_returns":
-            "integer class id",
-        "class_id_to_label":
-            {
-                str(key):
-                    value
-                for key, value
-                in INT_TO_CLASS.items()
-            },
-        "predict_proba_class_order": [
-            {
-                "class_id":
-                    class_id,
-                "label":
-                    INT_TO_CLASS[
-                        class_id
-                    ],
-            }
-            for class_id
-            in sorted(
-                INT_TO_CLASS
-            )
-        ],
-        "safety_limitation":
-            (
-                "Locked final-test Critical recall was "
-                f"{critical_recall}. "
-                "This classifier is a research/prototype "
-                "decision-support model and must NOT be treated "
-                "as a proven standalone Critical fire alarm."
-            ),
+        "classifier_identity": RESEARCH_CLASSIFIER_IDENTITY,
+        "class_mapping": CLASS_TO_INT,
+    },
+    "backend_compatibility": {
+        "active_backend_classifier_class": active_classifier_class,
+        "classifier_identity_compatible": classifier_identity_compatible,
+        "schema_compatible": schema_compatible,
+        "research_only_features": research_only,
+        "backend_only_features": backend_only,
     },
 }
 
-with open(
-    BACKEND_CONTRACT_PATH,
-    "w",
-    encoding="utf-8",
-) as handle:
-    json.dump(
-        inference_contract,
-        handle,
-        indent=2,
-    )
-
 
 # ============================================================
-# 16. MODEL METADATA
+# 17. CHECKS
 # ============================================================
 
-metadata = {
-    "component":
-        "Component 3 - Smart Layer-Wise Rubber Smokehouse "
-        "Drying-Time & Fire-Risk Prediction System",
-    "model_version":
-        MODEL_VERSION,
-    "stage":
-        33,
-    "status":
-        "FINAL_RESEARCH_EXPORT",
-    "training_scope": {
-        "fit_data":
-            "Stage-09 Train + Validation (Development)",
-        "development_rows":
-            len(
-                development
-            ),
-        "final_test_included_in_fit":
-            False,
-        "note":
-            (
-                "Final Test was used only for locked Stage-31 "
-                "evaluation and Stage-33 artifact reproduction "
-                "verification, never for fitting/tuning."
-            ),
-    },
-    "feature_contract": {
-        "raw_selected_feature_count":
-            len(
-                SELECTED_FEATURES
-            ),
-        "selected_features":
-            SELECTED_FEATURES,
-        "numeric_features":
-            NUMERIC_FEATURES,
-        "categorical_features":
-            CATEGORICAL_FEATURES,
-        "transformed_feature_count":
-            len(
-                reg_transformed_names
-            ),
-        "transformed_feature_names":
-            reg_transformed_names,
-    },
-    "regression": {
-        "pipeline":
-            str(
-                BACKEND_REG_PIPELINE_PATH
-            ),
-        "model_family":
-            selected_reg_family,
-        "trial":
-            selected_reg_trial,
-        "locked_final_test": {
-            "MAE":
-                stage31_regression.get(
-                    "MAE"
-                ),
-            "RMSE":
-                stage31_regression.get(
-                    "RMSE"
-                ),
-            "R2":
-                stage31_regression.get(
-                    "R2"
-                ),
-            "negative_predictions":
-                stage31_regression.get(
-                    "negative_predictions"
-                ),
-        },
-        "sha256":
-            backend_reg_hash,
-    },
-    "classification": {
-        "pipeline":
-            str(
-                BACKEND_CLS_PIPELINE_PATH
-            ),
-        "model_family":
-            selected_cls_family,
-        "trial":
-            selected_cls_trial,
-        "class_mapping":
-            {
-                str(key):
-                    value
-                for key, value
-                in INT_TO_CLASS.items()
-            },
-        "locked_final_test": {
-            "Accuracy":
-                stage31_classification.get(
-                    "Accuracy"
-                ),
-            "Balanced_Accuracy":
-                stage31_classification.get(
-                    "Balanced_Accuracy"
-                ),
-            "Macro_F1":
-                stage31_classification.get(
-                    "Macro_F1"
-                ),
-            "Warning_Recall":
-                warning_recall,
-            "Critical_Recall":
-                critical_recall,
-        },
-        "critical_detection_limitation":
-            (
-                "Major limitation: locked final-test Critical "
-                "Recall did not meet the 0.50 reference. "
-                "All Critical-risk performance claims must "
-                "preserve this limitation."
-                if critical_limitation
-                else None
-            ),
-        "sha256":
-            backend_cls_hash,
-    },
-    "research_integrity": {
-        "dataset_type":
-            "synthetic/simulated development data",
-        "field_collected_claim":
-            False,
-        "test_based_retuning_after_stage31":
-            False,
-        "stage32_used_for_model_changes":
-            False,
-        "deployment_scope":
-            (
-                "Research/prototype decision support pending "
-                "independent field/expert validation."
-            ),
-    },
-    "artifact_reproduction": {
-        "research_regression_matches_stage31":
-            reg_prediction_match,
-        "research_classification_matches_stage31":
-            cls_prediction_match,
-        "backend_regression_reload_matches_stage31":
-            backend_reg_reload_match,
-        "backend_classification_reload_matches_stage31":
-            backend_cls_reload_match,
-    },
-    "software_environment": {
-        "python":
-            sys.version.split()[0],
-        "platform":
-            platform.platform(),
-        "numpy":
-            np.__version__,
-        "pandas":
-            pd.__version__,
-        "scikit_learn":
-            sklearn.__version__,
-        "xgboost":
-            xgboost.__version__,
-        "joblib":
-            joblib.__version__,
-    },
-}
+def _status(flag):
+    return "PASS" if flag else "FAIL"
 
-with open(
-    BACKEND_METADATA_PATH,
-    "w",
-    encoding="utf-8",
-) as handle:
-    json.dump(
-        metadata,
-        handle,
-        indent=2,
-    )
-
-
-# ============================================================
-# 17. FINAL CHECKS
-# ============================================================
 
 checks = [
     {
-        "Check":
-            "Stage 31 methodological status",
-        "Status":
-            "PASS",
+        "Check": "Preflight research-export integrity",
+        "Status": _status(not integrity_failures),
     },
     {
-        "Check":
-            "Stage 32 methodological status",
-        "Status":
-            "PASS",
+        "Check": "Stage 31 methodological status",
+        "Status": _status(
+            stage31_summary.get("methodological_status") == "PASS"
+        ),
     },
     {
-        "Check":
-            "17-feature inference contract",
-        "Status":
-            (
-                "PASS"
-                if len(
-                    SELECTED_FEATURES
-                )
-                == 17
-                else "FAIL"
-            ),
+        "Check": "Stage 32 methodological status",
+        "Status": _status(
+            stage32_summary.get("methodological_status") == "PASS"
+        ),
     },
     {
-        "Check":
-            "20 transformed features",
-        "Status":
-            (
-                "PASS"
-                if len(
-                    reg_transformed_names
-                )
-                == 20
-                else "FAIL"
-            ),
+        "Check": "Research classifier identity: multiclass XGB_03 (not ordinal)",
+        "Status": _status(not identity_errors),
     },
     {
-        "Check":
-            "Regression research artifact reproduces Stage 31",
-        "Status":
-            (
-                "PASS"
-                if reg_prediction_match
-                else "FAIL"
-            ),
+        "Check": "Transformed contract: 20 features incl. Smokehouse_Volume_m3",
+        "Status": _status(
+            reg_transformed_names == EXPECTED_TRANSFORMED_FEATURES
+        ),
     },
     {
-        "Check":
-            "Classification research artifact reproduces Stage 31",
-        "Status":
-            (
-                "PASS"
-                if cls_prediction_match
-                else "FAIL"
-            ),
+        "Check": "In-memory pipelines reproduce Stage 31",
+        "Status": _status(
+            reg_prediction_match and cls_prediction_match
+        ),
     },
     {
-        "Check":
-            "Regression backend artifact hash copy",
-        "Status":
-            (
-                "PASS"
-                if reg_copy_identical
-                else "FAIL"
-            ),
+        "Check": "Reloaded research artifacts reproduce Stage 31",
+        "Status": _status(
+            research_reg_reload_match and research_cls_reload_match
+        ),
     },
     {
-        "Check":
-            "Classification backend artifact hash copy",
-        "Status":
-            (
-                "PASS"
-                if cls_copy_identical
-                else "FAIL"
-            ),
+        "Check": "Protected backend files unchanged",
+        "Status": _status(backend_unchanged),
     },
     {
-        "Check":
-            "Reloaded backend regression reproduces Stage 31",
-        "Status":
-            (
-                "PASS"
-                if backend_reg_reload_match
-                else "FAIL"
-            ),
-    },
-    {
-        "Check":
-            "Reloaded backend classification reproduces Stage 31",
-        "Status":
-            (
-                "PASS"
-                if backend_cls_reload_match
-                else "FAIL"
-            ),
-    },
-    {
-        "Check":
-            "Final Test excluded from export fitting",
-        "Status":
-            "PASS",
-    },
-    {
-        "Check":
-            "Critical-class limitation preserved in metadata",
-        "Status":
-            (
-                "PASS"
-                if (
-                    critical_limitation
-                    and
-                    metadata[
-                        "classification"
-                    ][
-                        "critical_detection_limitation"
-                    ]
-                    is not None
-                )
-                else (
-                    "PASS"
-                    if not critical_limitation
-                    else "FAIL"
-                )
-            ),
+        "Check": "No backend write path in this script",
+        "Status": "PASS",
     },
 ]
 
-checks_df = pd.DataFrame(
-    checks
+methodological_pass = all(
+    check["Status"] == "PASS" for check in checks
 )
 
+# Promotion readiness is reported separately and never as PASS here.
+checks.append(
+    {
+        "Check": "Operational promotion eligible (reported separately)",
+        "Status": "NOT_ELIGIBLE",
+    }
+)
+checks.append(
+    {
+        "Check": "Warning recall >= 0.80 (Stage 30 and Stage 31)",
+        "Status": "PASS"
+        if all(
+            v["Warning_Guardrail_Pass"]
+            for v in GUARDRAIL_EVIDENCE.values()
+        )
+        else "FAIL",
+    }
+)
+checks.append(
+    {
+        "Check": "Critical recall >= 0.50 (Stage 30 and Stage 31)",
+        "Status": "PASS"
+        if all(
+            v["Critical_Guardrail_Pass"]
+            for v in GUARDRAIL_EVIDENCE.values()
+        )
+        else "FAIL",
+    }
+)
+
+checks_df = pd.DataFrame(checks)
+
 checks_df.to_csv(
-    CHECKS_PATH,
+    resolve_research_write_target(CHECKS_PATH),
     index=False,
 )
 
-if (
-    checks_df[
-        "Status"
-    ]
-    != "PASS"
-).any():
-    raise RuntimeError(
-        "Stage 33 export checks "
-        "contain FAIL."
-    )
-
 
 # ============================================================
-# 18. SUMMARY JSON
+# 18. SUMMARY JSON (RESEARCH ONLY)
 # ============================================================
 
 summary = {
-    "stage":
-        33,
-    "status":
-        "PASS",
-    "model_version":
-        MODEL_VERSION,
-    "development_rows":
-        len(
-            development
-        ),
-    "final_test_used_for_fit":
-        False,
-    "research_artifacts": {
-        "drying_time_pipeline":
-            str(
-                RESEARCH_REG_PIPELINE_PATH
-            ),
-        "fire_risk_pipeline":
-            str(
-                RESEARCH_CLS_PIPELINE_PATH
-            ),
+    "stage": 33,
+    "export_scope": "RESEARCH_ONLY",
+    "methodological_status": "PASS" if methodological_pass else "FAIL",
+    "deployment_performed": False,
+    "backend_files_written": False,
+    "backend_files_unchanged": backend_unchanged,
+    "operational_promotion_eligible": OPERATIONAL_PROMOTION_ELIGIBLE,
+    "operational_promotion_blockers": promotion_blockers,
+    "model_version": MODEL_VERSION,
+    "development_rows": int(len(X_development_raw)),
+    "test_used_for_fit": False,
+    "regression": {
+        "model_family": selected_reg_family,
+        "trial": selected_reg_trial,
+        "research_artifact": str(reg_write_target),
+        "research_artifact_sha256": research_reg_hash,
+        "stage31_repeat_test": stage31_regression,
     },
-    "backend_artifacts": {
-        "drying_time_pipeline":
-            str(
-                BACKEND_REG_PIPELINE_PATH
-            ),
-        "fire_risk_pipeline":
-            str(
-                BACKEND_CLS_PIPELINE_PATH
-            ),
-        "metadata":
-            str(
-                BACKEND_METADATA_PATH
-            ),
-        "inference_contract":
-            str(
-                BACKEND_CONTRACT_PATH
-            ),
+    "classification": {
+        "classifier_identity": RESEARCH_CLASSIFIER_IDENTITY,
+        "research_artifact": str(cls_write_target),
+        "research_artifact_sha256": research_cls_hash,
+        "stage31_repeat_test": stage31_classification,
+        "guardrail_evidence": GUARDRAIL_EVIDENCE,
+        "critical_detection_limitation": critical_limitation,
+        "operational_critical_alarm_eligible": False,
     },
-    "hashes": {
-        "drying_time_pipeline_sha256":
-            backend_reg_hash,
-        "fire_risk_pipeline_sha256":
-            backend_cls_hash,
+    "research_inference_contract": research_inference_contract,
+    "protected_backend_hashes": PROTECTED_BACKEND_HASHES_AFTER,
+    "software_environment": {
+        "python": sys.version.split()[0],
+        "platform": platform.platform(),
+        "sklearn": sklearn.__version__,
+        "xgboost": xgboost.__version__,
+        "pandas": pd.__version__,
+        "numpy": np.__version__,
     },
-    "stage31_reproduction": {
-        "regression":
-            backend_reg_reload_match,
-        "classification":
-            backend_cls_reload_match,
-    },
-    "critical_class_limitation_preserved":
-        bool(
-            critical_limitation
-        ),
-    "next_phase":
-        "FastAPI backend integration",
+    "checks": checks,
 }
 
 with open(
-    SUMMARY_PATH,
+    resolve_research_write_target(SUMMARY_PATH),
     "w",
     encoding="utf-8",
 ) as handle:
-    json.dump(
-        summary,
-        handle,
-        indent=2,
-    )
+    json.dump(summary, handle, indent=2)
 
 
 # ============================================================
-# 19. HUMAN-READABLE REPORT
+# 19. HUMAN-READABLE REPORT (RESEARCH ONLY)
 # ============================================================
 
 with open(
-    REPORT_PATH,
+    resolve_research_write_target(REPORT_PATH),
     "w",
     encoding="utf-8",
 ) as report:
-
     report.write(
-        "COMPONENT 3 - STAGE 33: "
-        "EXPORT FINAL INFERENCE PIPELINES\n"
+        "COMPONENT 3 - STAGE 33: RESEARCH-ONLY PIPELINE EXPORT\n"
     )
-
+    report.write("=" * 78 + "\n\n")
     report.write(
-        "=" * 78 + "\n\n"
+        "SCOPE\n-----\n"
+        "Research artifacts only (artifacts/pipelines/). This script "
+        "has no backend write path: backend models, metadata and the "
+        "inference contract were not written. No deployment was "
+        "performed.\n\n"
     )
-
+    report.write("RESEARCH ARTIFACTS\n------------------\n")
     report.write(
-        "EXPORT STRATEGY\n"
-        "---------------\n"
+        f"Regression ({selected_reg_family} {selected_reg_trial}): "
+        f"{reg_write_target}\n  SHA256: {research_reg_hash}\n"
     )
-
     report.write(
-        "The frozen Stage-31 regression and classification "
-        "configurations were refitted on the full Development "
-        "dataset (Train + Validation) only.\n"
+        "Classification (multiclass XGBoost XGB_03, NOT ordinal): "
+        f"{cls_write_target}\n  SHA256: {research_cls_hash}\n\n"
     )
-
-    report.write(
-        "The Final Test was not included in fitting. "
-        "It was used only to verify exact reproduction of the "
-        "already-saved Stage-31 predictions.\n\n"
-    )
-
-    report.write(
-        "PIPELINES\n"
-        "---------\n"
-    )
-
-    report.write(
-        f"Regression: {selected_reg_family} / "
-        f"{selected_reg_trial}\n"
-    )
-
-    report.write(
-        f"Classification: {selected_cls_family} / "
-        f"{selected_cls_trial}\n"
-    )
-
-    report.write(
-        "Each pipeline contains numeric median imputation, "
-        "StandardScaler, categorical OneHotEncoder and the "
-        "frozen selected model.\n"
-    )
-
-    report.write(
-        "Stage-07 feature engineering is NOT inside the sklearn "
-        "pipeline and must be constructed in backend logic before "
-        "calling the pipeline.\n\n"
-    )
-
-    report.write(
-        "ARTIFACT VALIDATION\n"
-        "-------------------\n"
-    )
-
-    report.write(
-        f"Regression Stage-31 reproduction: "
-        f"{backend_reg_reload_match}\n"
-    )
-
-    report.write(
-        f"Classification Stage-31 reproduction: "
-        f"{backend_cls_reload_match}\n"
-    )
-
-    report.write(
-        f"Regression SHA256: {backend_reg_hash}\n"
-    )
-
-    report.write(
-        f"Classification SHA256: {backend_cls_hash}\n\n"
-    )
-
-    report.write(
-        "CLASSIFICATION LIMITATION\n"
-        "-------------------------\n"
-    )
-
-    report.write(
-        f"Locked final-test Warning Recall: "
-        f"{warning_recall}\n"
-    )
-
-    report.write(
-        f"Locked final-test Critical Recall: "
-        f"{critical_recall}\n"
-    )
-
-    if critical_limitation:
-        report.write(
-            "Critical-risk detection remains a major documented "
-            "limitation. The exported classifier is a research/"
-            "prototype decision-support artifact and must not be "
-            "described as a proven standalone Critical alarm.\n\n"
+    report.write("CHECKS\n------\n")
+    report.write(checks_df.to_string(index=False) + "\n\n")
+    report.write("FIRE-RISK GUARDRAILS (unchanged requirements)\n")
+    report.write("---------------------------------------------\n")
+    for source, values in GUARDRAIL_EVIDENCE.items():
+        warning_text = (
+            "PASS" if values["Warning_Guardrail_Pass"] else "FAIL"
         )
-    else:
-        report.write(
-            "The configured Critical-recall reference was met.\n\n"
+        critical_text = (
+            "PASS" if values["Critical_Guardrail_Pass"] else "FAIL"
         )
-
+        report.write(
+            f"{source}: Warning recall {values['Warning_Recall']} "
+            f"({warning_text} vs >= {WARNING_RECALL_REQUIREMENT}); "
+            f"Critical recall {values['Critical_Recall']} "
+            f"({critical_text} vs >= {CRITICAL_RECALL_REQUIREMENT})\n"
+        )
     report.write(
-        "BACKEND LOCATION\n"
-        "----------------\n"
+        "\nXGB_03 is NOT eligible for operational Critical-fire alarm "
+        "deployment.\n\n"
     )
-
+    report.write("OPERATIONAL PROMOTION BLOCKERS\n")
+    report.write("------------------------------\n")
+    for blocker in promotion_blockers:
+        report.write(f"- {blocker}\n")
     report.write(
-        f"{BACKEND_REG_PIPELINE_PATH}\n"
+        "\nNOTES\n-----\n"
+        "Stage 31 is a repeat evaluation of the existing held-out test "
+        "partition. Smokehouse_Volume_m3 comes from assumed, "
+        "physically unverified dimensions and duplicates "
+        "Smokehouse_ID across the two smokehouses.\n\n"
     )
-
+    report.write("FINAL STATUS\n------------\n")
     report.write(
-        f"{BACKEND_CLS_PIPELINE_PATH}\n"
-    )
-
-    report.write(
-        f"{BACKEND_METADATA_PATH}\n"
-    )
-
-    report.write(
-        f"{BACKEND_CONTRACT_PATH}\n\n"
-    )
-
-    report.write(
-        "FINAL STATUS\n"
-        "------------\n"
-    )
-
-    report.write(
-        "STAGE 33 EXPORT FINAL MODELS: PASS\n"
-    )
-
-    report.write(
-        "Component 3 ML research lifecycle stages "
-        "01-33 are complete.\n"
-    )
-
-    report.write(
-        "Next phase: FastAPI backend integration.\n"
+        "Research export methodological status: "
+        f"{'PASS' if methodological_pass else 'FAIL'}\n"
+        "Operational promotion: NOT ELIGIBLE (not deployed)\n"
     )
 
 
@@ -1998,124 +2043,20 @@ with open(
 # 20. CONSOLE SUMMARY
 # ============================================================
 
+print("\n" + "=" * 78)
 print(
-    "\n--- FINAL EXPORTED PIPELINES ---"
+    "STAGE 33 RESEARCH-ONLY EXPORT: "
+    + ("PASS" if methodological_pass else "FAIL")
 )
+print("=" * 78)
+print("Backend files written            : False")
+print("Protected backend files unchanged:", backend_unchanged)
+print("Operational promotion eligible   : False")
+for blocker in promotion_blockers:
+    print("  -", blocker)
 
-print(
-    "Research regression:"
-)
-print(
-    RESEARCH_REG_PIPELINE_PATH
-)
-
-print(
-    "\nResearch classification:"
-)
-print(
-    RESEARCH_CLS_PIPELINE_PATH
-)
-
-print(
-    "\nBackend regression:"
-)
-print(
-    BACKEND_REG_PIPELINE_PATH
-)
-
-print(
-    "\nBackend classification:"
-)
-print(
-    BACKEND_CLS_PIPELINE_PATH
-)
-
-print(
-    "\n--- SHA256 ---"
-)
-
-print(
-    "Regression:",
-    backend_reg_hash,
-)
-
-print(
-    "Classification:",
-    backend_cls_hash,
-)
-
-print(
-    "\n--- FINAL-TEST PERFORMANCE METADATA ---"
-)
-
-print(
-    "Regression MAE:",
-    stage31_regression.get(
-        "MAE"
-    ),
-)
-
-print(
-    "Regression RMSE:",
-    stage31_regression.get(
-        "RMSE"
-    ),
-)
-
-print(
-    "Regression R2:",
-    stage31_regression.get(
-        "R2"
-    ),
-)
-
-print(
-    "Classification Warning Recall:",
-    warning_recall,
-)
-
-print(
-    "Classification Critical Recall:",
-    critical_recall,
-)
-
-if critical_limitation:
-    print(
-        "Critical detection limitation: DOCUMENTED"
-    )
-
-print(
-    "\n" + "=" * 78
-)
-
-print(
-    "STAGE 33 EXPORT FINAL MODELS: PASS"
-)
-
-print(
-    "=" * 78
-)
-
-print(
-    "Component 3 ML research lifecycle "
-    "Stages 01-33 are complete."
-)
-
-print(
-    "Next phase: FastAPI backend integration."
-)
-
-print(
-    "\nReports:"
-)
-
-for path in [
-    CHECKS_PATH,
-    SUMMARY_PATH,
-    REPORT_PATH,
-    BACKEND_METADATA_PATH,
-    BACKEND_CONTRACT_PATH,
-]:
-    print(
-        path
+if not methodological_pass:
+    raise RuntimeError(
+        "Stage 33 research export checks failed:\n"
+        + checks_df.to_string(index=False)
     )

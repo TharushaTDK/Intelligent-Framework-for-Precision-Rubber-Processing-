@@ -36,7 +36,13 @@ from xgboost import XGBClassifier
 #
 # Purpose:
 #   Evaluate the already-selected regression and classification
-#   configurations ONCE on the frozen final holdout batches.
+#   configurations on the reserved held-out test batches
+#   (SH01_B03, SH02_B04).
+#
+#   This is a REPEAT evaluation of an existing held-out test
+#   partition: it was already evaluated earlier in the research
+#   process. Results confirm the training pipeline but are NOT a
+#   first-time blind holdout or independent external validation.
 #
 # Frozen selections:
 #
@@ -805,7 +811,7 @@ if not isinstance(
 print("=" * 78)
 print(
     "COMPONENT 3 - STAGE 31: "
-    "LOCKED FINAL TEST EVALUATION"
+    "HELD-OUT TEST EVALUATION (REPEAT EVALUATION)"
 )
 print("=" * 78)
 
@@ -1821,6 +1827,12 @@ summary = {
     "stage": 31,
     "evaluation_scope":
         "LOCKED_FINAL_TEST",
+    "evaluation_note":
+        "Repeat evaluation of the existing held-out test partition "
+        "(SH01_B03, SH02_B04). The partition was evaluated earlier in "
+        "the research process, so these results are not a first-time "
+        "blind holdout or independent external validation. Test results "
+        "are not used for model selection, tuning or threshold changes.",
     "method": {
         "development_refit":
             "Train + Validation combined",
@@ -1943,10 +1955,22 @@ with open(
 
     report.write(
         "COMPONENT 3 - STAGE 31: "
-        "LOCKED FINAL TEST EVALUATION\n"
+        "HELD-OUT TEST EVALUATION (REPEAT EVALUATION)\n"
     )
     report.write(
         "=" * 78 + "\n\n"
+    )
+
+    report.write(
+        "EVALUATION STATUS\n"
+        "-----------------\n"
+        "This is a repeat evaluation of the existing held-out test "
+        "partition (SH01_B03, SH02_B04). The partition was evaluated "
+        "earlier in the research process, so these results confirm the "
+        "training pipeline but are not a first-time blind holdout or an "
+        "independent external validation. Both smokehouses also appear "
+        "in the development data, so these results do not measure "
+        "performance on unseen smokehouses.\n\n"
     )
 
     report.write(
@@ -1966,7 +1990,7 @@ with open(
         "configurations were refitted on Development only.\n"
     )
     report.write(
-        "The locked Final Test was opened only after "
+        "The held-out test partition was read only after "
         "all fitting steps were complete.\n"
     )
     report.write(
@@ -2099,7 +2123,7 @@ with open(
         "------------\n"
     )
     report.write(
-        "STAGE 31 LOCKED FINAL TEST EVALUATION: COMPLETE\n"
+        "STAGE 31 HELD-OUT TEST EVALUATION (REPEAT): COMPLETE\n"
     )
     report.write(
         "Methodological status: PASS\n"
@@ -2229,8 +2253,8 @@ print(
 
 print("\n" + "=" * 78)
 print(
-    "STAGE 31 LOCKED FINAL TEST "
-    "EVALUATION: COMPLETE"
+    "STAGE 31 HELD-OUT TEST "
+    "EVALUATION (REPEAT): COMPLETE"
 )
 print("=" * 78)
 

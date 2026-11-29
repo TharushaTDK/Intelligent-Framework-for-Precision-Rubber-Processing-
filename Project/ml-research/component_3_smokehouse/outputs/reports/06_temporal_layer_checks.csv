@@ -1,6 +1,9 @@
 Check,Status,Details
+Processed dataset SHA-256 matches Stage-04 output,PASS,ebd4d8f5bff0b1bc582fd24b15a7e1c8abf6ce31b4b38131e914ebadcf4d25a1
 Expected row count,PASS,"Rows=24,463"
-Expected 17-column schema,PASS,Columns=17
+Expected 18-column schema,PASS,Columns=18
+Volume constant per sequence and per smokehouse (static metadata),PASS,"Values={'SH01': 33.08, 'SH02': 39.6}; max unique per sequence=1"
+Timestamps strictly increasing within every sequence,PASS,Sorted by sequence + Timestamp
 No missing cells in preprocessed input,PASS,Missing=0
 Expected 36 Batch-Layer sequences,PASS,Sequences=36
 Sampling intervals preserved,PASS,10-min=24415; 20-min=12; other=0

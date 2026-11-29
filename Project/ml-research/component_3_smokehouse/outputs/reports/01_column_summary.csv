@@ -16,3 +16,4 @@ Actual_Total_Drying_Time,float64,24463,0,0.0,27
 Remaining_Drying_Time,float64,24463,0,0.0,757
 Fire_Risk_Label,str,24463,0,0.0,3
 Fire_Risk_Assessment_Timestamp,datetime64[us],24463,0,0.0,1401
+Smokehouse_Volume_m3,float64,24463,0,0.0,2

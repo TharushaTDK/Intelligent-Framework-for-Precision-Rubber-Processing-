@@ -10,7 +10,8 @@ import matplotlib.pyplot as plt
 # ============================================================
 #
 # Purpose:
-#   Analyze the 36 Stage-07 candidate features and freeze a
+#   Analyze the 37 Stage-07 candidate features (including
+#   Smokehouse_Volume_m3) and freeze a
 #   compact, deployment-safe feature set before batch splitting.
 #
 # CRITICAL METHODOLOGY RULE:
@@ -147,6 +148,7 @@ BASE_NUMERIC_CANDIDATES = [
     "Elapsed_Drying_Hours",
     "Number_of_Sheets",
     "Layer_Area_m2",
+    "Smokehouse_Volume_m3",
     "Temperature_Change",
     "Humidity_Change",
 ]
@@ -212,6 +214,20 @@ SEQUENCE_KEY = [
     "Layer_ID",
 ]
 
+# Verified Stage-07 output (42 columns, 37 candidates).
+EXPECTED_INPUT_SHA256 = (
+    "cfa591dd3e4d0bfffca1580127de089b"
+    "683713f0a0469254a03b84c0a3281585"
+)
+
+EXPECTED_CANDIDATE_COUNT = 37
+EXPECTED_SELECTED_COUNT = 17
+EXPECTED_SELECTED_CATEGORICAL = 2
+EXPECTED_SELECTED_NUMERIC = 15
+
+VOLUME_COLUMN = "Smokehouse_Volume_m3"
+AREA_COLUMN = "Layer_Area_m2"
+
 
 # ============================================================
 # 4. LOAD FEATURE-ENGINEERED DATA
@@ -246,6 +262,18 @@ if len(df) != EXPECTED_ROWS:
 if list(df.columns) != EXPECTED_COLUMNS:
     raise RuntimeError(
         "Unexpected Stage-07 schema."
+    )
+
+input_hash_matches = (
+    input_sha256
+    == EXPECTED_INPUT_SHA256
+)
+
+# Validated BEFORE any Stage-08 output is overwritten.
+if not input_hash_matches:
+    raise RuntimeError(
+        "Stage 08 input SHA-256 does not match the verified "
+        "Stage-07 output. Stage 08 will not continue."
     )
 
 
@@ -721,11 +749,14 @@ SELECTED_SHARED_FEATURES = [
     "Layer_ID",
 
     # Current state / drying context
+    # Smokehouse_Volume_m3 is the selected physical size
+    # descriptor. Layer_Area_m2 remains a candidate (analysed,
+    # not selected); selected count is 17.
     "Temperature_C",
     "Humidity_%",
     "Elapsed_Drying_Hours",
     "Number_of_Sheets",
-    "Layer_Area_m2",
+    "Smokehouse_Volume_m3",
 
     # Short-term gap-aware rates
     "Temperature_Rate_per_10min",
@@ -878,6 +909,44 @@ for feature in [
             "not retained as a core physical predictor."
         ),
     }
+
+
+# Documented physical-size decisions.
+# NOTE: these are documented design decisions, distinct from the
+# automatic |r| >= 0.95 correlation flags reported above.
+
+decision_reason[VOLUME_COLUMN] = {
+    "Decision": "KEEP",
+    "Reason": (
+        "Smokehouse-level internal volume (m3) is the selected "
+        "physical size descriptor, chosen for deployment "
+        "compatibility as smokehouse metadata - not because its independent predictive "
+        "contribution has been established. Values come from an "
+        "assumed dimensional scenario (UNVERIFIED). Volume is fully "
+        "determined by Smokehouse_ID in this two-smokehouse dataset, "
+        "so redundancy with Smokehouse_ID remains."
+    ),
+}
+
+decision_reason[AREA_COLUMN] = {
+    "Decision": "DROP",
+    "Reason": (
+        "Area and volume have a perfect one-to-one relationship in "
+        "the current two-smokehouse dataset (r = 1.0); retaining both "
+        "as selected inputs would add a redundant physical size "
+        "descriptor. Area remains in all datasets and in the "
+        "candidate/correlation analysis."
+    ),
+}
+
+decision_reason["Smokehouse_ID"] = {
+    "Decision": "KEEP",
+    "Reason": (
+        "Existing categorical smokehouse identifier retained to "
+        "maintain the current model structure. Note: Smokehouse_ID and volume "
+        "encode the same two-group distinction in this dataset."
+    ),
+}
 
 
 decision_rows = []
@@ -1163,8 +1232,89 @@ plt.close()
 # 17. PASS / FAIL CHECKS
 # ============================================================
 
+selected_categorical = [
+    feature
+    for feature in SELECTED_SHARED_FEATURES
+    if feature in CATEGORICAL_CANDIDATES
+]
+
+selected_numeric = [
+    feature
+    for feature in SELECTED_SHARED_FEATURES
+    if feature in NUMERIC_CANDIDATES
+]
+
+selection_structure_ok = (
+    len(SELECTED_SHARED_FEATURES) == EXPECTED_SELECTED_COUNT
+    and len(set(SELECTED_SHARED_FEATURES)) == len(SELECTED_SHARED_FEATURES)
+    and len(selected_categorical) == EXPECTED_SELECTED_CATEGORICAL
+    and len(selected_numeric) == EXPECTED_SELECTED_NUMERIC
+)
+
+option_c_ok = (
+    REGRESSION_SELECTED.count(VOLUME_COLUMN) == 1
+    and CLASSIFICATION_SELECTED.count(VOLUME_COLUMN) == 1
+    and AREA_COLUMN not in REGRESSION_SELECTED
+    and AREA_COLUMN not in CLASSIFICATION_SELECTED
+    and "Smokehouse_ID" in SELECTED_SHARED_FEATURES
+    and "Layer_ID" in SELECTED_SHARED_FEATURES
+    and AREA_COLUMN in ALL_CANDIDATES
+)
+
+volume_area_correlation = float(
+    df[VOLUME_COLUMN].corr(df[AREA_COLUMN])
+)
+
 checks = pd.DataFrame(
     [
+        {
+            "Check": "Input SHA-256 matches verified Stage-07 output",
+            "Status": (
+                "PASS"
+                if input_hash_matches
+                else "FAIL"
+            ),
+            "Details": input_sha256,
+        },
+        {
+            "Check": "17 selected features (2 categorical + 15 numeric), "
+                     "no duplicates",
+            "Status": (
+                "PASS"
+                if selection_structure_ok
+                else "FAIL"
+            ),
+            "Details": (
+                f"Selected={len(SELECTED_SHARED_FEATURES)}; "
+                f"categorical={len(selected_categorical)}; "
+                f"numeric={len(selected_numeric)}"
+            ),
+        },
+        {
+            "Check": "Volume selected once, area not selected, "
+                     "Smokehouse_ID and Layer_ID selected",
+            "Status": (
+                "PASS"
+                if option_c_ok
+                else "FAIL"
+            ),
+            "Details": (
+                f"Volume in reg/cls="
+                f"{REGRESSION_SELECTED.count(VOLUME_COLUMN)}/"
+                f"{CLASSIFICATION_SELECTED.count(VOLUME_COLUMN)}; "
+                f"area selected={AREA_COLUMN in SELECTED_SHARED_FEATURES}; "
+                f"area still candidate={AREA_COLUMN in ALL_CANDIDATES}"
+            ),
+        },
+        {
+            "Check": "Regression and classification selections identical",
+            "Status": (
+                "PASS"
+                if REGRESSION_SELECTED == CLASSIFICATION_SELECTED
+                else "FAIL"
+            ),
+            "Details": "Shared-feature policy",
+        },
         {
             "Check": "Expected row count",
             "Status": (
@@ -1181,13 +1331,13 @@ checks = pd.DataFrame(
             ),
         },
         {
-            "Check": "All 36 Stage-07 candidates present",
+            "Check": "All 37 Stage-07 candidates present",
             "Status": (
                 "PASS"
                 if len(
                     ALL_CANDIDATES
                 )
-                == 36
+                == EXPECTED_CANDIDATE_COUNT
                 and
                 set(
                     ALL_CANDIDATES
@@ -1595,6 +1745,29 @@ with open(
 
     report.write(
         "\n"
+    )
+
+    report.write(
+        "PHYSICAL SIZE DESCRIPTOR\n"
+        "------------------------\n"
+        f"Selected: {VOLUME_COLUMN} (KEEP), position 7 of the "
+        f"selected feature list.\n"
+        f"Not selected: {AREA_COLUMN} (DROP). Area remains in all "
+        "datasets and in the candidate/correlation analysis.\n"
+        "Kept: Smokehouse_ID and Layer_ID.\n"
+        f"Volume vs area Pearson r (row level): "
+        f"{volume_area_correlation:.6f}\n"
+        "Automatic |r| >= 0.95 flags (above) are distinct from this "
+        "documented KEEP/DROP decision.\n"
+        "Limitations: only two smokehouses exist, so there are only "
+        "two independent volume values; row-level correlations do not "
+        "represent thousands of independent smokehouses. Volume is "
+        "fully determined by Smokehouse_ID, so keeping both does not "
+        "remove all redundancy. Volume is included for controlled "
+        "comparison and deployment compatibility; no independent "
+        "effect of volume on drying time or fire risk is claimed. "
+        "Volume values come from an assumed dimensional scenario "
+        "(UNVERIFIED).\n\n"
     )
 
     report.write(

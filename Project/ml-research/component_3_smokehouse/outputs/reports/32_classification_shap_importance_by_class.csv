@@ -15,7 +15,7 @@ Normal,0,Humidity_Rate_per_10min,Humidity_Rate_per_10min,0.014345098286867142
 Normal,0,Layer_ID_L1,Layer_ID,0.0056791240349411964
 Normal,0,Temperature_Rate_per_10min,Temperature_Rate_per_10min,0.0051418268121778965
 Normal,0,Humidity_RollStd_30m,Humidity_RollStd_30m,0.0032030821312218904
-Normal,0,Layer_Area_m2,Layer_Area_m2,0.002121006604284048
+Normal,0,Smokehouse_Volume_m3,Smokehouse_Volume_m3,0.002121006604284048
 Normal,0,Smokehouse_ID_SH01,Smokehouse_ID,0.0
 Normal,0,Smokehouse_ID_SH02,Smokehouse_ID,0.0
 Normal,0,Layer_ID_L2,Layer_ID,0.0
@@ -32,7 +32,7 @@ Warning,1,Humidity_Change_60m,Humidity_Change_60m,0.021956639364361763
 Warning,1,Humidity_RollStd_30m,Humidity_RollStd_30m,0.02049889788031578
 Warning,1,Humidity_Rate_per_10min,Humidity_Rate_per_10min,0.015230926685035229
 Warning,1,Temperature_RollStd_30m,Temperature_RollStd_30m,0.01308690756559372
-Warning,1,Layer_Area_m2,Layer_Area_m2,0.00854914914816618
+Warning,1,Smokehouse_Volume_m3,Smokehouse_Volume_m3,0.00854914914816618
 Warning,1,Layer_ID_L3,Layer_ID,0.007989034056663513
 Warning,1,Layer_ID_L1,Layer_ID,0.005912872031331062
 Warning,1,Humidity_Change_30m,Humidity_Change_30m,0.00254607992246747
@@ -51,7 +51,7 @@ Critical,2,Layer_ID_L1,Layer_ID,0.09486255049705505
 Critical,2,Temperature_RollStd_30m,Temperature_RollStd_30m,0.07954414188861847
 Critical,2,Humidity_Rate_per_10min,Humidity_Rate_per_10min,0.07271036505699158
 Critical,2,Layer_ID_L3,Layer_ID,0.05837566778063774
-Critical,2,Layer_Area_m2,Layer_Area_m2,0.044857367873191833
+Critical,2,Smokehouse_Volume_m3,Smokehouse_Volume_m3,0.044857367873191833
 Critical,2,Humidity_RollStd_30m,Humidity_RollStd_30m,0.04152354598045349
 Critical,2,Temperature_Rate_per_10min,Temperature_Rate_per_10min,0.03969668596982956
 Critical,2,Temperature_Change_30m,Temperature_Change_30m,0.007815065793693066

@@ -1578,7 +1578,17 @@ with open(
         "Impurity-based feature importance is only a preliminary "
         "model interpretation. Correlated predictors can share "
         "or redistribute importance. Final explainability will "
-        "be performed in Stage 32 using SHAP.\n\n"
+        "be performed in Stage 32 using SHAP.\n"
+    )
+
+    report.write(
+        "Smokehouse_Volume_m3 is the selected size descriptor. "
+        "With only two smokehouses, "
+        "volume and Smokehouse_ID identify the same two groups, so "
+        "volume importance overlaps with Smokehouse_ID and is not "
+        "evidence of an independent physical volume effect. Volume "
+        "values come from an assumed dimensional scenario "
+        "(UNVERIFIED).\n\n"
     )
 
     report.write(

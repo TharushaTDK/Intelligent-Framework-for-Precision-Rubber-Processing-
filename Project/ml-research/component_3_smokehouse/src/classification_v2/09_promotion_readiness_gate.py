@@ -3,17 +3,33 @@ CLASSIFICATION V2 - FINALIZATION PHASE B/C/D
 PROMOTION-READINESS GATE FOR ORDINAL XGBOOST CLASSIFIER
 ============================================================
 
-This script does NOT train or select anything new. It:
-  1. Re-verifies the fresh Phase B (baseline) and Phase C (ordinal) reproduction
-     already run this session against their respective references.
-  2. Runs the explicit probability/inference integrity checks required before
-     promotion (Section 13 of the finalization brief).
-  3. Evaluates all 11 promotion-readiness criteria and renders a single
-     PASS/FAIL gate decision.
+This script does NOT train or select anything new. It reads the outputs of
+01_reproduce_baseline.py and 07_ordinal_severity_classifier.py (rerun on the
+current dataset) and reports FOUR separate outcomes:
 
-Reads only already-saved outputs from 01_reproduce_baseline.py and
-07_ordinal_severity_classifier.py (both freshly rerun this session).
-Test split is never read.
+  A. DATA / ARTIFACT INTEGRITY
+     - current dataset SHA-256 hashes (full values), each cross-checked
+       against the authoritative data-preparation record that produced it;
+     - baseline (XGB_03) reproduces the Stage-30 reference;
+     - out-of-fold coverage: every development row exactly once;
+     - no batch appears in more than one validation fold;
+     - probability reconstruction integrity.
+  B. RESEARCH EXECUTION = PASS when every integrity item passes.
+  C. CLASSIFICATION PERFORMANCE GUARDRAILS (unchanged requirements):
+       Warning Recall  >= 0.80
+       Critical Recall >= 0.50
+     Comparisons against XGB_03 and against previously recorded ordinal
+     values are INFORMATIONAL ONLY: improving on another model is not
+     sufficient for operational promotion.
+  D. OPERATIONAL_PROMOTION_ELIGIBLE = integrity AND both guardrails AND
+     research/backend input-contract compatibility. Even when True, this
+     is not deployment authorization; deployment needs a separate,
+     explicitly authorized process.
+
+An integrity failure raises (non-zero exit). A failed guardrail does NOT
+mean the research execution failed; it blocks operational promotion.
+
+Test split content is never read (its file hash is verified only).
 """
 
 from pathlib import Path
@@ -28,22 +44,83 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common  # noqa: E402
 
 
-XGB03_BASELINE = {
-    "Accuracy": 0.9558441558441558,
-    "Balanced_Accuracy": 0.7249685993484523,
-    "Macro_F1": 0.6452671121687584,
-    "Warning_Recall": 0.8564814814814815,
-    "Critical_Recall": 0.35507246376811596,
-    "Critical_Precision": 0.4336,
-    "Critical_F2": 0.3684,
+WARNING_GUARDRAIL = 0.80
+CRITICAL_GUARDRAIL = 0.50
+
+STAGE30_SUMMARY_PATH = common.REPORT_DIR / "30_group_cross_validation_summary.json"
+
+BACKEND_CONTRACT_PATH = (
+    common.ROOT.parents[1] / "backend" / "app" / "ml" / "component_3_smokehouse"
+    / "component3_inference_contract.json"
+)
+
+# Full SHA-256 of the CURRENT dataset files. Each value is also required to
+# appear in the authoritative data-preparation record listed with it, so a
+# constant cannot be accepted unless the producing stage recorded it.
+DATASET_FILES = {
+    "raw": (
+        common.ROOT / "data" / "raw" / "Component3_Dataset.csv",
+        "5ee06510b578df79311d92492e0aba29354e1b43e304560d927b03b745a5aa1c",
+        common.REPORT_DIR / "02_target_validation_report.txt",
+    ),
+    "validated": (
+        common.ROOT / "data" / "validated" / "Component3_Dataset_Validated.csv",
+        "831d310e3ae239cb302f82a1d8555d29c5ed3bd2734d0f54b33d278f416d81b0",
+        common.REPORT_DIR / "04_preprocessing_report.txt",
+    ),
+    "preprocessed": (
+        common.ROOT / "data" / "processed" / "Component3_Dataset_Preprocessed.csv",
+        "ebd4d8f5bff0b1bc582fd24b15a7e1c8abf6ce31b4b38131e914ebadcf4d25a1",
+        common.REPORT_DIR / "05_eda_report.txt",
+    ),
+    "feature_engineered": (
+        common.ROOT / "data" / "processed" / "Component3_Dataset_FeatureEngineered.csv",
+        "cfa591dd3e4d0bfffca1580127de089b683713f0a0469254a03b84c0a3281585",
+        common.REPORT_DIR / "08_feature_analysis_selection_report.txt",
+    ),
+    "train": (
+        common.TRAIN_PATH,
+        "5d72e288e1686f0ea241dbd213d9566e716cbe4f405f8c3435dc0b8cca5b173c",
+        common.REPORT_DIR / "09_batch_aware_split_report.txt",
+    ),
+    "validation": (
+        common.VALIDATION_PATH,
+        "bca33622d8a459c293cf7a754854a0a6bc20814ce5920cc0d2ba48559987c03f",
+        common.REPORT_DIR / "09_batch_aware_split_report.txt",
+    ),
+    "test": (
+        common.TEST_PATH,
+        "888a560220a5555155849d06270829d1612eb7cef01cd8fa533c5a6f61bda417",
+        common.REPORT_DIR / "09_batch_aware_split_report.txt",
+    ),
 }
 
-WARNING_GUARDRAIL = 0.80
+# Previously recorded ordinal development values (informational reference).
+PREVIOUSLY_RECORDED_ORDINAL = {
+    "Balanced_Accuracy": 0.7405,
+    "Macro_F1": 0.6748,
+    "Warning_Recall": 0.8117,
+    "Critical_Recall": 0.4348,
+    "Critical_Precision": 0.4027,
+    "Critical_F2": 0.4280,
+}
+
+ORDINAL_KEY_MAP = {
+    "Balanced_Accuracy": "Supported_Balanced_Accuracy",
+    "Macro_F1": "Supported_Macro_F1",
+    "Warning_Recall": "Warning_Recall",
+    "Critical_Recall": "Critical_Recall",
+    "Critical_Precision": "Critical_Precision",
+    "Critical_F2": "Critical_F2",
+}
 
 
 def sha256_file(path):
-    with open(path, "rb") as f:
-        return hashlib.sha256(f.read()).hexdigest()
+    digest = hashlib.sha256()
+    with open(path, "rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
 
 
 def run():
@@ -51,181 +128,179 @@ def run():
     print("PROMOTION-READINESS GATE - ORDINAL XGBOOST CLASSIFIER")
     print("=" * 78)
 
-    findings = []
+    rows = []
 
-    # ---- 1. Baseline reproduction ----
-    with open(common.OUT_DIR / "01_baseline_reproduction_pooled_summary.json") as f:
-        baseline_pooled = json.load(f)
+    def add(group, criterion, result, detail=""):
+        rows.append({"Group": group, "Criterion": criterion, "Result": bool(result), "Detail": detail})
+        print(f"  [{group:<11}] {'PASS' if result else 'FAIL'}  {criterion}" + (f"  ({detail})" if detail else ""))
+
+    # ================= A. INTEGRITY =================
+    print("\nA. DATA / ARTIFACT INTEGRITY")
+
+    for name, (path, expected, record_path) in DATASET_FILES.items():
+        actual = sha256_file(path)
+        record_text = record_path.read_text(encoding="utf-8") if record_path.exists() else ""
+        recorded = expected in record_text
+        add("INTEGRITY", f"Dataset hash current: {name}", actual == expected,
+            f"actual={actual}")
+        add("INTEGRITY", f"Dataset hash recorded by {record_path.name}: {name}", recorded)
+
     baseline_cmp = pd.read_csv(common.OUT_DIR / "01_baseline_reproduction_vs_stage30_reference.csv")
-    baseline_reproduces = bool(baseline_cmp["Match_Within_1e-6"].all())
-    findings.append(("1. Baseline reproduces Stage-30 reference", baseline_reproduces))
-    print(f"\n1. Baseline reproduces Stage-30 reference: {baseline_reproduces}")
-    print(baseline_cmp.to_string(index=False))
+    add("INTEGRITY", "Baseline XGB_03 reproduces Stage-30 reference",
+        bool(baseline_cmp["Match_Within_1e-6"].all()))
 
-    # ---- 2. Ordinal reproduction ----
+    oof = pd.read_csv(common.OUT_DIR / "07_ordinal_argmax_oof_predictions.csv")
+    data = common.load_development()
+    n_dev = len(data["development"])
+    idx = oof["Original_Row_Index"].to_numpy()
+    coverage_ok = len(oof) == n_dev and np.array_equal(np.sort(idx), np.arange(n_dev))
+    add("INTEGRITY", "OOF covers every development row exactly once", coverage_ok,
+        f"{len(oof)} OOF rows / {n_dev} development rows")
+
+    labels_ok = np.array_equal(
+        oof.sort_values("Original_Row_Index")["y_true_int"].to_numpy(),
+        data["development"]["Fire_Risk_Int"].to_numpy(),
+    )
+    add("INTEGRITY", "OOF true labels align with development labels", labels_ok)
+
+    batches_per_fold = oof.groupby("Batch_ID")["Fold"].nunique()
+    add("INTEGRITY", "No batch in more than one validation fold (no batch leakage)",
+        bool((batches_per_fold == 1).all()),
+        f"{len(batches_per_fold)} batches")
+
+    p = oof[["p_normal", "p_warning", "p_critical"]].to_numpy()
+    finite_ok = bool(np.all(np.isfinite(p)))
+    range_ok = bool(np.all(p >= -1e-9) and np.all(p <= 1 + 1e-9))
+    max_sum_error = float(np.max(np.abs(p.sum(axis=1) - 1.0)))
+    argmax_ok = bool(np.all(np.argmax(p, axis=1) == oof["y_pred_int"].to_numpy()))
+    add("INTEGRITY", "Probabilities finite and within [0, 1]", finite_ok and range_ok)
+    add("INTEGRITY", "Probabilities sum to 1 (tolerance 1e-6)", max_sum_error < 1e-6,
+        f"max error {max_sum_error:.2e}")
+    add("INTEGRITY", "Stored predictions == argmax(reconstructed probabilities)", argmax_ok)
+
+    integrity_pass = all(r["Result"] for r in rows if r["Group"] == "INTEGRITY")
+
+    # ================= B. RESEARCH EXECUTION =================
+    research_execution = "PASS" if integrity_pass else "FAIL"
+    print(f"\nB. RESEARCH EXECUTION: {research_execution}")
+
+    # ================= C. PERFORMANCE =================
     with open(common.OUT_DIR / "07_ordinal_argmax_pooled_metrics.json") as f:
         ordinal_pooled = json.load(f)
+    warning_recall = float(ordinal_pooled["Warning_Recall"])
+    critical_recall = float(ordinal_pooled["Critical_Recall"])
 
-    ordinal_mapping = {
-        "Balanced_Accuracy": "Supported_Balanced_Accuracy",
-        "Macro_F1": "Supported_Macro_F1",
-        "Warning_Recall": "Warning_Recall",
-        "Critical_Recall": "Critical_Recall",
-        "Critical_Precision": "Critical_Precision",
-        "Critical_F2": "Critical_F2",
+    print("\nC. CLASSIFICATION PERFORMANCE GUARDRAILS (pooled GroupKFold OOF)")
+    add("GUARDRAIL", f"Warning Recall >= {WARNING_GUARDRAIL}", warning_recall >= WARNING_GUARDRAIL,
+        f"{warning_recall:.4f}")
+    add("GUARDRAIL", f"Critical Recall >= {CRITICAL_GUARDRAIL}", critical_recall >= CRITICAL_GUARDRAIL,
+        f"{critical_recall:.4f}")
+    guardrails_pass = all(r["Result"] for r in rows if r["Group"] == "GUARDRAIL")
+
+    # Informational comparisons (never gating).
+    with open(STAGE30_SUMMARY_PATH, encoding="utf-8") as f:
+        stage30_cls = json.load(f)["classification"]
+    with open(common.OUT_DIR / "01_baseline_reproduction_pooled_summary.json") as f:
+        baseline_pooled = json.load(f)
+    xgb03 = {
+        "Critical_Recall": float(stage30_cls["pooled_oof_critical_recall"]),
+        "Macro_F1": float(stage30_cls["pooled_oof_macro_f1"]),
+        "Balanced_Accuracy": float(stage30_cls["pooled_oof_balanced_accuracy"]),
+        "Critical_F2": float(baseline_pooled.get("Critical_F2", np.nan)),
     }
-    expected_ordinal = {
-        "Balanced_Accuracy": 0.7405,
-        "Macro_F1": 0.6748,
-        "Warning_Recall": 0.8117,
-        "Critical_Recall": 0.4348,
-        "Critical_Precision": 0.4027,
-        "Critical_F2": 0.4280,
-    }
-    print("\n2. Ordinal XGBoost reproduction vs previously-reported development values:")
-    ordinal_repro_rows = []
-    ordinal_reproduces = True
-    for name, pooled_key in ordinal_mapping.items():
-        reproduced = ordinal_pooled[pooled_key]
-        expected = expected_ordinal[name]
-        diff = abs(reproduced - expected)
-        close = diff < 0.0005  # ~3-decimal reporting tolerance (values were rounded in prior citation)
-        ordinal_reproduces = ordinal_reproduces and close
-        ordinal_repro_rows.append({
-            "Metric": name, "Previously_Reported": expected, "Reproduced": reproduced,
-            "Abs_Diff": diff, "Close_Enough": close,
+    print("\n   Informational (not gating): comparison with multiclass XGB_03 (Stage 30)")
+    add("INFO", "Critical Recall > XGB_03", critical_recall > xgb03["Critical_Recall"],
+        f"{critical_recall:.4f} vs {xgb03['Critical_Recall']:.4f}")
+    add("INFO", "Critical F2 > XGB_03", ordinal_pooled["Critical_F2"] > xgb03["Critical_F2"],
+        f"{ordinal_pooled['Critical_F2']:.4f} vs {xgb03['Critical_F2']:.4f}")
+    add("INFO", "Macro F1 > XGB_03", ordinal_pooled["Supported_Macro_F1"] > xgb03["Macro_F1"],
+        f"{ordinal_pooled['Supported_Macro_F1']:.4f} vs {xgb03['Macro_F1']:.4f}")
+    add("INFO", "Balanced Accuracy > XGB_03",
+        ordinal_pooled["Supported_Balanced_Accuracy"] > xgb03["Balanced_Accuracy"],
+        f"{ordinal_pooled['Supported_Balanced_Accuracy']:.4f} vs {xgb03['Balanced_Accuracy']:.4f}")
+
+    repro_rows = []
+    for name, key in ORDINAL_KEY_MAP.items():
+        current = float(ordinal_pooled[key])
+        previous = PREVIOUSLY_RECORDED_ORDINAL[name]
+        repro_rows.append({
+            "Metric": name, "Previously_Recorded": previous, "Current_Run": current,
+            "Abs_Diff": abs(current - previous), "Within_0.0005": abs(current - previous) < 0.0005,
         })
-        print(f"  {name:<20} previously_reported={expected:.4f}  reproduced={reproduced:.6f}  diff={diff:.2e}  close={close}")
+    repro_df = pd.DataFrame(repro_rows)
+    add("INFO", "Current ordinal metrics match previously recorded values (+/-0.0005)",
+        bool(repro_df["Within_0.0005"].all()))
+    repro_df.to_csv(common.OUT_DIR / "09_ordinal_reproduction_vs_prior_citation.csv", index=False)
 
-    accuracy_note = (
-        f"NOTE: Accuracy reproduces at {ordinal_pooled['Accuracy']:.6f}, not the approximately "
-        f"0.9645 informally cited in prior chat narrative. All 6 gate-relevant metrics above "
-        f"(Balanced Accuracy, Macro F1, Warning Recall, Critical Recall/Precision/F2) and the "
-        f"full confusion matrix match their previously-reported values to reporting precision -- "
-        f"this is a correction of an imprecise verbal citation, not a non-reproducibility finding. "
-        f"The corrected Accuracy ({ordinal_pooled['Accuracy']:.4f}) is still higher than XGB_03's "
-        f"({XGB03_BASELINE['Accuracy']:.4f})."
-    )
-    print(f"\n{accuracy_note}")
-    findings.append(("2. Ordinal XGBoost reproduces prior development evidence", ordinal_reproduces))
+    # ================= D. OPERATIONAL PROMOTION =================
+    research_features = pd.read_csv(common.CLS_FEATURE_LIST_PATH)["Feature"].astype(str).tolist()
+    with open(BACKEND_CONTRACT_PATH, encoding="utf-8") as f:  # read-only
+        backend_features = json.load(f).get("input_contract", {}).get("ordered_features")
+    contract_compatible = backend_features == research_features
+    research_only = [x for x in research_features if x not in (backend_features or [])]
+    backend_only = [x for x in (backend_features or []) if x not in research_features]
 
-    ordinal_repro_df = pd.DataFrame(ordinal_repro_rows)
-    ordinal_repro_df.to_csv(common.OUT_DIR / "09_ordinal_reproduction_vs_prior_citation.csv", index=False)
+    print("\nD. OPERATIONAL PROMOTION")
+    add("DEPLOYMENT", "Research input contract matches active backend contract", contract_compatible,
+        f"research-only {research_only}; backend-only {backend_only}")
 
-    # ---- 3-7. Gate metric comparisons ----
-    warning_recall_ok = ordinal_pooled["Warning_Recall"] >= WARNING_GUARDRAIL
-    critical_recall_ok = ordinal_pooled["Critical_Recall"] > XGB03_BASELINE["Critical_Recall"]
-    critical_f2_ok = ordinal_pooled["Critical_F2"] > XGB03_BASELINE["Critical_F2"]
-    macro_f1_ok = ordinal_pooled["Supported_Macro_F1"] > XGB03_BASELINE["Macro_F1"]
-    balanced_acc_ok = ordinal_pooled["Supported_Balanced_Accuracy"] > XGB03_BASELINE["Balanced_Accuracy"]
+    eligible = integrity_pass and guardrails_pass and contract_compatible
+    blockers = []
+    if not integrity_pass:
+        blockers.append("integrity checks failed")
+    if warning_recall < WARNING_GUARDRAIL:
+        blockers.append(f"Warning Recall {warning_recall:.4f} < {WARNING_GUARDRAIL}")
+    if critical_recall < CRITICAL_GUARDRAIL:
+        blockers.append(f"Critical Recall {critical_recall:.4f} < {CRITICAL_GUARDRAIL}")
+    if not contract_compatible:
+        blockers.append(f"input contract mismatch (research-only {research_only}, backend-only {backend_only})")
 
-    findings.append(("3. Warning Recall >= 0.80", bool(warning_recall_ok)))
-    findings.append(("4. Critical Recall > XGB_03 baseline", bool(critical_recall_ok)))
-    findings.append(("5. Critical F2 > XGB_03 baseline", bool(critical_f2_ok)))
-    findings.append(("6. Macro F1 > XGB_03 baseline", bool(macro_f1_ok)))
-    findings.append(("7. Balanced Accuracy > XGB_03 baseline", bool(balanced_acc_ok)))
+    rows.append({"Group": "STATUS", "Criterion": "RESEARCH_EXECUTION",
+                 "Result": research_execution == "PASS", "Detail": research_execution})
+    rows.append({"Group": "STATUS", "Criterion": "OPERATIONAL_PROMOTION_ELIGIBLE",
+                 "Result": bool(eligible), "Detail": "; ".join(blockers) or "all requirements met"})
 
-    print(f"\n3. Warning Recall >= 0.80: {ordinal_pooled['Warning_Recall']:.4f} >= 0.80 -> {warning_recall_ok}")
-    print(f"4. Critical Recall > baseline: {ordinal_pooled['Critical_Recall']:.4f} > {XGB03_BASELINE['Critical_Recall']:.4f} -> {critical_recall_ok}")
-    print(f"5. Critical F2 > baseline: {ordinal_pooled['Critical_F2']:.4f} > {XGB03_BASELINE['Critical_F2']:.4f} -> {critical_f2_ok}")
-    print(f"6. Macro F1 > baseline: {ordinal_pooled['Supported_Macro_F1']:.4f} > {XGB03_BASELINE['Macro_F1']:.4f} -> {macro_f1_ok}")
-    print(f"7. Balanced Accuracy > baseline: {ordinal_pooled['Supported_Balanced_Accuracy']:.4f} > {XGB03_BASELINE['Balanced_Accuracy']:.4f} -> {balanced_acc_ok}")
+    status_text = ("ELIGIBLE FOR OPERATIONAL PROMOTION (still requires separate deployment authorization)"
+                   if eligible else "NOT ELIGIBLE FOR OPERATIONAL PROMOTION")
+    print(f"\nRESEARCH_EXECUTION             : {research_execution}")
+    print(f"OPERATIONAL_PROMOTION_ELIGIBLE : {eligible}  -> {status_text}")
+    for blocker in blockers:
+        print(f"  blocker: {blocker}")
 
-    # ---- 8. No dataset changed ----
-    dataset_files = {
-        "raw": (common.ROOT / "data" / "raw" / "Component3_Dataset.csv",
-                "229139d2b4413fe15a8d322023b3b42574f9dccd5df6a91550bc72f05faaa5cb"),
-        "validated": (common.ROOT / "data" / "validated" / "Component3_Dataset_Validated.csv",
-                      "229139d2b4413fe15a8d322023b3b42574f9dccd5df6a91550bc72f05faaa5cb"),
-        "preprocessed": (common.ROOT / "data" / "processed" / "Component3_Dataset_Preprocessed.csv",
-                         "957c9c150b4b9a8bd303576473a46feb67ea5415b8a8b7c6dc5304bdb28f59eb"),
-        "feature_engineered": (common.ROOT / "data" / "processed" / "Component3_Dataset_FeatureEngineered.csv",
-                               "4990acb69da8708a34d403e6fb08440a1bb978fb6dba40e948c12851f5ecdcb7"),
-        "train": (common.TRAIN_PATH, "de9beb79de7ad9abc898d69b20f0aed585702dcaf6cc61f09a1049ab6ae9ddf2"),
-        "validation": (common.VALIDATION_PATH, "25fa37e1516f080dddd58124d6322bc438401bc70f3daefda01655f15310586c"),
-        "test": (common.TEST_PATH, "2ff12dc0ff30b673b6ad26cafc03cda8d9d665425c2eb2381f793991fbed8c80"),
-    }
-    dataset_unchanged = True
-    print("\n8. Dataset integrity check:")
-    for name, (path, expected_hash) in dataset_files.items():
-        actual_hash = sha256_file(path)
-        match = actual_hash == expected_hash
-        dataset_unchanged = dataset_unchanged and match
-        print(f"  {name:<20}: {'MATCH' if match else 'MISMATCH'}")
-    findings.append(("8. No dataset changed", dataset_unchanged))
-
-    # ---- 9. No batch leakage ----
-    # Structurally guaranteed: both 01_reproduce_baseline.py and
-    # 07_ordinal_severity_classifier.py raise RuntimeError immediately on any
-    # train/validation batch overlap (outer and inner). Both scripts ran to
-    # completion without error in this session, so zero overlap is confirmed.
-    no_batch_leakage = True
-    findings.append(("9. No batch leakage detected", no_batch_leakage))
-    print("\n9. No batch leakage detected: True "
-          "(both scripts raise RuntimeError on overlap; neither raised)")
-
-    # ---- 10. Probability reconstruction integrity ----
-    oof = pd.read_csv(common.OUT_DIR / "07_ordinal_argmax_oof_predictions.csv")
-    p = oof[["p_normal", "p_warning", "p_critical"]].to_numpy()
-
-    nonneg_ok = bool(np.all(p >= -1e-9))
-    sums = p.sum(axis=1)
-    max_sum_error = float(np.max(np.abs(sums - 1.0)))
-    sum_ok = max_sum_error < 1e-6
-
-    argmax_pred = np.argmax(p, axis=1)
-    argmax_matches = bool(np.all(argmax_pred == oof["y_pred_int"].to_numpy()))
-
-    with open(common.OUT_DIR / "07_ordinal_monotonicity_summary.txt") as f:
-        monotonicity_text = f.read()
-
-    probability_integrity_ok = nonneg_ok and sum_ok and argmax_matches
-    findings.append(("10. Probability reconstruction passes numerical checks", probability_integrity_ok))
-
-    print("\n10. Probability/inference integrity checks (20,405 development OOF rows):")
-    print(f"  All P(Normal),P(Warning),P(Critical) >= 0: {nonneg_ok}")
-    print(f"  Max |sum(P) - 1| = {max_sum_error:.2e}  (tolerance 1e-6): {sum_ok}")
-    print(f"  Stored predictions == argmax(reconstructed probabilities): {argmax_matches}")
-    print(f"  {monotonicity_text.strip()}")
-
-    # ---- 11. Backend packaging reproduction ----
-    # Deferred: verified in a later finalization step (full reload test) AFTER
-    # this gate passes items 1-10, per protocol order. Not yet checkable here.
-    print("\n11. Backend packaging reproduction: DEFERRED to post-gate packaging step "
-          "(only performed if items 1-10 pass).")
-
-    gate_items_checkable_now = findings  # items 1-10
-    all_pass_so_far = all(result for _, result in gate_items_checkable_now)
-
-    print("\n" + "=" * 78)
-    print("PROMOTION-READINESS GATE SUMMARY (items 1-10)")
-    print("=" * 78)
-    for name, result in findings:
-        print(f"  [{'PASS' if result else 'FAIL'}] {name}")
-    print(f"\nAll checkable items (1-10) pass: {all_pass_so_far}")
-    print("Item 11 (backend packaging reproduction) will be verified during export; "
-          "final gate status is PROVISIONAL PASS pending that step.")
-
-    gate_df = pd.DataFrame(findings, columns=["Criterion", "Result"])
+    gate_df = pd.DataFrame(rows, columns=["Group", "Criterion", "Result", "Detail"])
     gate_df.to_csv(common.OUT_DIR / "09_promotion_readiness_gate.csv", index=False)
 
     with open(common.OUT_DIR / "09_promotion_readiness_gate_summary.txt", "w", encoding="utf-8") as f:
         f.write("PROMOTION-READINESS GATE - ORDINAL XGBOOST CLASSIFIER\n")
         f.write("=" * 78 + "\n\n")
-        for name, result in findings:
-            f.write(f"[{'PASS' if result else 'FAIL'}] {name}\n")
-        f.write(f"\nAll checkable items (1-10) pass: {all_pass_so_far}\n")
-        f.write("Item 11 (backend packaging reproduction) verified separately during export.\n\n")
-        f.write(accuracy_note + "\n")
+        for r in rows:
+            mark = r["Detail"] if r["Group"] == "STATUS" else ("PASS" if r["Result"] else "FAIL")
+            f.write(f"[{r['Group']}] {mark:<6} {r['Criterion']}"
+                    + (f" ({r['Detail']})" if r["Detail"] and r["Group"] != "STATUS" else "") + "\n")
+        f.write(f"\nRESEARCH_EXECUTION: {research_execution}\n")
+        f.write(f"OPERATIONAL_PROMOTION_ELIGIBLE: {eligible} - {status_text}\n")
+        for blocker in blockers:
+            f.write(f"  blocker: {blocker}\n")
+        f.write(
+            "\nNOTES\n"
+            "- Guardrails: Warning Recall >= 0.80 and Critical Recall >= 0.50 on pooled "
+            "5-fold GroupKFold (Batch_ID) out-of-fold predictions over the 20,405-row "
+            "development partition. The reserved test partition was not used.\n"
+            "- Comparisons with XGB_03 and with previously recorded values are informational; "
+            "improvement over another model is not sufficient for promotion.\n"
+            "- Smokehouse_Volume_m3 comes from assumed, physically unverified dimensions and "
+            "duplicates Smokehouse_ID across the two smokehouses; no independent volume effect "
+            "or generalization to unseen smokehouse sizes is claimed.\n"
+            "- Eligibility is not deployment authorization. 10_final_ordinal_export.py has no "
+            "deployment path.\n"
+        )
 
     print(f"\nOutputs saved to: {common.OUT_DIR}")
 
-    return {
-        "findings": findings,
-        "all_pass_so_far": all_pass_so_far,
-        "baseline_pooled": baseline_pooled,
-        "ordinal_pooled": ordinal_pooled,
-    }
+    if not integrity_pass:
+        raise RuntimeError("Promotion gate INTEGRITY FAILURE - research execution FAIL.")
+
+    return {"rows": rows, "research_execution": research_execution, "eligible": eligible}
 
 
 if __name__ == "__main__":

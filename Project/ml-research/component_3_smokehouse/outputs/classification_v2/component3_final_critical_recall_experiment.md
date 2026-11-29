@@ -1,7 +1,8 @@
 # Component 3 — Final Critical-Recall Improvement Experiment (Experiments D & E)
 
 **Status: EXPERIMENTAL EVIDENCE ONLY. This is the final controlled model-improvement round on
-the current frozen dataset. XGB_03 has NOT been replaced. No production artifact was touched.**
+the current dataset. This experiment round itself replaced no backend artifact. For the current
+classifier status see `outputs/final_classification/final_classifier_selection.md`.**
 
 ---
 
@@ -14,7 +15,7 @@ Normal/Warning behavior and batch-level stability?
 
 ## 2. Why This Final Experiment Was Conducted
 
-Two prior rounds of controlled experimentation (first V2 round: cost-sensitive weighting,
+Two prior rounds of controlled experimentation (first classification_v2 round: cost-sensitive weighting,
 nested probability-threshold tuning, two-stage classification) found no candidate clearly
 superior to XGB_03. This final round tests the two remaining, scientifically distinct
 directions — a dedicated rare-event detector and an ordinal formulation — before closing

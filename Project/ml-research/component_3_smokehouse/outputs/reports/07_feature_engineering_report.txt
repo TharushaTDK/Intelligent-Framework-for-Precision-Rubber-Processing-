@@ -7,7 +7,7 @@ INPUT
 -----
 Dataset: Component3_Dataset_Preprocessed.csv
 Rows: 24,463
-Input SHA-256: 957c9c150b4b9a8bd303576473a46feb67ea5415b8a8b7c6dc5304bdb28f59eb
+Input SHA-256: ebd4d8f5bff0b1bc582fd24b15a7e1c8abf6ce31b4b38131e914ebadcf4d25a1
 
 FEATURE-ENGINEERING PRINCIPLE
 -----------------------------
@@ -16,9 +16,9 @@ All temporal features were created using only the current observation and/or ear
 CANDIDATE FEATURE COUNTS
 ------------------------
 Categorical candidates: 4
-Base numeric candidates: 7
+Base numeric candidates: 8
 Engineered numeric candidates: 25
-Total candidate features: 36
+Total candidate features: 37
 
 TEMPORAL FEATURES
 -----------------
@@ -73,8 +73,14 @@ OUTPUT
 ------
 Dataset: D:\SLIIT\Research\Projet Github\Intelligent-Framework-for-Precision-Rubber-Processing-\Project\ml-research\component_3_smokehouse\data\processed\Component3_Dataset_FeatureEngineered.csv
 Rows: 24,463
-Columns: 41
-Output SHA-256: 4990acb69da8708a34d403e6fb08440a1bb978fb6dba40e948c12851f5ecdcb7
+Columns: 42
+Output SHA-256: cfa591dd3e4d0bfffca1580127de089b683713f0a0469254a03b84c0a3281585
+
+SMOKEHOUSE VOLUME
+-----------------
+Smokehouse_Volume_m3 added as a base numeric candidate (values: {'SH01': 33.08, 'SH02': 39.6} m3; one unique value per smokehouse; 0 missing).
+Volume is a fixed smokehouse-level property: no lags, rates, changes or rolling statistics are derived from it, and no additional volume-based features (e.g. sheets per m3) are created at this stage.
+Redundancy warning: with two smokehouses, volume is perfectly collinear with Layer_Area_m2 and Smokehouse_ID (r = 1.0). The keep/replace decision belongs to Stage 08. No claim is made that volume improves model accuracy. Values come from an assumed dimensional scenario (UNVERIFIED).
 
 STAGE 08 NOTE
 -------------
@@ -82,15 +88,20 @@ All candidate features are retained at this stage. Stage 08 will analyze redunda
 
 PASS / FAIL CHECKS
 ------------------
-                            Check Status                                                    Details
-              Row count preserved   PASS                                                Rows=24,463
-          Targets remain complete   PASS                                     Missing target cells=0
-Actual_Total_Drying_Time excluded   PASS Leakage/reference field must not enter engineered dataset.
-   Metadata and targets preserved   PASS                                            Changed cells=0
-       No future exact-lag values   PASS                                               Violations=0
-          Sampling gaps preserved   PASS                           10-min=24415; 20-min=12; other=0
-    No duplicate observation keys   PASS                                     Extra duplicate keys=0
-Expected 36 Batch-Layer sequences   PASS                                               Sequences=36
-    Candidate feature set created   PASS                                      Candidate features=36
+                                                   Check Status                                                             Details
+          Input SHA-256 matches verified Stage-04 output   PASS    ebd4d8f5bff0b1bc582fd24b15a7e1c8abf6ce31b4b38131e914ebadcf4d25a1
+                              Expected 42 output columns   PASS                                                          Columns=42
+Expected 37 candidate features (25 engineered preserved)   PASS                                        Candidates=37; engineered=25
+    Smokehouse_Volume_m3 valid, one value per smokehouse   PASS Values={'SH01': 33.08, 'SH02': 39.6}; unique={'SH01': 1, 'SH02': 1}
+                No temporal features derived from volume   PASS                                           Volume-derived columns=[]
+                                     Row count preserved   PASS                                                         Rows=24,463
+                                 Targets remain complete   PASS                                              Missing target cells=0
+                       Actual_Total_Drying_Time excluded   PASS          Leakage/reference field must not enter engineered dataset.
+                          Metadata and targets preserved   PASS                                                     Changed cells=0
+                              No future exact-lag values   PASS                                                        Violations=0
+                                 Sampling gaps preserved   PASS                                    10-min=24415; 20-min=12; other=0
+                           No duplicate observation keys   PASS                                              Extra duplicate keys=0
+                       Expected 36 Batch-Layer sequences   PASS                                                        Sequences=36
+                           Candidate feature set created   PASS                                               Candidate features=37
 
 STAGE 07 STATUS: PASS

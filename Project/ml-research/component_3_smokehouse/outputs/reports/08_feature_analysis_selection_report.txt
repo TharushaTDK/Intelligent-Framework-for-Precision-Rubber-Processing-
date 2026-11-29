@@ -10,17 +10,18 @@ Target-association statistics were calculated only for descriptive research repo
 INPUT
 -----
 Rows: 24,463
-Columns: 41
-Stage-07 SHA-256: 4990acb69da8708a34d403e6fb08440a1bb978fb6dba40e948c12851f5ecdcb7
-Candidate features: 36
+Columns: 42
+Stage-07 SHA-256: cfa591dd3e4d0bfffca1580127de089b683713f0a0469254a03b84c0a3281585
+Candidate features: 37
 
 REDUNDANCY ANALYSIS
 -------------------
-Numeric predictor pairs with |Pearson r| >= 0.95: 34
+Numeric predictor pairs with |Pearson r| >= 0.95: 35
 
                  Feature_A                  Feature_B  Pearson_Correlation  Absolute_Correlation
-   Humidity_Rate_per_10min        Humidity_Change_10m             1.000000              1.000000
            Humidity_Change        Humidity_Change_10m             1.000000              1.000000
+   Humidity_Rate_per_10min        Humidity_Change_10m             1.000000              1.000000
+             Layer_Area_m2       Smokehouse_Volume_m3             1.000000              1.000000
 Temperature_Rate_per_10min     Temperature_Change_10m             1.000000              1.000000
         Temperature_Change     Temperature_Change_10m             1.000000              1.000000
           Humidity_Lag_10m      Humidity_RollMean_30m             0.999859              0.999859
@@ -75,7 +76,7 @@ Classification selected count: 17
 - Humidity_%
 - Elapsed_Drying_Hours
 - Number_of_Sheets
-- Layer_Area_m2
+- Smokehouse_Volume_m3
 - Temperature_Rate_per_10min
 - Humidity_Rate_per_10min
 - Temperature_Change_30m
@@ -86,6 +87,15 @@ Classification selected count: 17
 - Humidity_RollStd_30m
 - Temperature_RollStd_60m
 - Humidity_RollStd_60m
+
+PHYSICAL SIZE DESCRIPTOR
+------------------------
+Selected: Smokehouse_Volume_m3 (KEEP), position 7 of the selected feature list.
+Not selected: Layer_Area_m2 (DROP). Area remains in all datasets and in the candidate/correlation analysis.
+Kept: Smokehouse_ID and Layer_ID.
+Volume vs area Pearson r (row level): 1.000000
+Automatic |r| >= 0.95 flags (above) are distinct from this documented KEEP/DROP decision.
+Limitations: only two smokehouses exist, so there are only two independent volume values; row-level correlations do not represent thousands of independent smokehouses. Volume is fully determined by Smokehouse_ID, so keeping both does not remove all redundancy. Volume is included for controlled comparison and deployment compatibility; no independent effect of volume on drying time or fire risk is claimed. Volume values come from an assumed dimensional scenario (UNVERIFIED).
 
 TASK-SPECIFIC NOTE
 ------------------
@@ -116,14 +126,18 @@ LEAKAGE PROTECTION
 
 PASS / FAIL CHECKS
 ------------------
-                                                      Check Status                                                                                                        Details
-                                         Expected row count   PASS                                                                                                    Rows=24,463
-                         All 36 Stage-07 candidates present   PASS                                                                                                  Candidates=36
-                         Regression selected features exist   PASS                                                                                                     Missing=[]
-                     Classification selected features exist   PASS                                                                                                     Missing=[]
-    Regression selected set has no forbidden leakage fields   PASS                                                                                                   Forbidden=[]
-Classification selected set has no forbidden leakage fields   PASS                                                                                                   Forbidden=[]
-              Unique hourly fire-risk assessments preserved   PASS                                                                                              Assessments=4,098
-         Selection policy did not use target-ranking output   PASS Feature decisions are hard-coded from structural/runtime/redundancy rules; target tables are descriptive only.
+                                                                       Check Status                                                                                                        Details
+                              Input SHA-256 matches verified Stage-07 output   PASS                                               cfa591dd3e4d0bfffca1580127de089b683713f0a0469254a03b84c0a3281585
+            17 selected features (2 categorical + 15 numeric), no duplicates   PASS                                                                         Selected=17; categorical=2; numeric=15
+Volume selected once, area not selected, Smokehouse_ID and Layer_ID selected   PASS                                          Volume in reg/cls=1/1; area selected=False; area still candidate=True
+                          Regression and classification selections identical   PASS                                                                                          Shared-feature policy
+                                                          Expected row count   PASS                                                                                                    Rows=24,463
+                                          All 37 Stage-07 candidates present   PASS                                                                                                  Candidates=37
+                                          Regression selected features exist   PASS                                                                                                     Missing=[]
+                                      Classification selected features exist   PASS                                                                                                     Missing=[]
+                     Regression selected set has no forbidden leakage fields   PASS                                                                                                   Forbidden=[]
+                 Classification selected set has no forbidden leakage fields   PASS                                                                                                   Forbidden=[]
+                               Unique hourly fire-risk assessments preserved   PASS                                                                                              Assessments=4,098
+                          Selection policy did not use target-ranking output   PASS Feature decisions are hard-coded from structural/runtime/redundancy rules; target tables are descriptive only.
 
 STAGE 08 STATUS: PASS

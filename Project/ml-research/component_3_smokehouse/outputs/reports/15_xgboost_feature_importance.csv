@@ -3,7 +3,7 @@ Rank,Feature,Importance
 2,Humidity_%,0.2842877
 3,Temperature_C,0.04143362
 4,Number_of_Sheets,0.022826934
-5,Layer_Area_m2,0.0066818395
+5,Smokehouse_Volume_m3,0.0066818395
 6,Layer_ID_L1,0.0054281293
 7,Smokehouse_ID_SH01,0.004186107
 8,Humidity_Change_60m,0.0040235063

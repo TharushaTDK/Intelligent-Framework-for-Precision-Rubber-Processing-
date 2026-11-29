@@ -4,9 +4,9 @@ COMPONENT 3 - STAGE 01: DATA UNDERSTANDING
 DATASET IDENTITY
 ----------------
 Dataset: Component3_Dataset.csv
-SHA-256: 229139d2b4413fe15a8d322023b3b42574f9dccd5df6a91550bc72f05faaa5cb
+SHA-256: 5ee06510b578df79311d92492e0aba29354e1b43e304560d927b03b745a5aa1c
 Rows: 24,463
-Columns: 17
+Columns: 18
 Final schema match: True
 
 CORE STRUCTURE
@@ -32,6 +32,32 @@ Actual_Total_Drying_Time: min=96.0000, max=126.0000, mean=114.0250
 Remaining_Drying_Time: min=0.0000, max=126.0000, mean=57.0088
 Number_of_Sheets: min=120.0000, max=151.0000, mean=137.4583
 Layer_Area_m2: min=10.5000, max=12.0000, mean=11.2369
+Smokehouse_Volume_m3: min=33.0800, max=39.6000, mean=36.2831
+
+SMOKEHOUSE VOLUME
+-----------------
+Column: Smokehouse_Volume_m3 (cubic metres)
+Min: 33.08
+Max: 39.60
+Mean: 36.2831
+Distinct values: [33.08, 39.6]
+SH01: volume=33.08 m3, unique values=1
+SH02: volume=39.60 m3, unique values=1
+Max unique volumes per smokehouse across batches: 1
+Max unique volumes per smokehouse across layers: 1
+
+[PASS] Volume column exists
+[PASS] Volume is numeric (no non-numeric values)
+[PASS] No missing volume values
+[PASS] All volume values finite
+[PASS] All volume values positive
+[PASS] Both smokehouses present (SH01, SH02)
+[PASS] All 12 batches present
+[PASS] All three layers present (L1, L2, L3)
+[PASS] Exactly one volume value per smokehouse
+[PASS] Volume constant across batches within each smokehouse
+[PASS] Volume constant across layers within each smokehouse
+[PASS] Volume values match experimental scenario (SH01=33.08, SH02=39.60)
 
 FIRE-RISK DISTRIBUTION
 ----------------------
@@ -58,5 +84,8 @@ METHODOLOGY NOTES
 - Batch_ID is preserved for grouping and future batch-aware validation, not as a physical ML predictor.
 - Missing values are only observed at this stage; handling decisions belong to later data-quality and preprocessing stages.
 - The dataset is synthetic/simulated development data and must not be described as 24,463 physically field-collected sensor measurements.
+- Smokehouse_Volume_m3 is a fixed smokehouse-level value derived from assumed gable-roof dimensions (UNVERIFIED, pending physical measurement). With two smokehouses it carries the same two-group information as Smokehouse_ID and Layer_Area_m2.
+
+Volume structural checks: PASS
 
 STAGE 01 STATUS: COMPLETE AFTER REVIEW

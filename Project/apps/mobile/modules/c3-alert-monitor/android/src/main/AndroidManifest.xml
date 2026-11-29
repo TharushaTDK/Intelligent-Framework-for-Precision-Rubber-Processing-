@@ -1,0 +1,25 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <uses-permission android:name="android.permission.INTERNET" />
+  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+  <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+
+  <application>
+    <!--
+      Started only by the user from the visible app. specialUse: none of the
+      predefined foreground-service types (dataSync, remoteMessaging,
+      connectedDevice, ...) describes receiving live safety-monitoring alerts
+      from the operator's own server, and dataSync is limited to 6 h per
+      24 h on Android 15+.
+    -->
+    <service
+      android:name="expo.modules.c3alertmonitor.C3AlertMonitorService"
+      android:exported="false"
+      android:foregroundServiceType="specialUse">
+      <property
+        android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+        android:value="User-started live monitoring of experimental fire-risk alerts for the user's own rubber smokehouse: keeps one WebSocket to the operator's backend and shows a local notification when a stored prediction changes the risk level. No user data is uploaded." />
+    </service>
+  </application>
+</manifest>

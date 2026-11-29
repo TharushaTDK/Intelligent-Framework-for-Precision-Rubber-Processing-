@@ -1,7 +1,7 @@
 Check,Status,Details
-Frozen dataset SHA-256 matches,PASS,229139d2b4413fe15a8d322023b3b42574f9dccd5df6a91550bc72f05faaa5cb
+Frozen dataset SHA-256 matches,PASS,5ee06510b578df79311d92492e0aba29354e1b43e304560d927b03b745a5aa1c
 Expected row count is preserved,PASS,"Rows=24,463"
-Expected 17-column schema is preserved,PASS,Columns=17
+Expected 18-column schema is preserved,PASS,Columns=18
 Mandatory identifiers/targets/metadata are complete,PASS,Missing mandatory cells=0
 No exact duplicate rows,PASS,Duplicate-row members=0
 No duplicate observation keys,PASS,Extra duplicate keys=0
@@ -18,3 +18,17 @@ Each smokehouse contains 6 batches,PASS,Total batches=12; violating smokehouses=
 Categorical values match expected domains,PASS,Invalid categorical domains=0
 Numeric values pass broad physical/domain plausibility,PASS,Impossible/out-of-domain values=0
 Layer area is internally consistent per smokehouse,PASS,Violating smokehouses=0
+Volume column exists,PASS,Smokehouse_Volume_m3
+Volume is numeric,PASS,Non-numeric values=0
+Volume has no null values,PASS,Null values=0
+Volume has no infinite values,PASS,Infinite values=0
+All volumes are positive,PASS,Non-positive values=0
+SH01 volume is constant,PASS,Unique values=1; value=33.08
+SH02 volume is constant,PASS,Unique values=1; value=39.6
+Volume unchanged across SH01 batches,PASS,Unique values across batches=1
+Volume unchanged across SH02 batches,PASS,Unique values across batches=1
+Volume identical across layers within each smokehouse,PASS,"Unique values across layers={'SH01': 1, 'SH02': 1}"
+Volume does not vary with targets/labels (not target-derived),PASS,Smokehouse x target groups with >1 volume=0
+"Volume values match experimental scenario (SH01=33.08, SH02=39.60; UNVERIFIED)",PASS,"{'SH01': 33.08, 'SH02': 39.6}"
+Expected 20-minute gap count (12),PASS,20-min gaps=12
+Expected missing sensor counts (16 temperature / 16 humidity / 24 rows),PASS,Temperature=16; Humidity=16; Rows=24

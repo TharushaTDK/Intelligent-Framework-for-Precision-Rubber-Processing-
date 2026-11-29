@@ -5,6 +5,33 @@
 **Scope:** `src/04` through `src/33`, the three pre-existing `src/30_*_audit.py` scripts, their generated reports in `outputs/reports/`, `data/validated/`, and the exported backend inference contract.
 **Date:** 2026-10-13
 
+> **CURRENT-STATUS NOTE — read before using this document**
+>
+> 1. This is a **historical audit record** of the review performed on 2026-10-13. Its findings are
+>    retained unchanged below for research traceability.
+> 2. Some file hashes and structural observations in this record (for example the raw-data SHA-256,
+>    the 17-column schema and the statement that `data/validated/` was empty and unused) describe the
+>    project files as they were on the audit date. They are not descriptions of the current files.
+> 3. The current raw dataset `data/raw/Component3_Dataset.csv` has **18 columns**, including
+>    `Smokehouse_Volume_m3` (SH01 33.08 m³, SH02 39.60 m³, derived from assumed dimensions that have
+>    not been physically verified). Its SHA-256 is
+>    `5ee06510b578df79311d92492e0aba29354e1b43e304560d927b03b745a5aa1c`.
+> 4. The validated dataset `data/validated/Component3_Dataset_Validated.csv` now exists; Stage 04
+>    writes it as the 18-column pre-imputation snapshot of the current data.
+> 5. Feature engineering (42 columns), feature selection (17 raw inputs including
+>    `Smokehouse_Volume_m3`, 20 transformed features) and model selection (GB_02 regression,
+>    XGB_03 multiclass classification) have been re-run and verified on the current dataset in the
+>    development stages, and the ordinal classification experiments have been re-run. Both
+>    fire-risk classifiers fail the Critical Recall ≥ 0.50 guardrail.
+> 6. The original dated findings below are kept as they were recorded; they are not newly verified
+>    results.
+> 7. **Do not use this document as the authoritative description of the current project state.**
+>    Use `outputs/reports/component3_final_methodology_and_limitations.md`,
+>    `outputs/reports/component3_final_ml_model_summary.md`,
+>    `outputs/reports/30_group_cross_validation_summary.json`,
+>    `outputs/reports/31_final_test_evaluation_summary.json` and
+>    `outputs/classification_v2/09_promotion_readiness_gate_summary.txt` instead.
+
 ---
 
 ## 1. Executive Summary

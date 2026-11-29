@@ -1,0 +1,29 @@
+// Component 3 — native foreground service that listens for live
+// experimental fire-risk alerts over a WebSocket (local Expo module).
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'expo.modules.c3alertmonitor'
+version = '0.1.0'
+
+expoModule {
+  // Local, app-specific module; never published.
+  canBePublished false
+}
+
+android {
+  namespace "expo.modules.c3alertmonitor"
+  defaultConfig {
+    versionCode 1
+    versionName "0.1.0"
+  }
+}
+
+dependencies {
+  // Both already ship with the React Native app; Gradle unifies them with
+  // the app's (newer) versions, so no new library enters the build.
+  implementation 'com.squareup.okhttp3:okhttp:4.9.2'
+  implementation 'androidx.core:core:1.13.1'
+}

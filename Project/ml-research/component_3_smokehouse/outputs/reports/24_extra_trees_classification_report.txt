@@ -41,10 +41,10 @@ Extra_Trees Validation Critical   0.750000 0.500000 0.600000       18
 
 COMPARISON WITH PREVIOUS REAL CLASSIFIERS
 -----------------------------------------
-Logistic Validation Macro-F1: 0.609163
+Logistic Validation Macro-F1: 0.638684
 Random Forest Validation Macro-F1: 0.584926
 Extra Trees Validation Macro-F1: 0.526096
-Macro-F1 change vs Logistic: -0.083067
+Macro-F1 change vs Logistic: -0.112588
 Macro-F1 change vs Random Forest: -0.058830
 
 SAFETY-SENSITIVE VALIDATION PERFORMANCE

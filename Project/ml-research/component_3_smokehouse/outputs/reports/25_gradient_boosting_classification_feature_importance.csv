@@ -18,4 +18,4 @@ Rank,Feature,Importance
 17,Layer_ID_L2,0.0004499048897837583
 18,Smokehouse_ID_SH01,0.00035579003250006165
 19,Smokehouse_ID_SH02,2.1287187608947252e-05
-20,Layer_Area_m2,0.0
+20,Smokehouse_Volume_m3,0.0

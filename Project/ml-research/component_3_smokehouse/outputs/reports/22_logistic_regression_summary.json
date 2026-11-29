@@ -21,28 +21,28 @@
   "smote_used": false,
   "hyperparameter_tuning_performed": false,
   "threshold_tuning_performed": false,
-  "iterations_used": 380,
+  "iterations_used": 439,
   "converged_before_limit": true,
   "validation": {
-    "Accuracy": 0.9567203654724693,
-    "Balanced_Accuracy": 0.6671414321804455,
-    "Macro_F1": 0.6091626161848726,
+    "Accuracy": 0.957201250300553,
+    "Balanced_Accuracy": 0.6857438503549754,
+    "Macro_F1": 0.6386841907644416,
     "Warning_Recall": 0.9285714285714286,
-    "Critical_Recall": 0.1111111111111111,
-    "Warning_F1": 0.65,
-    "Critical_F1": 0.2
+    "Critical_Recall": 0.16666666666666666,
+    "Warning_F1": 0.6527196652719666,
+    "Critical_F1": 0.2857142857142857
   },
   "generalization": {
-    "Macro_F1_Train_minus_Validation": 0.1568046139289121,
-    "Balanced_Accuracy_Train_minus_Validation": 0.22822186621318008
+    "Macro_F1_Train_minus_Validation": 0.12396745344399951,
+    "Balanced_Accuracy_Train_minus_Validation": 0.20660731856288783
   },
   "baseline_comparison": {
-    "Macro_F1_change_vs_Most_Frequent": 0.28345348354017674,
-    "Macro_F1_change_vs_Stratified": 0.26561265994822225,
-    "Balanced_Accuracy_change_vs_Most_Frequent": 0.3338080988471122
+    "Macro_F1_change_vs_Most_Frequent": 0.3129750581197458,
+    "Macro_F1_change_vs_Stratified": 0.2951342345277913,
+    "Balanced_Accuracy_change_vs_Most_Frequent": 0.3524105170216421
   },
-  "x_train_sha256": "2380a386f68d6bdf2be112c8ac0fac5c7365e19be8a8e74cbdd8dc94c8c0ab80",
-  "x_validation_sha256": "2de960e1ea7d3fbbfe4ac59c955829eb3d3d043cabd6b0ada8382c7eb5749e3c",
-  "model_sha256": "3a1d48464622c6fa225495e61ae40cc5cce16bd2e948f480ef71dbb176a036f3",
+  "x_train_sha256": "03a82d5295c4f4f386010cc59a7f8e7dcb9c79c4f76c5d7f4d9203cf19544d0f",
+  "x_validation_sha256": "de6d68cecedb7c136d558c3ffdf2b91627471e701a045c03a07b2f9724983c5f",
+  "model_sha256": "e714c4afc8e8f35d22d79b25bb5c73f962393dee7d6debbd6674a8ce9f36d06a",
   "test_loaded": false
 }

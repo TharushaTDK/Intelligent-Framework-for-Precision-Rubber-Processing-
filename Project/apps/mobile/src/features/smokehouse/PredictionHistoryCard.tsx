@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { colors, radii, shadows, spacing, typography } from '../../constants/theme';
 import type { FireRiskLabel, SmokehouseHistoryItemResponse } from '../../types/smokehouse';
+import { formatRemainingDrying } from './dryingTime';
 
 function fireRiskColor(label: FireRiskLabel): string {
   if (label === 'Normal') return colors.success;
@@ -52,8 +53,13 @@ export function PredictionHistoryCard({ item }: PredictionHistoryCardProps) {
             <View style={styles.metric}>
               <Text style={styles.metricLabel}>Remaining</Text>
               <Text style={styles.metricValue}>
-                {prediction.remaining_drying_time_hours.toFixed(2)} h
+                {formatRemainingDrying(prediction.remaining_drying_time_hours, 2).text}
               </Text>
+              {formatRemainingDrying(prediction.remaining_drying_time_hours).clamped ? (
+                <Text style={styles.metricLabel}>
+                  model: {prediction.remaining_drying_time_hours.toFixed(1)} h
+                </Text>
+              ) : null}
             </View>
             <View style={styles.metric}>
               <Text style={styles.metricLabel}>Risk</Text>

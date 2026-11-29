@@ -52,7 +52,7 @@ TOP 10 FEATURE IMPORTANCES
     4        Temperature_C    0.002044
     5   Smokehouse_ID_SH01    0.000755
     6  Humidity_Change_60m    0.000553
-    7        Layer_Area_m2    0.000424
+    7 Smokehouse_Volume_m3    0.000424
     8   Smokehouse_ID_SH02    0.000366
     9          Layer_ID_L1    0.000320
    10          Layer_ID_L3    0.000192
@@ -60,6 +60,7 @@ TOP 10 FEATURE IMPORTANCES
 INTERPRETATION CAUTION
 ----------------------
 Impurity-based feature importance is only a preliminary model interpretation. Correlated predictors can share or redistribute importance. Final explainability will be performed in Stage 32 using SHAP.
+Smokehouse_Volume_m3 is the selected size descriptor. With only two smokehouses, volume and Smokehouse_ID identify the same two groups, so volume importance overlaps with Smokehouse_ID and is not evidence of an independent physical volume effect. Volume values come from an assumed dimensional scenario (UNVERIFIED).
 
 LEAKAGE PROTECTION
 ------------------

@@ -71,22 +71,26 @@ LEAKAGE PROTECTION
 
 SPLIT FILE FINGERPRINTS
 -----------------------
-Train SHA-256: de9beb79de7ad9abc898d69b20f0aed585702dcaf6cc61f09a1049ab6ae9ddf2
-Validation SHA-256: 25fa37e1516f080dddd58124d6322bc438401bc70f3daefda01655f15310586c
-Test SHA-256: 2ff12dc0ff30b673b6ad26cafc03cda8d9d665425c2eb2381f793991fbed8c80
+Train SHA-256: 5d72e288e1686f0ea241dbd213d9566e716cbe4f405f8c3435dc0b8cca5b173c
+Validation SHA-256: bca33622d8a459c293cf7a754854a0a6bc20814ce5920cc0d2ba48559987c03f
+Test SHA-256: 888a560220a5555155849d06270829d1612eb7cef01cd8fa533c5a6f61bda417
 
 PASS / FAIL CHECKS
 ------------------
-                                                 Check Status                                                       Details
-               All original rows assigned exactly once   PASS Original=24,463; Train+Val+Test=24,463; Observation overlap=0
-                                No batch-group overlap   PASS                         Train-Val=0; Train-Test=0; Val-Test=0
-                      Expected 8/2/2 whole-batch split   PASS                                 Train=8; Validation=2; Test=2
-           Both smokehouses represented in every split   PASS                        Each split must include SH01 and SH02.
-           All three layers represented in every split   PASS                             Each split must include L1/L2/L3.
-All three fire-risk classes represented in every split   PASS           Checked on unique hourly keeper/expert assessments.
-              Regression target complete in all splits   PASS      Remaining_Drying_Time contains no missing target values.
-     Stage-07 columns preserved without transformation   PASS         No scaling/imputation/encoding is fitted in Stage 09.
-               Stage-08 regression feature list loaded   PASS                                                   Features=17
-           Stage-08 classification feature list loaded   PASS                                                   Features=17
+                                                                                           Check Status                                                          Details
+                                                  Input SHA-256 matches verified Stage-07 output   PASS cfa591dd3e4d0bfffca1580127de089b683713f0a0469254a03b84c0a3281585
+Stage-08 selection consistent with size-descriptor decision (volume selected, area not selected)   PASS                             Selected=17; volume=True; area=False
+                                         Expected split sizes preserved (16,246 / 4,159 / 4,058)   PASS                       Train=16,246; Validation=4,159; Test=4,058
+                          Smokehouse_Volume_m3 preserved in every split (SH01=33.08, SH02=39.60)   PASS                           One value per smokehouse in each split
+                                                         All original rows assigned exactly once   PASS    Original=24,463; Train+Val+Test=24,463; Observation overlap=0
+                                                                          No batch-group overlap   PASS                            Train-Val=0; Train-Test=0; Val-Test=0
+                                                                Expected 8/2/2 whole-batch split   PASS                                    Train=8; Validation=2; Test=2
+                                                     Both smokehouses represented in every split   PASS                           Each split must include SH01 and SH02.
+                                                     All three layers represented in every split   PASS                                Each split must include L1/L2/L3.
+                                          All three fire-risk classes represented in every split   PASS              Checked on unique hourly keeper/expert assessments.
+                                                        Regression target complete in all splits   PASS         Remaining_Drying_Time contains no missing target values.
+                                               Stage-07 columns preserved without transformation   PASS            No scaling/imputation/encoding is fitted in Stage 09.
+                                                         Stage-08 regression feature list loaded   PASS                                                      Features=17
+                                                     Stage-08 classification feature list loaded   PASS                                                      Features=17
 
 STAGE 09 STATUS: PASS

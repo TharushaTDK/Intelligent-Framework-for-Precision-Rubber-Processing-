@@ -10,7 +10,7 @@
     "Humidity_%",
     "Elapsed_Drying_Hours",
     "Number_of_Sheets",
-    "Layer_Area_m2",
+    "Smokehouse_Volume_m3",
     "Temperature_Rate_per_10min",
     "Humidity_Rate_per_10min",
     "Temperature_Change_30m",
@@ -27,7 +27,7 @@
     "Humidity_%",
     "Elapsed_Drying_Hours",
     "Number_of_Sheets",
-    "Layer_Area_m2",
+    "Smokehouse_Volume_m3",
     "Temperature_Rate_per_10min",
     "Humidity_Rate_per_10min",
     "Temperature_Change_30m",
@@ -49,7 +49,7 @@
     "Humidity_%",
     "Elapsed_Drying_Hours",
     "Number_of_Sheets",
-    "Layer_Area_m2",
+    "Smokehouse_Volume_m3",
     "Temperature_Rate_per_10min",
     "Humidity_Rate_per_10min",
     "Temperature_Change_30m",
@@ -68,6 +68,7 @@
   ],
   "train_rows": 16246,
   "validation_rows": 4159,
-  "train_sha256": "de9beb79de7ad9abc898d69b20f0aed585702dcaf6cc61f09a1049ab6ae9ddf2",
-  "validation_sha256": "25fa37e1516f080dddd58124d6322bc438401bc70f3daefda01655f15310586c"
+  "train_sha256": "5d72e288e1686f0ea241dbd213d9566e716cbe4f405f8c3435dc0b8cca5b173c",
+  "validation_sha256": "bca33622d8a459c293cf7a754854a0a6bc20814ce5920cc0d2ba48559987c03f",
+  "dataset_note": "Smokehouse_Volume_m3 is the selected physical size descriptor (Layer_Area_m2 not selected, Stage 08). Volume values come from an assumed dimensional scenario (UNVERIFIED)."
 }

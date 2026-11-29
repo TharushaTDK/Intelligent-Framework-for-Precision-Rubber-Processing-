@@ -1,0 +1,28 @@
+// Component 3 — Android USB host serial bridge (local Expo module).
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'expo.modules.c3usbserial'
+version = '0.1.0'
+
+expoModule {
+  // Local, app-specific module; never published.
+  canBePublished false
+}
+
+android {
+  namespace "expo.modules.c3usbserial"
+  defaultConfig {
+    versionCode 1
+    versionName "0.1.0"
+  }
+}
+
+dependencies {
+  // CDC-ACM (ESP32-S3/C3 native USB) and USB-UART bridge drivers
+  // (CP210x, CH34x, FTDI, PL2303). Served from JitPack, which the
+  // Expo SDK 57 Android template already lists in allprojects.
+  implementation 'com.github.mik3y:usb-serial-for-android:3.12.0'
+}

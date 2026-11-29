@@ -113,7 +113,23 @@ EXPECTED_COLUMNS = [
     "Remaining_Drying_Time",
     "Fire_Risk_Label",
     "Fire_Risk_Assessment_Timestamp",
+    "Smokehouse_Volume_m3",
 ]
+
+# Smokehouse_Volume_m3 is a fixed
+# smokehouse-level property. Current experimental scenario values
+# are derived from ASSUMED gable-roof dimensions (UNVERIFIED,
+# pending physical measurement).
+VOLUME_COLUMN = "Smokehouse_Volume_m3"
+
+EXPECTED_VOLUMES_M3 = {
+    "SH01": 33.08,
+    "SH02": 39.60,
+}
+
+EXPECTED_SMOKEHOUSES = {"SH01", "SH02"}
+EXPECTED_BATCH_COUNT = 12
+EXPECTED_LAYERS = {"L1", "L2", "L3"}
 
 
 # ============================================================
@@ -212,6 +228,7 @@ numeric_columns = [
     "Humidity_Change",
     "Actual_Total_Drying_Time",
     "Remaining_Drying_Time",
+    VOLUME_COLUMN,
 ]
 
 for column in numeric_columns:
@@ -258,6 +275,117 @@ batch_layer_count = (
         ],
         dropna=False,
     ).ngroups
+)
+
+
+# ============================================================
+# 8B. SMOKEHOUSE VOLUME UNDERSTANDING
+# ============================================================
+#
+# Volume is a fixed property of each smokehouse building. It must
+# not vary by batch, layer or time. These are structural checks
+# only; they are NOT evidence of physical field verification.
+
+volume_series = analysis_df[VOLUME_COLUMN]
+
+volume_by_smokehouse = (
+    analysis_df.groupby("Smokehouse_ID")[VOLUME_COLUMN]
+    .agg(["nunique", "min", "max"])
+)
+
+volume_unique_by_batch_within_smokehouse = int(
+    analysis_df.groupby(["Smokehouse_ID", "Batch_ID"])[VOLUME_COLUMN]
+    .first()
+    .groupby(level=0)
+    .nunique()
+    .max()
+)
+
+volume_unique_by_layer_within_smokehouse = int(
+    analysis_df.groupby(["Smokehouse_ID", "Layer_ID"])[VOLUME_COLUMN]
+    .first()
+    .groupby(level=0)
+    .nunique()
+    .max()
+)
+
+volume_statistics = {
+    "min": float(volume_series.min()),
+    "max": float(volume_series.max()),
+    "mean": float(volume_series.mean()),
+    "distinct_values": sorted(
+        float(value)
+        for value in volume_series.dropna().unique()
+    ),
+}
+
+volume_checks = [
+    (
+        "Volume column exists",
+        VOLUME_COLUMN in df.columns,
+    ),
+    (
+        "Volume is numeric (no non-numeric values)",
+        int(pd.to_numeric(df[VOLUME_COLUMN], errors="coerce").isna().sum())
+        == int(df[VOLUME_COLUMN].isna().sum()),
+    ),
+    (
+        "No missing volume values",
+        int(volume_series.isna().sum()) == 0,
+    ),
+    (
+        "All volume values finite",
+        bool(pd.Series(volume_series.dropna()).apply(
+            lambda value: pd.notna(value) and abs(value) != float("inf")
+        ).all()),
+    ),
+    (
+        "All volume values positive",
+        bool((volume_series > 0).all()),
+    ),
+    (
+        "Both smokehouses present (SH01, SH02)",
+        set(analysis_df["Smokehouse_ID"].unique()) == EXPECTED_SMOKEHOUSES,
+    ),
+    (
+        "All 12 batches present",
+        batch_count == EXPECTED_BATCH_COUNT,
+    ),
+    (
+        "All three layers present (L1, L2, L3)",
+        set(analysis_df["Layer_ID"].unique()) == EXPECTED_LAYERS,
+    ),
+    (
+        "Exactly one volume value per smokehouse",
+        bool((volume_by_smokehouse["nunique"] == 1).all()),
+    ),
+    (
+        "Volume constant across batches within each smokehouse",
+        volume_unique_by_batch_within_smokehouse == 1,
+    ),
+    (
+        "Volume constant across layers within each smokehouse",
+        volume_unique_by_layer_within_smokehouse == 1,
+    ),
+    (
+        "Volume values match experimental scenario "
+        "(SH01=33.08, SH02=39.60)",
+        all(
+            smokehouse in volume_by_smokehouse.index
+            and abs(
+                volume_by_smokehouse.loc[smokehouse, "min"] - expected
+            ) < 1e-9
+            and abs(
+                volume_by_smokehouse.loc[smokehouse, "max"] - expected
+            ) < 1e-9
+            for smokehouse, expected in EXPECTED_VOLUMES_M3.items()
+        ),
+    ),
+]
+
+volume_checks_pass = all(
+    passed
+    for _, passed in volume_checks
 )
 
 
@@ -371,6 +499,14 @@ smokehouse_summary = (
             "Humidity_%",
             "mean",
         ),
+        Smokehouse_Volume_m3=(
+            VOLUME_COLUMN,
+            "first",
+        ),
+        Unique_Volume_Values=(
+            VOLUME_COLUMN,
+            "nunique",
+        ),
     )
     .reset_index()
 )
@@ -417,6 +553,14 @@ batch_summary = (
         Max_Total_Drying_Hours=(
             "Actual_Total_Drying_Time",
             "max",
+        ),
+        Smokehouse_Volume_m3=(
+            VOLUME_COLUMN,
+            "first",
+        ),
+        Unique_Volume_Values=(
+            VOLUME_COLUMN,
+            "nunique",
         ),
     )
     .reset_index()
@@ -631,6 +775,7 @@ for column in [
     "Remaining_Drying_Time",
     "Number_of_Sheets",
     "Layer_Area_m2",
+    VOLUME_COLUMN,
 ]:
     important_numeric_ranges[
         column
@@ -759,6 +904,28 @@ print(
         index=False
     )
 )
+
+
+print(
+    "\n--- SMOKEHOUSE VOLUME ---"
+)
+
+print(
+    f"Min / Max / Mean     : "
+    f"{volume_statistics['min']:.2f} / "
+    f"{volume_statistics['max']:.2f} / "
+    f"{volume_statistics['mean']:.4f} m3"
+)
+
+print(
+    f"Distinct values      : "
+    f"{volume_statistics['distinct_values']}"
+)
+
+for check_name, passed in volume_checks:
+    print(
+        f"[{'PASS' if passed else 'FAIL'}] {check_name}"
+    )
 
 
 print(
@@ -909,6 +1076,37 @@ with open(
         )
 
     report.write(
+        "\nSMOKEHOUSE VOLUME\n"
+        "-----------------\n"
+    )
+
+    report.write(
+        f"Column: {VOLUME_COLUMN} (cubic metres)\n"
+        f"Min: {volume_statistics['min']:.2f}\n"
+        f"Max: {volume_statistics['max']:.2f}\n"
+        f"Mean: {volume_statistics['mean']:.4f}\n"
+        f"Distinct values: {volume_statistics['distinct_values']}\n"
+    )
+
+    for smokehouse, row in volume_by_smokehouse.iterrows():
+        report.write(
+            f"{smokehouse}: volume={row['min']:.2f} m3, "
+            f"unique values={int(row['nunique'])}\n"
+        )
+
+    report.write(
+        f"Max unique volumes per smokehouse across batches: "
+        f"{volume_unique_by_batch_within_smokehouse}\n"
+        f"Max unique volumes per smokehouse across layers: "
+        f"{volume_unique_by_layer_within_smokehouse}\n\n"
+    )
+
+    for check_name, passed in volume_checks:
+        report.write(
+            f"[{'PASS' if passed else 'FAIL'}] {check_name}\n"
+        )
+
+    report.write(
         "\nFIRE-RISK DISTRIBUTION\n"
         "----------------------\n"
     )
@@ -995,7 +1193,25 @@ with open(
     )
 
     report.write(
-        "\nSTAGE 01 STATUS: COMPLETE AFTER REVIEW\n"
+        "- Smokehouse_Volume_m3 is a fixed "
+        "smokehouse-level value derived from assumed gable-roof "
+        "dimensions (UNVERIFIED, pending physical measurement). "
+        "With two smokehouses it carries the same two-group "
+        "information as Smokehouse_ID and Layer_Area_m2.\n"
+    )
+
+    report.write(
+        f"\nVolume structural checks: "
+        f"{'PASS' if volume_checks_pass else 'FAIL'}\n"
+    )
+
+    report.write(
+        "\nSTAGE 01 STATUS: "
+        + (
+            "COMPLETE AFTER REVIEW\n"
+            if schema_matches and volume_checks_pass
+            else "FAILED - SCHEMA OR VOLUME CHECK FAILURE\n"
+        )
     )
 
 
@@ -1024,3 +1240,10 @@ print(
 print(
     "\nNo raw data was modified."
 )
+
+if not (schema_matches and volume_checks_pass):
+    raise RuntimeError(
+        "Stage 01 failed: the dataset schema or the "
+        "Smokehouse_Volume_m3 structural checks did not pass. "
+        "See 01_dataset_overview.txt."
+    )

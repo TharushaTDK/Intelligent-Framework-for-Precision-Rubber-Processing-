@@ -37,7 +37,7 @@
     "Train_Balanced_Accuracy": 0.972335580979164,
     "Macro_F1_Gap": 0.1243444826287012,
     "Balanced_Accuracy_Gap": 0.1631849917505481,
-    "Elapsed_Seconds": 1.001142900029663,
+    "Elapsed_Seconds": 1.4419508000137284,
     "Parameters_JSON": "{\"colsample_bytree\": 0.9, \"eval_metric\": \"mlogloss\", \"gamma\": 0.0, \"learning_rate\": 0.03, \"max_depth\": 2, \"min_child_weight\": 1.0, \"n_estimators\": 350, \"n_jobs\": -1, \"num_class\": 3, \"objective\": \"multi:softprob\", \"random_state\": 42, \"reg_alpha\": 0.0, \"reg_lambda\": 1.0, \"subsample\": 0.9, \"tree_method\": \"hist\"}",
     "_Stage28_Source_File": "28_classification_tuning_all_trials.csv",
     "Family_Rank": null,

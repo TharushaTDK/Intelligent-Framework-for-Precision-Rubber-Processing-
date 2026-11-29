@@ -37,9 +37,20 @@ EXPECTED_COLUMNS = [
     "Humidity_%", "Elapsed_Drying_Hours", "Number_of_Sheets", "Layer_Area_m2",
     "Temperature_Change", "Humidity_Change", "Temperature_Trend", "Humidity_Trend",
     "Actual_Total_Drying_Time", "Remaining_Drying_Time", "Fire_Risk_Label",
-    "Fire_Risk_Assessment_Timestamp",
+    "Fire_Risk_Assessment_Timestamp", "Smokehouse_Volume_m3",
 ]
 KEY = ["Smokehouse_ID", "Batch_ID", "Layer_ID"]
+
+# Stage-04 processed output (18 columns).
+EXPECTED_PROCESSED_SHA256 = (
+    "ebd4d8f5bff0b1bc582fd24b15a7e1c8"
+    "abf6ce31b4b38131e914ebadcf4d25a1"
+)
+VOLUME = "Smokehouse_Volume_m3"
+# Fixed smokehouse-level values from an ASSUMED dimensional scenario
+# (UNVERIFIED). Volume is static metadata: no temporal rates, lags,
+# rolling statistics or per-layer volumes are computed for it.
+EXPECTED_VOLUMES_M3 = {"SH01": 33.08, "SH02": 39.60}
 
 print("=" * 78)
 print("COMPONENT 3 - STAGE 06: TEMPORAL & LAYER ANALYSIS")
@@ -62,14 +73,16 @@ df["Fire_Risk_Assessment_Timestamp"] = pd.to_datetime(
 for c in [
     "Temperature_C", "Humidity_%", "Elapsed_Drying_Hours", "Number_of_Sheets",
     "Layer_Area_m2", "Temperature_Change", "Humidity_Change",
-    "Actual_Total_Drying_Time", "Remaining_Drying_Time",
+    "Actual_Total_Drying_Time", "Remaining_Drying_Time", VOLUME,
 ]:
     df[c] = pd.to_numeric(df[c], errors="coerce")
 
 df = df.sort_values(KEY + ["Timestamp"]).reset_index(drop=True)
 
+hash_ok = processed_sha256 == EXPECTED_PROCESSED_SHA256
 row_ok = len(df) == EXPECTED_ROWS
 schema_ok = list(df.columns) == EXPECTED_COLUMNS
+input_column_count = len(df.columns)
 missing_cells = int(df[EXPECTED_COLUMNS].isna().sum().sum())
 sequence_count = df.groupby(KEY).ngroups
 
@@ -183,6 +196,8 @@ for key, g in df.groupby(KEY, sort=True):
         "Batch_ID": key[1],
         "Layer_ID": key[2],
         "Records": len(g),
+        # Static smokehouse context (not a temporal measurement).
+        "Smokehouse_Volume_m3": float(g[VOLUME].iloc[0]),
         "Total_Drying_Hours": float(g["Actual_Total_Drying_Time"].iloc[0]),
         "Mean_Temperature_C": float(g["Temperature_C"].mean()),
         "Mean_Humidity_pct": float(g["Humidity_%"].mean()),
@@ -194,6 +209,39 @@ for key, g in df.groupby(KEY, sort=True):
 
 sequence_summary = pd.DataFrame(seq_records)
 sequence_summary.to_csv(SEQUENCE_PATH, index=False)
+
+# ------------------------------------------------------------
+# Smokehouse-level context
+# Volume is a fixed whole-building property shared by L1/L2/L3.
+# Summaries are sequence-weighted (each Batch x Layer counts once).
+# ------------------------------------------------------------
+smokehouse_context = (
+    sequence_summary.groupby("Smokehouse_ID")
+    .agg(
+        Sequences=("Batch_ID", "size"),
+        Smokehouse_Volume_m3=("Smokehouse_Volume_m3", "first"),
+        Mean_Total_Drying_Hours=("Total_Drying_Hours", "mean"),
+        Mean_Temperature_C=("Mean_Temperature_C", "mean"),
+        Mean_Humidity_pct=("Mean_Humidity_pct", "mean"),
+        Mean_Temperature_Slope_C_per_Hour=(
+            "Temperature_Slope_C_per_Hour", "mean"),
+        Mean_Humidity_Slope_pct_per_Hour=(
+            "Humidity_Slope_pct_per_Hour", "mean"),
+    ).reset_index()
+)
+
+volume_unique_per_sequence_max = int(df.groupby(KEY)[VOLUME].nunique().max())
+volume_unique_per_smokehouse = df.groupby("Smokehouse_ID")[VOLUME].nunique().to_dict()
+volume_values = df.groupby("Smokehouse_ID")[VOLUME].first().to_dict()
+volume_ok = (
+    volume_unique_per_sequence_max == 1
+    and all(n == 1 for n in volume_unique_per_smokehouse.values())
+    and all(abs(volume_values.get(s, float("nan")) - v) < 1e-9
+            for s, v in EXPECTED_VOLUMES_M3.items())
+)
+timestamp_order_ok = bool(
+    (df.groupby(KEY)["Timestamp"].diff().dropna().dt.total_seconds() > 0).all()
+)
 
 # ------------------------------------------------------------
 # Fire-risk assessment events
@@ -346,9 +394,16 @@ temp10_cov = lag_metric("Temperature_C", 10, "Coverage_Percent")
 rh10_cov = lag_metric("Humidity_%", 10, "Coverage_Percent")
 
 checks = pd.DataFrame([
+    ["Processed dataset SHA-256 matches Stage-04 output",
+        "PASS" if hash_ok else "FAIL", processed_sha256],
     ["Expected row count", "PASS" if row_ok else "FAIL", f"Rows={len(df):,}"],
-    ["Expected 17-column schema", "PASS" if schema_ok else "FAIL",
-        f"Columns={len(EXPECTED_COLUMNS)}"],
+    ["Expected 18-column schema", "PASS" if schema_ok else "FAIL",
+        f"Columns={input_column_count}"],
+    ["Volume constant per sequence and per smokehouse (static metadata)",
+        "PASS" if volume_ok else "FAIL",
+        f"Values={volume_values}; max unique per sequence={volume_unique_per_sequence_max}"],
+    ["Timestamps strictly increasing within every sequence",
+        "PASS" if timestamp_order_ok else "FAIL", "Sorted by sequence + Timestamp"],
     ["No missing cells in preprocessed input", "PASS" if missing_cells ==
         0 else "FAIL", f"Missing={missing_cells}"],
     ["Expected 36 Batch-Layer sequences", "PASS" if sequence_count ==
@@ -400,6 +455,9 @@ print(progress_summary[
     ["Layer_ID", "Drying_Progress_Stage", "Mean_Temperature_C", "Mean_Humidity_pct"]
 ].round(3).to_string(index=False))
 
+print("\n--- SMOKEHOUSE CONTEXT (VOLUME = STATIC METADATA) ---")
+print(smokehouse_context.round(3).to_string(index=False))
+
 print("\n--- FIRE-RISK TEMPORAL CONTEXT ---")
 print(fire_context.round(3).to_string(index=False))
 
@@ -436,6 +494,18 @@ with open(REPORT_PATH, "w", encoding="utf-8") as r:
 
     r.write("SEQUENCE TEMPORAL SUMMARY\n-------------------------\n")
     r.write(sequence_summary.round(6).to_string(index=False) + "\n\n")
+
+    r.write("SMOKEHOUSE CONTEXT\n------------------\n")
+    r.write(smokehouse_context.round(6).to_string(index=False) + "\n")
+    r.write(
+        "Smokehouse_Volume_m3 is a fixed whole-building property shared by "
+        "L1, L2 and L3 and is treated as static metadata: no temporal rates, "
+        "lags, rolling statistics or per-layer volumes are computed for it. "
+        "Layer differences within a smokehouse cannot be attributed to volume "
+        "(volume is identical for all three layers). With only two "
+        "smokehouses, any SH01 vs SH02 difference is confounded with every "
+        "other smokehouse difference and is not evidence of a volume effect. "
+        "Values come from an assumed dimensional scenario (UNVERIFIED).\n\n")
 
     r.write("FIRE-RISK TEMPORAL CONTEXT\n--------------------------\n")
     r.write(fire_context.round(6).to_string(index=False) + "\n\n")

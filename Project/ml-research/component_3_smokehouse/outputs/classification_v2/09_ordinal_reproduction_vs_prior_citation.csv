@@ -1,4 +1,4 @@
-Metric,Previously_Reported,Reproduced,Abs_Diff,Close_Enough
+Metric,Previously_Recorded,Current_Run,Abs_Diff,Within_0.0005
 Balanced_Accuracy,0.7405,0.740494748,5.252000000011137e-06,True
 Macro_F1,0.6748,0.6747922679,7.732099999935294e-06,True
 Warning_Recall,0.8117,0.8117283951,2.8395100000078166e-05,True

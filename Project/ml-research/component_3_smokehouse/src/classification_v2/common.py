@@ -63,8 +63,12 @@ CLS_SELECTION_CONFIG_PATH = REPORT_DIR / "29_selected_classification_configurati
 OUT_DIR = ROOT / "outputs" / "classification_v2"
 FIG_DIR = OUT_DIR / "figures"
 
-OUT_DIR.mkdir(parents=True, exist_ok=True)
-FIG_DIR.mkdir(parents=True, exist_ok=True)
+# Output directories must already exist; they are never created here.
+for _required_dir in (OUT_DIR, FIG_DIR):
+    if not _required_dir.is_dir():
+        raise FileNotFoundError(
+            f"Required existing output directory not found (not created): {_required_dir}"
+        )
 
 
 # ============================================================

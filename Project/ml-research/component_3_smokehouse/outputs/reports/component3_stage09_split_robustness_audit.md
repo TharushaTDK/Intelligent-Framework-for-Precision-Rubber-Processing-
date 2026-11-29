@@ -291,25 +291,25 @@ is not guaranteed to produce a materially more informative Critical-class estima
 improve the *disclosure/blindness* property of the holdout, not necessarily its statistical power for
 the rare class.
 
-**5. Would a corrected Version 2 methodology be beneficial?**
-**YES, for disclosure/rigor, with tempered expectations.** A Version 2 with a pre-registered,
+**5. Would a corrected alternative split strategy be beneficial?**
+**YES, for disclosure/rigor, with tempered expectations.** An alternative split strategy with a pre-registered,
 target-blind (or formally/algorithmically stratified and disclosed-as-such) batch assignment would
 let the project state "the test set was chosen without consulting the labels," which is a stronger
 methodological claim than can be made today. Task 3's simulations show this would not necessarily
 fix the rare-class sample-size problem (several candidates still land near 1 Critical-containing
 test batch, and achieving better Critical coverage in Test would itself require *some* target
-awareness, reintroducing the same tension) — so Version 2 should be framed as a rigor/transparency
+awareness, reintroducing the same tension) — so the alternative split strategy should be framed as a rigor/transparency
 improvement, not a fix guaranteed to raise Critical recall.
 
-**6. If Version 2 is created using the same dataset, can a newly chosen holdout still be called
+**6. If the alternative split strategy is applied to the same dataset, can a newly chosen holdout still be called
 completely untouched?**
 **NO, not completely — with explanation.** The dataset's full per-batch Fire-Risk distribution has
 now been seen, documented, and published in two audit reports (this one and the first). Any new
 split chosen from the same 12 batches is being chosen by people who already know which batches
-contain Critical/Warning events, even if the *selection rule* for Version 2 is made mechanical/blind
+contain Critical/Warning events, even if the *selection rule* for the alternative split strategy is made mechanical/blind
 (e.g., hash- or seed-based). This is an irreducible property of re-splitting a fixed, already-analyzed
 dataset — true blindness only existed, if at all, before Stage 05's EDA ran. The honest framing for
-Version 2 is "a disclosed, mechanical, reproducible rule applied to known groups," not "a blind
+the alternative split strategy is "a disclosed, mechanical, reproducible rule applied to known groups," not "a blind
 holdout" in the strongest sense. A truly unseen test would require new data collection (consistent
 with the first audit's note that field validation would need new unseen data).
 
@@ -320,7 +320,7 @@ Do not rerun any ML stage yet. Recommended order, each requiring your separate s
       Stage-30 fold-level swings of 0.0–0.90) rather than an unqualified "the model detects 0% of
       Critical cases."
    b. Decide, as a separate and explicit decision, whether the value of a disclosed/mechanical
-      Version 2 split (point 5) justifies the cost of rerunning Stages 09–33 — this audit shows that
+      alternative split strategy (point 5) justifies the cost of rerunning Stages 09–33 — this audit shows that
       decision should be made for **methodological transparency**, not in expectation of a better
       Critical-recall number.
    c. Continue treating Stage 30's pooled and fold-level results as the primary evidence base for

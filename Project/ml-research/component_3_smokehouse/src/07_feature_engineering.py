@@ -136,6 +136,7 @@ EXPECTED_COLUMNS = [
     "Remaining_Drying_Time",
     "Fire_Risk_Label",
     "Fire_Risk_Assessment_Timestamp",
+    "Smokehouse_Volume_m3",
 ]
 
 SEQUENCE_KEY = [
@@ -143,6 +144,26 @@ SEQUENCE_KEY = [
     "Batch_ID",
     "Layer_ID",
 ]
+
+# Verified Stage-04 processed output (18 columns).
+EXPECTED_INPUT_SHA256 = (
+    "ebd4d8f5bff0b1bc582fd24b15a7e1c8"
+    "abf6ce31b4b38131e914ebadcf4d25a1"
+)
+
+VOLUME_COLUMN = "Smokehouse_Volume_m3"
+
+# Fixed smokehouse-level volume from an ASSUMED dimensional
+# scenario (UNVERIFIED). Volume is static metadata: Stage 07 never
+# creates lags, rates, changes or rolling statistics for it.
+EXPECTED_VOLUMES_M3 = {
+    "SH01": 33.08,
+    "SH02": 39.60,
+}
+
+EXPECTED_OUTPUT_COLUMNS = 42
+EXPECTED_CANDIDATE_FEATURES = 37
+EXPECTED_ENGINEERED_FEATURES = 25
 
 
 # ============================================================
@@ -178,6 +199,76 @@ if list(df.columns) != EXPECTED_COLUMNS:
         "Unexpected input schema."
     )
 
+input_hash_matches = (
+    input_sha256
+    == EXPECTED_INPUT_SHA256
+)
+
+if not input_hash_matches:
+    raise RuntimeError(
+        "Stage 07 input SHA-256 does not match the verified "
+        "Stage-04 output. Stage 07 will not continue."
+    )
+
+
+# ------------------------------------------------------------
+# 4B. SMOKEHOUSE VOLUME INPUT VALIDATION
+# ------------------------------------------------------------
+# Performed BEFORE any output is written.
+
+_volume_numeric = pd.to_numeric(
+    df[VOLUME_COLUMN],
+    errors="coerce",
+)
+
+volume_missing = int(
+    _volume_numeric.isna().sum()
+)
+
+volume_finite_positive = bool(
+    np.isfinite(_volume_numeric.to_numpy(dtype=float)).all()
+    and (_volume_numeric > 0).all()
+)
+
+volume_unique_per_smokehouse = (
+    _volume_numeric.groupby(df["Smokehouse_ID"])
+    .nunique()
+    .to_dict()
+)
+
+volume_unique_per_sequence_max = int(
+    _volume_numeric.groupby(
+        [df[column] for column in SEQUENCE_KEY]
+    )
+    .nunique()
+    .max()
+)
+
+volume_value_per_smokehouse = (
+    _volume_numeric.groupby(df["Smokehouse_ID"])
+    .first()
+    .to_dict()
+)
+
+volume_input_valid = (
+    volume_missing == 0
+    and volume_finite_positive
+    and all(n == 1 for n in volume_unique_per_smokehouse.values())
+    and volume_unique_per_sequence_max == 1
+    and all(
+        abs(volume_value_per_smokehouse.get(s, float("nan")) - v) < 1e-9
+        for s, v in EXPECTED_VOLUMES_M3.items()
+    )
+)
+
+if not volume_input_valid:
+    raise RuntimeError(
+        "Smokehouse_Volume_m3 input validation failed "
+        f"(missing={volume_missing}, values={volume_value_per_smokehouse}, "
+        f"unique per smokehouse={volume_unique_per_smokehouse}). "
+        "Stage 07 will not continue."
+    )
+
 
 # ============================================================
 # 5. TYPE CONVERSION + ORDERING
@@ -207,6 +298,7 @@ for column in [
     "Humidity_Change",
     "Actual_Total_Drying_Time",
     "Remaining_Drying_Time",
+    VOLUME_COLUMN,
 ]:
     df[column] = pd.to_numeric(
         df[column],
@@ -247,6 +339,7 @@ preserved_reference = df[
         "Remaining_Drying_Time",
         "Fire_Risk_Label",
         "Fire_Risk_Assessment_Timestamp",
+        VOLUME_COLUMN,
     ]
 ].copy()
 
@@ -646,6 +739,7 @@ base_numeric_candidate_features = [
     "Elapsed_Drying_Hours",
     "Number_of_Sheets",
     "Layer_Area_m2",
+    VOLUME_COLUMN,
     "Temperature_Change",
     "Humidity_Change",
 ]
@@ -791,6 +885,14 @@ base_descriptions = {
     "Elapsed_Drying_Hours": "Elapsed drying time known at runtime.",
     "Number_of_Sheets": "Batch sheet load.",
     "Layer_Area_m2": "Physical layer area.",
+    VOLUME_COLUMN: (
+        "Full enclosed internal smokehouse volume (unit: m3). "
+        "Smokehouse-level property, constant across batches and "
+        "layers; intended to be configured as smokehouse metadata. "
+        "Current source: assumed dimensional scenario, not "
+        "physically verified. No lags/rates/rolling statistics are "
+        "derived from it."
+    ),
     "Temperature_Change": "Source short-term temperature change value.",
     "Humidity_Change": "Source short-term humidity change value.",
 }
@@ -972,6 +1074,7 @@ for column in [
     "Remaining_Drying_Time",
     "Fire_Risk_Label",
     "Fire_Risk_Assessment_Timestamp",
+    VOLUME_COLUMN,
 ]:
     left = preserved_reference[
         column
@@ -1185,8 +1288,82 @@ candidate_feature_count = (
     )
 )
 
+volume_derived_columns = [
+    column
+    for column in engineered_df.columns
+    if "Volume" in column
+    and column != VOLUME_COLUMN
+]
+
+output_volume_unique_per_smokehouse = (
+    engineered_df.groupby("Smokehouse_ID")[VOLUME_COLUMN]
+    .nunique()
+    .to_dict()
+)
+
 checks = pd.DataFrame(
     [
+        {
+            "Check": "Input SHA-256 matches verified Stage-04 output",
+            "Status": (
+                "PASS"
+                if input_hash_matches
+                else "FAIL"
+            ),
+            "Details": input_sha256,
+        },
+        {
+            "Check": "Expected 42 output columns",
+            "Status": (
+                "PASS"
+                if len(engineered_df.columns)
+                == EXPECTED_OUTPUT_COLUMNS
+                else "FAIL"
+            ),
+            "Details": f"Columns={len(engineered_df.columns)}",
+        },
+        {
+            "Check": "Expected 37 candidate features "
+                     "(25 engineered preserved)",
+            "Status": (
+                "PASS"
+                if candidate_feature_count
+                == EXPECTED_CANDIDATE_FEATURES
+                and len(engineered_numeric_candidate_features)
+                == EXPECTED_ENGINEERED_FEATURES
+                else "FAIL"
+            ),
+            "Details": (
+                f"Candidates={candidate_feature_count}; "
+                f"engineered={len(engineered_numeric_candidate_features)}"
+            ),
+        },
+        {
+            "Check": "Smokehouse_Volume_m3 valid, one value per smokehouse",
+            "Status": (
+                "PASS"
+                if volume_input_valid
+                and int(engineered_df[VOLUME_COLUMN].isna().sum()) == 0
+                and all(
+                    n == 1
+                    for n in output_volume_unique_per_smokehouse.values()
+                )
+                else "FAIL"
+            ),
+            "Details": (
+                f"Values={volume_value_per_smokehouse}; "
+                f"unique={output_volume_unique_per_smokehouse}"
+            ),
+        },
+        {
+            "Check": "No temporal features derived from volume",
+            "Status": (
+                "PASS"
+                if not volume_derived_columns
+                else "FAIL"
+            ),
+            "Details": f"Volume-derived columns={volume_derived_columns}",
+        },
         {
             "Check": "Row count preserved",
             "Status": (
@@ -1704,6 +1881,23 @@ with open(
     report.write(
         f"Output SHA-256: "
         f"{output_sha256}\n\n"
+    )
+
+    report.write(
+        "SMOKEHOUSE VOLUME\n"
+        "-----------------\n"
+        f"{VOLUME_COLUMN} added as a base numeric candidate "
+        f"(values: {volume_value_per_smokehouse} m3; one unique value "
+        f"per smokehouse; 0 missing).\n"
+        "Volume is a fixed smokehouse-level property: no lags, rates, "
+        "changes or rolling statistics are derived from it, and no "
+        "additional volume-based features (e.g. sheets per m3) are "
+        "created at this stage.\n"
+        "Redundancy warning: with two smokehouses, volume is perfectly "
+        "collinear with Layer_Area_m2 and Smokehouse_ID (r = 1.0). The "
+        "keep/replace decision belongs to Stage 08. No claim is made "
+        "that volume improves model accuracy. Values come from an "
+        "assumed dimensional scenario (UNVERIFIED).\n\n"
     )
 
     report.write(

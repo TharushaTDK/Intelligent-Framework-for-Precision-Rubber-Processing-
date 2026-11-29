@@ -157,7 +157,23 @@ EXPECTED_COLUMNS = [
     "Remaining_Drying_Time",
     "Fire_Risk_Label",
     "Fire_Risk_Assessment_Timestamp",
+    "Smokehouse_Volume_m3",
 ]
+
+# Stage-04 processed output (18 columns).
+EXPECTED_PROCESSED_SHA256 = (
+    "ebd4d8f5bff0b1bc582fd24b15a7e1c8"
+    "abf6ce31b4b38131e914ebadcf4d25a1"
+)
+
+VOLUME_COLUMN = "Smokehouse_Volume_m3"
+
+# Fixed smokehouse-level values from an ASSUMED dimensional
+# scenario (UNVERIFIED, pending physical measurement).
+EXPECTED_VOLUMES_M3 = {
+    "SH01": 33.08,
+    "SH02": 39.60,
+}
 
 SEQUENCE_KEY = [
     "Smokehouse_ID",
@@ -218,6 +234,7 @@ numeric_columns = [
     "Humidity_Change",
     "Actual_Total_Drying_Time",
     "Remaining_Drying_Time",
+    VOLUME_COLUMN,
 ]
 
 for column in numeric_columns:
@@ -234,6 +251,11 @@ for column in numeric_columns:
 row_count_ok = (
     len(df)
     == EXPECTED_ROWS
+)
+
+processed_hash_ok = (
+    processed_sha256
+    == EXPECTED_PROCESSED_SHA256
 )
 
 schema_ok = (
@@ -278,6 +300,7 @@ eda_numeric_columns = [
     "Humidity_Change",
     "Actual_Total_Drying_Time",
     "Remaining_Drying_Time",
+    VOLUME_COLUMN,
 ]
 
 numeric_summary = (
@@ -448,6 +471,18 @@ smokehouse_environment = (
             "Remaining_Drying_Time",
             "mean",
         ),
+        Layer_Area_m2=(
+            "Layer_Area_m2",
+            "first",
+        ),
+        Smokehouse_Volume_m3=(
+            VOLUME_COLUMN,
+            "first",
+        ),
+        Unique_Volume_Values=(
+            VOLUME_COLUMN,
+            "nunique",
+        ),
     )
     .reset_index()
 )
@@ -542,6 +577,10 @@ sequence_summary = (
             "Layer_Area_m2",
             "first",
         ),
+        Smokehouse_Volume_m3=(
+            VOLUME_COLUMN,
+            "first",
+        ),
         Total_Drying_Hours=(
             "Actual_Total_Drying_Time",
             "first",
@@ -569,6 +608,7 @@ regression_candidates = [
     "Elapsed_Drying_Hours",
     "Number_of_Sheets",
     "Layer_Area_m2",
+    VOLUME_COLUMN,
     "Temperature_Change",
     "Humidity_Change",
 ]
@@ -635,6 +675,7 @@ correlation_columns = [
     "Elapsed_Drying_Hours",
     "Number_of_Sheets",
     "Layer_Area_m2",
+    VOLUME_COLUMN,
     "Temperature_Change",
     "Humidity_Change",
     "Remaining_Drying_Time",
@@ -651,6 +692,104 @@ correlation_matrix = (
 
 correlation_matrix.to_csv(
     CORRELATION_PATH
+)
+
+
+# ============================================================
+# 12B. SMOKEHOUSE VOLUME ANALYSIS
+# ============================================================
+#
+# Smokehouse_Volume_m3 is a FIXED smokehouse-level property.
+# With only two smokehouses there are only TWO independent
+# volume values, regardless of the 24,463 rows. Volume (and area)
+# are fully determined by Smokehouse_ID, so any correlation with
+# drying time or fire risk reflects the SH01 vs SH02 difference
+# and is NOT evidence of an independent physical volume effect.
+
+volume_series = df[VOLUME_COLUMN]
+
+volume_statistics = {
+    "min": float(volume_series.min()),
+    "max": float(volume_series.max()),
+    "mean": float(volume_series.mean()),
+    "median": float(volume_series.median()),
+    "distinct_values": sorted(
+        float(value)
+        for value in volume_series.unique()
+    ),
+}
+
+volume_by_smokehouse = (
+    df.groupby("Smokehouse_ID")
+    .agg(
+        Records=(VOLUME_COLUMN, "size"),
+        Volume_m3=(VOLUME_COLUMN, "first"),
+        Unique_Volume_Values=(VOLUME_COLUMN, "nunique"),
+        Layer_Area_m2=("Layer_Area_m2", "first"),
+        Unique_Area_Values=("Layer_Area_m2", "nunique"),
+    )
+)
+
+volume_unique_across_batches = int(
+    df.groupby(["Smokehouse_ID", "Batch_ID"])[VOLUME_COLUMN]
+    .first()
+    .groupby(level=0)
+    .nunique()
+    .max()
+)
+
+volume_unique_across_layers = int(
+    df.groupby(["Smokehouse_ID", "Layer_ID"])[VOLUME_COLUMN]
+    .first()
+    .groupby(level=0)
+    .nunique()
+    .max()
+)
+
+area_volume_pairs = (
+    df.groupby(["Layer_Area_m2", VOLUME_COLUMN])
+    .size()
+    .reset_index(name="Rows")
+)
+
+volume_matches_expected = all(
+    smokehouse in volume_by_smokehouse.index
+    and int(volume_by_smokehouse.loc[smokehouse, "Unique_Volume_Values"]) == 1
+    and abs(
+        float(volume_by_smokehouse.loc[smokehouse, "Volume_m3"]) - expected
+    ) < 1e-9
+    for smokehouse, expected in EXPECTED_VOLUMES_M3.items()
+)
+
+is_sh02_indicator = (
+    df["Smokehouse_ID"] == "SH02"
+).astype(float)
+
+volume_correlations = {
+    "Smokehouse_ID (SH02 indicator)": float(
+        volume_series.corr(is_sh02_indicator)
+    ),
+    "Layer_Area_m2": float(
+        volume_series.corr(df["Layer_Area_m2"])
+    ),
+    "Number_of_Sheets": float(
+        volume_series.corr(df["Number_of_Sheets"])
+    ),
+    "Temperature_C": float(
+        volume_series.corr(df["Temperature_C"])
+    ),
+    "Humidity_%": float(
+        volume_series.corr(df["Humidity_%"])
+    ),
+    "Remaining_Drying_Time": float(
+        volume_series.corr(df["Remaining_Drying_Time"])
+    ),
+}
+
+area_volume_perfectly_aligned = (
+    len(area_volume_pairs) == 2
+    and area_volume_pairs["Layer_Area_m2"].nunique() == 2
+    and area_volume_pairs[VOLUME_COLUMN].nunique() == 2
 )
 
 
@@ -1275,7 +1414,16 @@ checks = [
         ),
     },
     {
-        "Check": "Expected 17-column schema",
+        "Check": "Processed dataset SHA-256 matches Stage-04 output",
+        "Status": (
+            "PASS"
+            if processed_hash_ok
+            else "FAIL"
+        ),
+        "Details": processed_sha256,
+    },
+    {
+        "Check": "Expected 18-column schema",
         "Status": (
             "PASS"
             if schema_ok
@@ -1283,6 +1431,32 @@ checks = [
         ),
         "Details": (
             f"Columns={len(df.columns)}"
+        ),
+    },
+    {
+        "Check": "Volume fixed per smokehouse "
+                 "(SH01=33.08, SH02=39.60; UNVERIFIED scenario)",
+        "Status": (
+            "PASS"
+            if volume_matches_expected
+            else "FAIL"
+        ),
+        "Details": (
+            f"{volume_by_smokehouse['Volume_m3'].to_dict()}"
+        ),
+    },
+    {
+        "Check": "Volume constant across batches and layers",
+        "Status": (
+            "PASS"
+            if volume_unique_across_batches == 1
+            and volume_unique_across_layers == 1
+            else "FAIL"
+        ),
+        "Details": (
+            f"Max unique per smokehouse: batches="
+            f"{volume_unique_across_batches}, layers="
+            f"{volume_unique_across_layers}"
         ),
     },
     {
@@ -1477,6 +1651,29 @@ print(
 
 
 print(
+    "\n--- SMOKEHOUSE VOLUME ---"
+)
+
+print(
+    f"Min / Max / Mean / Median        : "
+    f"{volume_statistics['min']:.2f} / "
+    f"{volume_statistics['max']:.2f} / "
+    f"{volume_statistics['mean']:.4f} / "
+    f"{volume_statistics['median']:.2f} m3"
+)
+
+print(
+    volume_by_smokehouse
+    .to_string()
+)
+
+for name, value in volume_correlations.items():
+    print(
+        f"corr(volume, {name}) = {value:.4f}"
+    )
+
+
+print(
     "\n--- FIRE-RISK DISTRIBUTION ---"
 )
 
@@ -1642,6 +1839,68 @@ with open(
 
     report.write(
         "\n\n"
+    )
+
+    report.write(
+        "SMOKEHOUSE VOLUME\n"
+        "-----------------\n"
+    )
+
+    report.write(
+        f"Column: {VOLUME_COLUMN} (cubic metres, m3)\n"
+        f"Min: {volume_statistics['min']:.2f}  "
+        f"Max: {volume_statistics['max']:.2f}  "
+        f"Mean (row-weighted): {volume_statistics['mean']:.4f}  "
+        f"Median: {volume_statistics['median']:.2f}\n"
+        f"Distinct values: {volume_statistics['distinct_values']}\n\n"
+    )
+
+    report.write(
+        "Volume and area by smokehouse:\n"
+        + volume_by_smokehouse.to_string()
+        + "\n\n"
+    )
+
+    report.write(
+        f"Max unique volume values per smokehouse across batches: "
+        f"{volume_unique_across_batches}\n"
+        f"Max unique volume values per smokehouse across layers: "
+        f"{volume_unique_across_layers}\n\n"
+    )
+
+    report.write(
+        "Area-volume pairing (rows):\n"
+        + area_volume_pairs.to_string(index=False)
+        + "\n"
+        f"Area and volume are one-to-one aligned: "
+        f"{area_volume_perfectly_aligned}\n\n"
+    )
+
+    report.write(
+        "Row-level Pearson correlations with volume:\n"
+    )
+
+    for name, value in volume_correlations.items():
+        report.write(
+            f"  {name}: {value:.6f}\n"
+        )
+
+    report.write(
+        "\nVolume limitations:\n"
+        "- Only two smokehouses exist, so there are only TWO "
+        "independent volume values (33.08 and 39.60 m3). Repeated "
+        "rows are not independent volume measurements.\n"
+        "- Volume and Layer_Area_m2 are each fully determined by "
+        "Smokehouse_ID (|r| = 1.0 with the SH02 indicator). They "
+        "encode the same two-group distinction.\n"
+        "- Correlations between volume and Number_of_Sheets, "
+        "temperature, humidity or drying time only reflect "
+        "differences between SH01 and SH02. They do NOT show that "
+        "volume independently affects drying duration or fire "
+        "risk, and no claim is made that volume improves model "
+        "accuracy.\n"
+        "- Volume values come from an assumed gable-roof "
+        "dimensional scenario and are not physically verified.\n\n"
     )
 
     report.write(

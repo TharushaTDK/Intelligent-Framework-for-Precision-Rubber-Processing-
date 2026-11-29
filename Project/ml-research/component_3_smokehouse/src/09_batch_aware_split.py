@@ -183,6 +183,31 @@ SEQUENCE_KEY = [
     "Layer_ID",
 ]
 
+# Verified Stage-07 output (42 columns, includes
+# Smokehouse_Volume_m3). Checked BEFORE any split file is written.
+EXPECTED_INPUT_SHA256 = (
+    "cfa591dd3e4d0bfffca1580127de089b"
+    "683713f0a0469254a03b84c0a3281585"
+)
+
+EXPECTED_INPUT_COLUMNS = 42
+
+VOLUME_COLUMN = "Smokehouse_Volume_m3"
+AREA_COLUMN = "Layer_Area_m2"
+
+# Fixed smokehouse-level values from an ASSUMED dimensional
+# scenario (UNVERIFIED). Splitting must not change them.
+EXPECTED_VOLUMES_M3 = {
+    "SH01": 33.08,
+    "SH02": 39.60,
+}
+
+EXPECTED_SPLIT_ROWS = {
+    "Train": 16246,
+    "Validation": 4159,
+    "Test": 4058,
+}
+
 
 # ============================================================
 # 4. FIXED BATCH ASSIGNMENT
@@ -337,6 +362,76 @@ if len(
 ) != 17:
     raise RuntimeError(
         "Expected 17 Stage-08 classification features."
+    )
+
+
+# ------------------------------------------------------------
+# 7B. INPUT + SELECTION VALIDATION
+# ------------------------------------------------------------
+# Performed BEFORE any split file is written. Stage 09 does not
+# change feature selection; it only verifies Stage 08's decision.
+
+input_hash_matches = (
+    input_sha256
+    == EXPECTED_INPUT_SHA256
+)
+
+if not input_hash_matches:
+    raise RuntimeError(
+        "Stage 09 input SHA-256 does not match the verified "
+        "Stage-07 output. Stage 09 will not continue."
+    )
+
+if len(df.columns) != EXPECTED_INPUT_COLUMNS:
+    raise RuntimeError(
+        f"Expected {EXPECTED_INPUT_COLUMNS} input columns, "
+        f"found {len(df.columns)}."
+    )
+
+option_c_selection_ok = (
+    REGRESSION_FEATURES == CLASSIFICATION_FEATURES
+    and len(set(REGRESSION_FEATURES)) == len(REGRESSION_FEATURES)
+    and REGRESSION_FEATURES.count(VOLUME_COLUMN) == 1
+    and AREA_COLUMN not in REGRESSION_FEATURES
+    and "Smokehouse_ID" in REGRESSION_FEATURES
+    and "Layer_ID" in REGRESSION_FEATURES
+    and set(REGRESSION_FEATURES).issubset(set(df.columns))
+)
+
+if not option_c_selection_ok:
+    raise RuntimeError(
+        "Stage-08 selected-feature lists are inconsistent with the "
+        "Stage-08 physical-size selection. Stage 09 will not continue."
+    )
+
+_input_volume = pd.to_numeric(
+    df[VOLUME_COLUMN],
+    errors="coerce",
+)
+
+input_volume_ok = (
+    int(_input_volume.isna().sum()) == 0
+    and bool(np.isfinite(_input_volume.to_numpy(dtype=float)).all())
+    and bool((_input_volume > 0).all())
+    and all(
+        n == 1
+        for n in _input_volume.groupby(df["Smokehouse_ID"])
+        .nunique()
+        .values
+    )
+    and all(
+        abs(
+            _input_volume[df["Smokehouse_ID"] == smokehouse].iloc[0]
+            - expected
+        ) < 1e-9
+        for smokehouse, expected in EXPECTED_VOLUMES_M3.items()
+    )
+)
+
+if not input_volume_ok:
+    raise RuntimeError(
+        "Smokehouse_Volume_m3 input validation failed. "
+        "Stage 09 will not continue."
     )
 
 
@@ -1185,8 +1280,85 @@ split_columns_preserved = all(
 # 20. PASS / FAIL CHECKS
 # ============================================================
 
+split_volume_ok = all(
+    frame[VOLUME_COLUMN].notna().all()
+    and all(
+        n == 1
+        for n in frame.groupby("Smokehouse_ID")[VOLUME_COLUMN]
+        .nunique()
+        .values
+    )
+    and all(
+        abs(value - EXPECTED_VOLUMES_M3[smokehouse]) < 1e-9
+        for smokehouse, value in frame.groupby("Smokehouse_ID")[
+            VOLUME_COLUMN
+        ].first().items()
+    )
+    for frame in split_frames.values()
+)
+
+split_rows_match_expected = all(
+    len(split_frames[name]) == rows
+    for name, rows in EXPECTED_SPLIT_ROWS.items()
+)
+
 checks = pd.DataFrame(
     [
+        {
+            "Check": (
+                "Input SHA-256 matches verified Stage-07 output"
+            ),
+            "Status": (
+                "PASS"
+                if input_hash_matches
+                else "FAIL"
+            ),
+            "Details": input_sha256,
+        },
+        {
+            "Check": (
+                "Stage-08 selection consistent with size-descriptor decision "
+                "(volume selected, area not selected)"
+            ),
+            "Status": (
+                "PASS"
+                if option_c_selection_ok
+                else "FAIL"
+            ),
+            "Details": (
+                f"Selected={len(REGRESSION_FEATURES)}; "
+                f"volume={VOLUME_COLUMN in REGRESSION_FEATURES}; "
+                f"area={AREA_COLUMN in REGRESSION_FEATURES}"
+            ),
+        },
+        {
+            "Check": (
+                "Expected split sizes preserved "
+                "(16,246 / 4,159 / 4,058)"
+            ),
+            "Status": (
+                "PASS"
+                if split_rows_match_expected
+                else "FAIL"
+            ),
+            "Details": (
+                f"Train={len(train_df):,}; "
+                f"Validation={len(validation_df):,}; "
+                f"Test={len(test_df):,}"
+            ),
+        },
+        {
+            "Check": (
+                "Smokehouse_Volume_m3 preserved in every split "
+                "(SH01=33.08, SH02=39.60)"
+            ),
+            "Status": (
+                "PASS"
+                if input_volume_ok and split_volume_ok
+                else "FAIL"
+            ),
+            "Details": "One value per smokehouse in each split",
+        },
         {
             "Check": (
                 "All original rows assigned exactly once"

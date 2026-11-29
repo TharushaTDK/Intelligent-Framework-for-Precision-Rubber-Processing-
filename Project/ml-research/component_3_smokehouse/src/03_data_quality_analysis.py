@@ -120,10 +120,28 @@ IQR_REVIEW_PATH = (
 # 3. EXPECTED FINAL DATASET IDENTITY
 # ============================================================
 
+# Current input dataset (18 columns, including Smokehouse_Volume_m3).
 EXPECTED_SHA256 = (
-    "229139d2b4413fe15a8d322023b3b425"
-    "74f9dccd5df6a91550bc72f05faaa5cb"
+    "5ee06510b578df79311d92492e0aba29"
+    "354e1b43e304560d927b03b745a5aa1c"
 )
+
+VOLUME_COLUMN = "Smokehouse_Volume_m3"
+
+# Experimental scenario volumes from ASSUMED gable-roof
+# dimensions (UNVERIFIED). Structural checks below are not
+# evidence of physical field verification.
+EXPECTED_VOLUMES_M3 = {
+    "SH01": 33.08,
+    "SH02": 39.60,
+}
+
+# Expected data-quality characteristics, recomputed
+# and compared below.
+EXPECTED_TWENTY_MINUTE_GAPS = 12
+EXPECTED_MISSING_TEMPERATURE = 16
+EXPECTED_MISSING_HUMIDITY = 16
+EXPECTED_ROWS_WITH_SENSOR_MISSING = 24
 
 EXPECTED_ROWS = 24463
 
@@ -145,6 +163,7 @@ EXPECTED_COLUMNS = [
     "Remaining_Drying_Time",
     "Fire_Risk_Label",
     "Fire_Risk_Assessment_Timestamp",
+    "Smokehouse_Volume_m3",
 ]
 
 EXPECTED_SMOKEHOUSES = {
@@ -258,6 +277,7 @@ numeric_columns = [
     "Humidity_Change",
     "Actual_Total_Drying_Time",
     "Remaining_Drying_Time",
+    VOLUME_COLUMN,
 ]
 
 for column in numeric_columns:
@@ -704,6 +724,7 @@ mandatory_columns = [
     "Remaining_Drying_Time",
     "Fire_Risk_Label",
     "Fire_Risk_Assessment_Timestamp",
+    VOLUME_COLUMN,
 ]
 
 mandatory_missing_count = int(
@@ -752,6 +773,10 @@ plausibility_rules = {
     "Remaining_Drying_Time": {
         "min_allowed": 0.0,
         "max_allowed": 200.0,
+    },
+    "Smokehouse_Volume_m3": {
+        "min_allowed": 0.01,
+        "max_allowed": 10000.0,
     },
 }
 
@@ -1343,6 +1368,93 @@ smokehouse_area_inconsistencies = int(
 
 
 # ============================================================
+# 19B. SMOKEHOUSE VOLUME QUALITY
+# ============================================================
+#
+# Structural checks only. They do NOT constitute physical
+# verification of the (assumed) volume values.
+
+raw_volume = df[VOLUME_COLUMN]
+volume_numeric = quality_df[VOLUME_COLUMN]
+
+volume_non_numeric = int(
+    volume_numeric.isna().sum()
+    - raw_volume.isna().sum()
+)
+
+volume_null_count = int(
+    raw_volume.isna().sum()
+)
+
+volume_infinite_count = int(
+    np.isinf(
+        volume_numeric.dropna().to_numpy(dtype=float)
+    ).sum()
+)
+
+volume_non_positive_count = int(
+    (volume_numeric <= 0).sum()
+)
+
+volume_unique_by_smokehouse = (
+    quality_df.groupby("Smokehouse_ID")[VOLUME_COLUMN]
+    .nunique(dropna=False)
+)
+
+volume_unique_by_smokehouse_batch = (
+    quality_df.groupby(["Smokehouse_ID", "Batch_ID"])[VOLUME_COLUMN]
+    .first()
+    .groupby(level=0)
+    .nunique()
+)
+
+volume_unique_by_smokehouse_layer = (
+    quality_df.groupby(["Smokehouse_ID", "Layer_ID"])[VOLUME_COLUMN]
+    .first()
+    .groupby(level=0)
+    .nunique()
+)
+
+volume_value_by_smokehouse = (
+    quality_df.groupby("Smokehouse_ID")[VOLUME_COLUMN]
+    .first()
+    .to_dict()
+)
+
+volume_matches_scenario = all(
+    smokehouse in volume_value_by_smokehouse
+    and abs(volume_value_by_smokehouse[smokehouse] - expected) < 1e-9
+    for smokehouse, expected in EXPECTED_VOLUMES_M3.items()
+)
+
+# Target-independence: within any smokehouse, volume must take a
+# single value regardless of target values / labels. If volume had
+# been derived from targets, it would vary with them.
+volume_varies_with_targets = int(
+    (
+        quality_df.groupby(
+            ["Smokehouse_ID", "Fire_Risk_Label"]
+        )[VOLUME_COLUMN].nunique()
+        > 1
+    ).sum()
+    + (
+        quality_df.groupby(
+            ["Smokehouse_ID", "Actual_Total_Drying_Time"]
+        )[VOLUME_COLUMN].nunique()
+        > 1
+    ).sum()
+)
+
+missing_temperature_count = int(
+    quality_df["Temperature_C"].isna().sum()
+)
+
+missing_humidity_count = int(
+    quality_df["Humidity_%"].isna().sum()
+)
+
+
+# ============================================================
 # 20. PASS / FAIL QUALITY CHECKS
 # ============================================================
 
@@ -1368,7 +1480,7 @@ checks = [
         ),
     },
     {
-        "Check": "Expected 17-column schema is preserved",
+        "Check": "Expected 18-column schema is preserved",
         "Status": (
             "PASS"
             if schema_matches
@@ -1587,6 +1699,165 @@ checks = [
         "Details": (
             f"Violating smokehouses="
             f"{smokehouse_area_inconsistencies}"
+        ),
+    },
+    {
+        "Check": "Volume column exists",
+        "Status": (
+            "PASS"
+            if VOLUME_COLUMN in df.columns
+            else "FAIL"
+        ),
+        "Details": VOLUME_COLUMN,
+    },
+    {
+        "Check": "Volume is numeric",
+        "Status": (
+            "PASS"
+            if volume_non_numeric == 0
+            else "FAIL"
+        ),
+        "Details": f"Non-numeric values={volume_non_numeric}",
+    },
+    {
+        "Check": "Volume has no null values",
+        "Status": (
+            "PASS"
+            if volume_null_count == 0
+            else "FAIL"
+        ),
+        "Details": f"Null values={volume_null_count}",
+    },
+    {
+        "Check": "Volume has no infinite values",
+        "Status": (
+            "PASS"
+            if volume_infinite_count == 0
+            else "FAIL"
+        ),
+        "Details": f"Infinite values={volume_infinite_count}",
+    },
+    {
+        "Check": "All volumes are positive",
+        "Status": (
+            "PASS"
+            if volume_non_positive_count == 0
+            else "FAIL"
+        ),
+        "Details": f"Non-positive values={volume_non_positive_count}",
+    },
+    {
+        "Check": "SH01 volume is constant",
+        "Status": (
+            "PASS"
+            if volume_unique_by_smokehouse.get("SH01") == 1
+            else "FAIL"
+        ),
+        "Details": (
+            f"Unique values={volume_unique_by_smokehouse.get('SH01')}; "
+            f"value={volume_value_by_smokehouse.get('SH01')}"
+        ),
+    },
+    {
+        "Check": "SH02 volume is constant",
+        "Status": (
+            "PASS"
+            if volume_unique_by_smokehouse.get("SH02") == 1
+            else "FAIL"
+        ),
+        "Details": (
+            f"Unique values={volume_unique_by_smokehouse.get('SH02')}; "
+            f"value={volume_value_by_smokehouse.get('SH02')}"
+        ),
+    },
+    {
+        "Check": "Volume unchanged across SH01 batches",
+        "Status": (
+            "PASS"
+            if volume_unique_by_smokehouse_batch.get("SH01") == 1
+            else "FAIL"
+        ),
+        "Details": (
+            f"Unique values across batches="
+            f"{volume_unique_by_smokehouse_batch.get('SH01')}"
+        ),
+    },
+    {
+        "Check": "Volume unchanged across SH02 batches",
+        "Status": (
+            "PASS"
+            if volume_unique_by_smokehouse_batch.get("SH02") == 1
+            else "FAIL"
+        ),
+        "Details": (
+            f"Unique values across batches="
+            f"{volume_unique_by_smokehouse_batch.get('SH02')}"
+        ),
+    },
+    {
+        "Check": "Volume identical across layers within each smokehouse",
+        "Status": (
+            "PASS"
+            if (volume_unique_by_smokehouse_layer == 1).all()
+            else "FAIL"
+        ),
+        "Details": (
+            f"Unique values across layers="
+            f"{volume_unique_by_smokehouse_layer.to_dict()}"
+        ),
+    },
+    {
+        "Check": "Volume does not vary with targets/labels "
+                 "(not target-derived)",
+        "Status": (
+            "PASS"
+            if volume_varies_with_targets == 0
+            else "FAIL"
+        ),
+        "Details": (
+            f"Smokehouse x target groups with >1 volume="
+            f"{volume_varies_with_targets}"
+        ),
+    },
+    {
+        "Check": "Volume values match experimental scenario "
+                 "(SH01=33.08, SH02=39.60; UNVERIFIED)",
+        "Status": (
+            "PASS"
+            if volume_matches_scenario
+            else "FAIL"
+        ),
+        "Details": str(volume_value_by_smokehouse),
+    },
+    {
+        "Check": "Expected 20-minute gap count (12)",
+        "Status": (
+            "PASS"
+            if twenty_minute_intervals
+            == EXPECTED_TWENTY_MINUTE_GAPS
+            else "FAIL"
+        ),
+        "Details": f"20-min gaps={twenty_minute_intervals}",
+    },
+    {
+        "Check": "Expected missing sensor counts "
+                 "(16 temperature / 16 humidity / 24 rows)",
+        "Status": (
+            "PASS"
+            if (
+                missing_temperature_count
+                == EXPECTED_MISSING_TEMPERATURE
+                and missing_humidity_count
+                == EXPECTED_MISSING_HUMIDITY
+                and rows_with_sensor_missing
+                == EXPECTED_ROWS_WITH_SENSOR_MISSING
+            )
+            else "FAIL"
+        ),
+        "Details": (
+            f"Temperature={missing_temperature_count}; "
+            f"Humidity={missing_humidity_count}; "
+            f"Rows={rows_with_sensor_missing}"
         ),
     },
 ]
@@ -1825,6 +2096,25 @@ with open(
     report.write(
         f"Frozen hash match: "
         f"{hash_matches}\n"
+    )
+
+    report.write(
+        "Dataset columns: 18 (including "
+        "Smokehouse_Volume_m3)\n"
+    )
+
+    report.write(
+        "\nSMOKEHOUSE VOLUME\n"
+        "-----------------\n"
+        f"Values by smokehouse (m3): {volume_value_by_smokehouse}\n"
+        f"Unique values per smokehouse: "
+        f"{volume_unique_by_smokehouse.to_dict()}\n"
+        f"Null / infinite / non-positive: "
+        f"{volume_null_count} / {volume_infinite_count} / "
+        f"{volume_non_positive_count}\n"
+        "Source: assumed gable-roof dimensions (UNVERIFIED). "
+        "These structural checks are not evidence of physical "
+        "field verification.\n\n"
     )
 
     report.write(

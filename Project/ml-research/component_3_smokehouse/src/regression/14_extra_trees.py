@@ -1642,7 +1642,16 @@ with open(
         "Impurity-based Extra Trees importance is a preliminary "
         "interpretation only. Correlated predictors can share "
         "importance. Final explainability is reserved for "
-        "Stage 32 using SHAP.\n\n"
+        "Stage 32 using SHAP.\n"
+    )
+
+    report.write(
+        "Smokehouse_Volume_m3 is the selected size descriptor. "
+        "With only two smokehouses, "
+        "volume is completely determined by Smokehouse_ID, so volume "
+        "importance cannot establish a general physical effect on "
+        "drying time. Volume values come from an assumed dimensional "
+        "scenario (UNVERIFIED).\n\n"
     )
 
     report.write(
