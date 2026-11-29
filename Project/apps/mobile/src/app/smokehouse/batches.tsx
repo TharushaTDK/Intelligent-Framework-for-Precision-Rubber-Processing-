@@ -197,7 +197,7 @@ export default function CurrentBatches() {
         : 'No smokehouse batches found.';
 
   return (
-    <SafeAreaView style={styles.root} edges={['top', 'bottom']}>
+    <SafeAreaView style={styles.root} edges={['top']}>
       <Pressable
         accessibilityRole="button"
         onPress={() => router.back()}

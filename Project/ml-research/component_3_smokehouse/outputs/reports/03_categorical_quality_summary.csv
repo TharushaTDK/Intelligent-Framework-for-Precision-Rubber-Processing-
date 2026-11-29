@@ -1,4 +1,5 @@
 Column,Observed_Values,Unexpected_Values,Missing_Expected_Values,Valid
+Rain_Condition,Heavy Rain | Light Rain | Moderate Rain | No Rain,,,True
 Smokehouse_ID,SH01 | SH02,,,True
 Layer_ID,L1 | L2 | L3,,,True
 Temperature_Trend,Decreasing | Increasing | Stable,,,True

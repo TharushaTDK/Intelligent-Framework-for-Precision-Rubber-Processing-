@@ -1,9 +1,11 @@
 from datetime import datetime, timezone
 
+import pandas as pd
 import pytest
 
 from backend.app.ml.component_3_smokehouse.feature_builder import (
     EXPECTED_FEATURES,
+    FeatureBuildError,
     HistoricalReading,
     build_feature_row,
 )
@@ -37,10 +39,10 @@ def utc_datetime(
 # ============================================================
 
 
-def test_feature_builder_returns_exact_17_features():
+def test_feature_builder_returns_exact_19_features():
     """
     The runtime feature builder must always return exactly the
-    finalized 17 model features in the correct order.
+    finalized 19 model features in the correct order.
     """
 
     result = build_feature_row(
@@ -52,12 +54,14 @@ def test_feature_builder_returns_exact_17_features():
         batch_started_at=utc_datetime(0, 0),
         number_of_sheets=40,
         layer_area_m2=8.5,
+        smokehouse_volume_m3=33.08,
+        rain_condition="No Rain",
         history=[],
     )
 
     assert result.features.shape == (
         1,
-        17,
+        19,
     )
 
     assert list(
@@ -93,6 +97,8 @@ def test_first_reading_has_expected_missing_history_features():
         batch_started_at=utc_datetime(0, 0),
         number_of_sheets=40,
         layer_area_m2=8.5,
+        smokehouse_volume_m3=33.08,
+        rain_condition="No Rain",
         history=[],
     )
 
@@ -202,6 +208,8 @@ def test_rate_is_normalized_to_10_minutes():
         batch_started_at=utc_datetime(0, 0),
         number_of_sheets=40,
         layer_area_m2=8.5,
+        smokehouse_volume_m3=33.08,
+        rain_condition="No Rain",
         history=history,
     )
 
@@ -301,6 +309,8 @@ def test_exact_lags_and_rolling_windows_with_irregular_history():
         batch_started_at=utc_datetime(0, 0),
         number_of_sheets=40,
         layer_area_m2=8.5,
+        smokehouse_volume_m3=33.08,
+        rain_condition="No Rain",
         history=history,
     )
 
@@ -405,3 +415,73 @@ def test_exact_lags_and_rolling_windows_with_irregular_history():
     ] == pytest.approx(
         4.58257569495584
     )
+
+
+# ============================================================
+# EXTERNAL CONTEXT: MONTH OF THE YEAR + OPTIONAL RAIN CONDITION
+# ============================================================
+
+
+def _external_context_row(**overrides):
+    arguments = dict(
+        smokehouse_id="SH01",
+        layer_id="L1",
+        temperature_c=40.0,
+        humidity_pct=80.0,
+        recorded_at=utc_datetime(0, 10),
+        batch_started_at=utc_datetime(0, 0),
+        number_of_sheets=40,
+        layer_area_m2=8.5,
+        smokehouse_volume_m3=33.08,
+        history=[],
+    )
+    arguments.update(overrides)
+    return build_feature_row(**arguments)
+
+
+@pytest.mark.parametrize(
+    ("rain_condition", "level"),
+    [("No Rain", 0.0), ("Light Rain", 1.0), ("Moderate Rain", 2.0), ("Heavy Rain", 3.0)],
+)
+def test_rain_condition_maps_to_ordinal_rain_level(rain_condition, level):
+    row = _external_context_row(rain_condition=rain_condition).features.iloc[0]
+
+    assert row["Rain_Level"] == pytest.approx(level)
+
+
+def test_rain_condition_is_optional_and_left_for_the_model_imputer():
+    result = _external_context_row(rain_condition=None)
+
+    assert pd.isna(result.features.iloc[0]["Rain_Level"])
+    assert "Rain_Level" in result.missing_numeric_features
+
+
+def test_unknown_rain_condition_is_rejected():
+    with pytest.raises(FeatureBuildError):
+        _external_context_row(rain_condition="Drizzle")
+
+
+def test_month_is_taken_from_the_reading_time_in_sri_lanka_local_time():
+    # 31 Aug 20:00 UTC is already 1 Sep 01:30 in Sri Lanka (UTC+05:30).
+    late_august_utc = datetime(2026, 8, 31, 20, 0, tzinfo=timezone.utc)
+    row = _external_context_row(
+        recorded_at=late_august_utc,
+        batch_started_at=datetime(2026, 8, 31, 0, 0, tzinfo=timezone.utc),
+    ).features.iloc[0]
+
+    assert row["Month"] == pytest.approx(9.0)
+
+    mid_month = _external_context_row().features.iloc[0]
+    assert mid_month["Month"] == pytest.approx(10.0)
+
+
+def test_missing_smokehouse_volume_is_left_for_the_model_imputer():
+    result = _external_context_row(smokehouse_volume_m3=None, rain_condition="No Rain")
+
+    assert pd.isna(result.features.iloc[0]["Smokehouse_Volume_m3"])
+    assert result.missing_numeric_features[0] == "Smokehouse_Volume_m3"
+
+
+def test_invalid_smokehouse_volume_is_rejected():
+    with pytest.raises(FeatureBuildError):
+        _external_context_row(smokehouse_volume_m3=0.0)

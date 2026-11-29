@@ -16,6 +16,7 @@ import xgboost
 from sklearn.base import clone
 from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import GradientBoostingRegressor
+from xgboost import XGBRegressor
 from sklearn.impute import SimpleImputer
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
@@ -44,14 +45,14 @@ from xgboost import XGBClassifier
 #     hard-link count and samefile checks; targets must already exist
 #     and be on an explicit research allowlist. Any integrity failure
 #     raises before a single byte is written.
-#   - The research classifier is MULTICLASS XGBoost XGB_03
-#     (multi:softprob, argmax). It is NOT the active backend Ordinal
-#     XGBoost pipeline and is never labelled or exported as one.
+#   - The research classifier is the MULTICLASS XGBoost trial selected
+#     in Stage 29 (multi:softprob, argmax). It is NOT the active backend
+#     Ordinal XGBoost pipeline and is never labelled or exported as one.
 #   - Operational promotion readiness is evaluated and recorded but
 #     never acted upon. Execution checks, accuracy, serialization or
-#     reload success do NOT imply promotion eligibility. XGB_03 fails
-#     the Critical-recall guardrail (Stage 30 and Stage 31) and is
-#     NOT eligible as an operational Critical-fire alarm.
+#     reload success do NOT imply promotion eligibility. The Stage-29
+#     multiclass trial fails the Critical-recall guardrail (Stage 30 and
+#     Stage 31) and is NOT eligible as an operational Critical-fire alarm.
 #   - Research/backend input-schema differences (for example
 #     Smokehouse_Volume_m3 vs Layer_Area_m2) are detected and
 #     reported; columns are never renamed or substituted.
@@ -59,7 +60,7 @@ from xgboost import XGBClassifier
 # Research artifacts (pre-existing files, overwritten in place):
 #
 #   artifacts/pipelines/drying_time_pipeline.pkl
-#   artifacts/pipelines/fire_risk_pipeline.pkl  (multiclass XGB_03)
+#   artifacts/pipelines/fire_risk_pipeline.pkl  (multiclass Stage-29 trial)
 #
 # Each pipeline includes:
 #   - median imputation for numeric features
@@ -71,8 +72,9 @@ from xgboost import XGBClassifier
 #   Stage-07 temporal/rolling feature construction is NOT inside
 #   these sklearn pipelines.
 #
-#   The backend must construct the frozen 17 selected model input
-#   features first, then pass those features into these pipelines.
+#   The backend must construct the frozen 19 selected model input
+#   features first (incl. Month and the optional Rain_Level), then
+#   pass those features into these pipelines.
 #
 # Training scope:
 #   Train + Validation = Development only.
@@ -564,6 +566,8 @@ EXPECTED_RESEARCH_FEATURES = [
     "Humidity_RollStd_30m",
     "Temperature_RollStd_60m",
     "Humidity_RollStd_60m",
+    "Month",
+    "Rain_Level",
 ]
 
 EXPECTED_TRANSFORMED_FEATURES = [
@@ -582,6 +586,8 @@ EXPECTED_TRANSFORMED_FEATURES = [
     "Humidity_RollStd_30m",
     "Temperature_RollStd_60m",
     "Humidity_RollStd_60m",
+    "Month",
+    "Rain_Level",
     "Smokehouse_ID_SH01",
     "Smokehouse_ID_SH02",
     "Layer_ID_L1",
@@ -590,9 +596,10 @@ EXPECTED_TRANSFORMED_FEATURES = [
 ]
 
 # Identity of the research classifier built by this script.
+# The trial is whatever Stage 29 selected under its fixed policy.
 RESEARCH_CLASSIFIER_IDENTITY = {
     "model_family": "XGBoost",
-    "trial": "XGB_03",
+    "trial": str(pd.read_csv(CLS_SELECTION_CONFIG_PATH).iloc[0]["Trial"]),
     "estimator_class": "XGBClassifier",
     "objective": "multi:softprob",
     "classifier_type": "multiclass_argmax",
@@ -602,6 +609,13 @@ RESEARCH_CLASSIFIER_IDENTITY = {
 # Class name of the ACTIVE backend classifier. The research
 # classifier must never be presented as, or replace, this pipeline.
 ACTIVE_BACKEND_CLASSIFIER_CLASS = "OrdinalFireRiskPipeline"
+
+# Stage 19 may select Gradient Boosting or XGBoost (lowest Validation MAE).
+REGRESSOR_CLASS_BY_FAMILY = {
+    "Gradient_Boosting": GradientBoostingRegressor,
+    "XGBoost": XGBRegressor,
+}
+SUPPORTED_REGRESSORS = tuple(REGRESSOR_CLASS_BY_FAMILY.values())
 
 # Existing project guardrails (unchanged).
 WARNING_RECALL_REQUIREMENT = 0.80
@@ -868,10 +882,18 @@ try:
     )
     _record(
         "INTEGRITY",
-        "Stage 19 selection is Gradient_Boosting GB_02",
+        "Stage 19 selection recorded and matches artifact class",
         stage19_summary.get("selected_model_family")
-        == "Gradient_Boosting"
-        and stage19_summary.get("selected_trial_id") == "GB_02",
+        in REGRESSOR_CLASS_BY_FAMILY
+        and bool(stage19_summary.get("selected_trial_id"))
+        and isinstance(
+            joblib.load(REG_SELECTED_ARTIFACT_PATH),
+            REGRESSOR_CLASS_BY_FAMILY.get(
+                stage19_summary.get("selected_model_family"), ()
+            ),
+        ),
+        f"{stage19_summary.get('selected_model_family')} "
+        f"{stage19_summary.get('selected_trial_id')}",
     )
 except Exception as error:
     _record(
@@ -891,7 +913,7 @@ try:
     )
     _record(
         "INTEGRITY",
-        "Stage 29 selection is multiclass XGBoost XGB_03",
+        "Stage 29 selection is a multiclass XGBoost trial",
         str(preflight_cls_config["Model_Family"])
         == RESEARCH_CLASSIFIER_IDENTITY["model_family"]
         and str(preflight_cls_config["Trial"])
@@ -936,8 +958,9 @@ classifier_identity_compatible = (
 if not classifier_identity_compatible:
     promotion_blockers.append(
         "Classifier identity mismatch: research classifier is "
-        "multiclass XGBClassifier XGB_03; active backend classifier "
-        f"is {active_classifier_class}. XGB_03 must not replace it."
+        f"multiclass XGBClassifier {RESEARCH_CLASSIFIER_IDENTITY['trial']}; "
+        f"active backend classifier is {active_classifier_class}. "
+        f"{RESEARCH_CLASSIFIER_IDENTITY['trial']} must not replace it."
     )
 
 if isinstance(backend_ordered_features, list):
@@ -1205,9 +1228,9 @@ SELECTED_FEATURES = (
 
 if len(
     SELECTED_FEATURES
-) != 17:
+) != 19:
     raise RuntimeError(
-        "Expected 17 selected "
+        "Expected 19 selected "
         f"features, found "
         f"{len(SELECTED_FEATURES)}."
     )
@@ -1230,9 +1253,9 @@ NUMERIC_FEATURES = [
 
 if len(
     NUMERIC_FEATURES
-) != 15:
+) != 17:
     raise RuntimeError(
-        "Expected 15 numeric features, "
+        "Expected 17 numeric features, "
         f"found {len(NUMERIC_FEATURES)}."
     )
 
@@ -1286,11 +1309,11 @@ selected_reg_artifact = (
 
 if not isinstance(
     selected_reg_artifact,
-    GradientBoostingRegressor,
+    SUPPORTED_REGRESSORS,
 ):
     raise RuntimeError(
         "Frozen regression artifact "
-        "is not GradientBoostingRegressor."
+        "is not a supported regressor (GradientBoosting / XGBoost)."
     )
 
 (
@@ -1547,9 +1570,9 @@ if (
 
 if len(
     reg_transformed_names
-) != 20:
+) != 22:
     raise RuntimeError(
-        "Expected 20 transformed "
+        "Expected 22 transformed "
         f"features, found "
         f"{len(reg_transformed_names)}."
     )
@@ -1570,7 +1593,7 @@ print(
 # 11. CLASSIFIER IDENTITY AND TRANSFORMED CONTRACT (IN MEMORY)
 # ============================================================
 #
-# The fitted research classifier is MULTICLASS XGBoost XGB_03
+# The fitted research classifier is MULTICLASS XGBoost Stage-29 trial
 # (multi:softprob, argmax). It is NOT the active backend Ordinal
 # XGBoost pipeline and is never labelled or exported as one.
 
@@ -1579,9 +1602,9 @@ fitted_cls_model = classification_pipeline.named_steps["model"]
 
 identity_errors = []
 
-if not isinstance(fitted_reg_model, GradientBoostingRegressor):
+if not isinstance(fitted_reg_model, SUPPORTED_REGRESSORS):
     identity_errors.append(
-        "Research regression model is not GradientBoostingRegressor."
+        "Research regression model is not a supported regressor."
     )
 
 if (
@@ -1623,7 +1646,7 @@ if (
 if selected_cls_trial != RESEARCH_CLASSIFIER_IDENTITY["trial"]:
     identity_errors.append(
         f"Selected classification trial is {selected_cls_trial}, "
-        "not XGB_03."
+        f"not {RESEARCH_CLASSIFIER_IDENTITY['trial']}."
     )
 
 if list(SELECTED_FEATURES) != EXPECTED_RESEARCH_FEATURES:
@@ -1634,7 +1657,8 @@ if list(SELECTED_FEATURES) != EXPECTED_RESEARCH_FEATURES:
 if reg_transformed_names != EXPECTED_TRANSFORMED_FEATURES:
     identity_errors.append(
         "Transformed feature names/order differ from the research "
-        "contract (20 features, Smokehouse_Volume_m3 at position 5)."
+        "contract (22 features, Smokehouse_Volume_m3 at position 5, "
+        "Month and Rain_Level after the temporal features)."
     )
 
 if identity_errors:
@@ -1681,12 +1705,13 @@ inmemory_cls_pred = (
     classification_pipeline.predict(X_test_raw).astype(int)
 )
 
+# XGBRegressor predicts in float32: allow float32 round-off (1e-5 h).
 reg_prediction_match = bool(
     np.allclose(
         inmemory_reg_pred,
         saved_reg_pred,
-        rtol=1e-10,
-        atol=1e-10,
+        rtol=1e-6,
+        atol=1e-5,
     )
 )
 cls_prediction_match = bool(
@@ -1727,8 +1752,8 @@ research_reg_reload_match = bool(
     np.allclose(
         reloaded_reg_pipeline.predict(X_test_raw),
         saved_reg_pred,
-        rtol=1e-10,
-        atol=1e-10,
+        rtol=1e-6,
+        atol=1e-5,
     )
 )
 research_cls_reload_match = bool(
@@ -1844,11 +1869,14 @@ checks = [
         ),
     },
     {
-        "Check": "Research classifier identity: multiclass XGB_03 (not ordinal)",
+        "Check": (
+            "Research classifier identity: multiclass "
+            f"{RESEARCH_CLASSIFIER_IDENTITY['trial']} (not ordinal)"
+        ),
         "Status": _status(not identity_errors),
     },
     {
-        "Check": "Transformed contract: 20 features incl. Smokehouse_Volume_m3",
+        "Check": "Transformed contract: 22 features incl. Smokehouse_Volume_m3, Month, Rain_Level",
         "Status": _status(
             reg_transformed_names == EXPECTED_TRANSFORMED_FEATURES
         ),
@@ -1996,7 +2024,8 @@ with open(
         f"{reg_write_target}\n  SHA256: {research_reg_hash}\n"
     )
     report.write(
-        "Classification (multiclass XGBoost XGB_03, NOT ordinal): "
+        f"Classification (multiclass XGBoost "
+        f"{RESEARCH_CLASSIFIER_IDENTITY['trial']}, NOT ordinal): "
         f"{cls_write_target}\n  SHA256: {research_cls_hash}\n\n"
     )
     report.write("CHECKS\n------\n")
@@ -2016,9 +2045,20 @@ with open(
             f"Critical recall {values['Critical_Recall']} "
             f"({critical_text} vs >= {CRITICAL_RECALL_REQUIREMENT})\n"
         )
+    research_guardrails_pass = all(
+        values["Warning_Guardrail_Pass"] and values["Critical_Guardrail_Pass"]
+        for values in GUARDRAIL_EVIDENCE.values()
+    )
     report.write(
-        "\nXGB_03 is NOT eligible for operational Critical-fire alarm "
-        "deployment.\n\n"
+        f"\n{RESEARCH_CLASSIFIER_IDENTITY['trial']} "
+        + (
+            "meets the recall guardrails in every source above, but "
+            "this research multiclass export is still NOT the operational "
+            "classifier (the backend uses the ordinal pipeline).\n\n"
+            if research_guardrails_pass
+            else "is NOT eligible for operational Critical-fire alarm "
+            "deployment.\n\n"
+        )
     )
     report.write("OPERATIONAL PROMOTION BLOCKERS\n")
     report.write("------------------------------\n")

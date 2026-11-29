@@ -1,0 +1,54 @@
+COMPONENT 3 - STAGE 00: RAIN CONDITION
+============================================================
+
+Rain_Condition is GENERATED (seeded climatological reconstruction),
+not measured at the site. See the docstring of src/00_add_rain_condition.py.
+
+Seed: 20260810
+Rows: 24463
+Columns: 19
+Raw dataset SHA-256 (after): bc4100608b25e4151ff9c4a0cce40bae32726735f9d509c257b0ad895d352f41
+
+Rows per category:
+Rain_Condition
+No Rain          22096
+Light Rain         898
+Moderate Rain     1063
+Heavy Rain         406
+
+Generated rainfall per month (mm) over the dataset period:
+8    161.9
+9    177.2
+
+Rain days (>= 1 mm) per month over the dataset period:
+8    11
+9     7
+
+Share of 10-min slots with rain, by local hour:
+0     0.036
+1     0.057
+2     0.068
+3     0.089
+4     0.057
+5     0.083
+6     0.120
+7     0.099
+8     0.083
+9     0.036
+10    0.026
+11    0.052
+12    0.031
+13    0.042
+14    0.109
+15    0.141
+16    0.193
+17    0.198
+18    0.172
+19    0.089
+20    0.125
+21    0.146
+22    0.129
+23    0.097
+
+All layers of a smokehouse share the same value at each time: True
+Existing columns unchanged: the column was appended as text.

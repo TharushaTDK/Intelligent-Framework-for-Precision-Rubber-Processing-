@@ -3,6 +3,8 @@ import hashlib
 import pandas as pd
 import numpy as np
 
+from external_context import RAIN_CATEGORIES, RAIN_COLUMN
+
 
 # ============================================================
 # COMPONENT 3 - STAGE 03: DATA QUALITY ANALYSIS
@@ -120,10 +122,11 @@ IQR_REVIEW_PATH = (
 # 3. EXPECTED FINAL DATASET IDENTITY
 # ============================================================
 
-# Current input dataset (18 columns, including Smokehouse_Volume_m3).
+# Current input dataset (19 columns, including Smokehouse_Volume_m3
+# and the Stage-00 Rain_Condition column).
 EXPECTED_SHA256 = (
-    "5ee06510b578df79311d92492e0aba29"
-    "354e1b43e304560d927b03b745a5aa1c"
+    "bc4100608b25e4151ff9c4a0cce40bae"
+    "32726735f9d509c257b0ad895d352f41"
 )
 
 VOLUME_COLUMN = "Smokehouse_Volume_m3"
@@ -164,6 +167,7 @@ EXPECTED_COLUMNS = [
     "Fire_Risk_Label",
     "Fire_Risk_Assessment_Timestamp",
     "Smokehouse_Volume_m3",
+    "Rain_Condition",
 ]
 
 EXPECTED_SMOKEHOUSES = {
@@ -627,9 +631,20 @@ observed_fire_labels = set(
     .unique()
 )
 
+observed_rain_conditions = set(
+    df[RAIN_COLUMN]
+    .dropna()
+    .unique()
+)
+
 categorical_rows = []
 
 for column, observed, expected in [
+    (
+        RAIN_COLUMN,
+        observed_rain_conditions,
+        set(RAIN_CATEGORIES),
+    ),
     (
         "Smokehouse_ID",
         observed_smokehouses,
@@ -1480,7 +1495,7 @@ checks = [
         ),
     },
     {
-        "Check": "Expected 18-column schema is preserved",
+        "Check": "Expected 19-column schema is preserved",
         "Status": (
             "PASS"
             if schema_matches
@@ -2099,8 +2114,8 @@ with open(
     )
 
     report.write(
-        "Dataset columns: 18 (including "
-        "Smokehouse_Volume_m3)\n"
+        "Dataset columns: 19 (including "
+        "Smokehouse_Volume_m3 and the generated Rain_Condition)\n"
     )
 
     report.write(

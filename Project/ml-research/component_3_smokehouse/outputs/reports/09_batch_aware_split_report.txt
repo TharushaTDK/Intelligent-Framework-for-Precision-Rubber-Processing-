@@ -71,15 +71,15 @@ LEAKAGE PROTECTION
 
 SPLIT FILE FINGERPRINTS
 -----------------------
-Train SHA-256: 5d72e288e1686f0ea241dbd213d9566e716cbe4f405f8c3435dc0b8cca5b173c
-Validation SHA-256: bca33622d8a459c293cf7a754854a0a6bc20814ce5920cc0d2ba48559987c03f
-Test SHA-256: 888a560220a5555155849d06270829d1612eb7cef01cd8fa533c5a6f61bda417
+Train SHA-256: cb0e4a6a06dc749891094ecfcc6b499470a08f2735f2854b37fd560a250b187b
+Validation SHA-256: d39b08e398d81fc49c76e96afa99832dcbd77c0f3d86c59aca7338b03a34bffd
+Test SHA-256: 2eeb59fa0337f21c509a4a3842d6f0577ead4c1c3bb6a47846c61bb10d1389b4
 
 PASS / FAIL CHECKS
 ------------------
                                                                                            Check Status                                                          Details
-                                                  Input SHA-256 matches verified Stage-07 output   PASS cfa591dd3e4d0bfffca1580127de089b683713f0a0469254a03b84c0a3281585
-Stage-08 selection consistent with size-descriptor decision (volume selected, area not selected)   PASS                             Selected=17; volume=True; area=False
+                                                  Input SHA-256 matches verified Stage-07 output   PASS 0268b1e6089ddcf4a040fa82b6aa9e03525af469d1344b1a653d8634d5ac5cd2
+Stage-08 selection consistent with size-descriptor decision (volume selected, area not selected)   PASS                             Selected=19; volume=True; area=False
                                          Expected split sizes preserved (16,246 / 4,159 / 4,058)   PASS                       Train=16,246; Validation=4,159; Test=4,058
                           Smokehouse_Volume_m3 preserved in every split (SH01=33.08, SH02=39.60)   PASS                           One value per smokehouse in each split
                                                          All original rows assigned exactly once   PASS    Original=24,463; Train+Val+Test=24,463; Observation overlap=0
@@ -90,7 +90,7 @@ Stage-08 selection consistent with size-descriptor decision (volume selected, ar
                                           All three fire-risk classes represented in every split   PASS              Checked on unique hourly keeper/expert assessments.
                                                         Regression target complete in all splits   PASS         Remaining_Drying_Time contains no missing target values.
                                                Stage-07 columns preserved without transformation   PASS            No scaling/imputation/encoding is fitted in Stage 09.
-                                                         Stage-08 regression feature list loaded   PASS                                                      Features=17
-                                                     Stage-08 classification feature list loaded   PASS                                                      Features=17
+                                                         Stage-08 regression feature list loaded   PASS                                                      Features=19
+                                                     Stage-08 classification feature list loaded   PASS                                                      Features=19
 
 STAGE 09 STATUS: PASS

@@ -31,38 +31,38 @@
   "hyperparameter_tuning_performed": false,
   "threshold_tuning_performed": false,
   "validation": {
-    "Accuracy": 0.9538350565039673,
-    "Balanced_Accuracy": 0.7100371289271364,
-    "Macro_F1": 0.6657674638078802,
-    "Warning_Recall": 0.8928571428571429,
+    "Accuracy": 0.9516710747775907,
+    "Balanced_Accuracy": 0.703581350038687,
+    "Macro_F1": 0.6599868957952159,
+    "Warning_Recall": 0.875,
     "Critical_Recall": 0.2777777777777778,
-    "Warning_F1": 0.6211180124223602,
+    "Warning_F1": 0.6049382716049383,
     "Critical_F1": 0.4
   },
   "comparison_vs_logistic": {
-    "Macro_F1_change": 0.027083273043438605,
-    "Balanced_Accuracy_change": 0.024293278572161014,
-    "Warning_Recall_change": -0.0357142857142857,
-    "Critical_Recall_change": 0.11111111111111119
+    "Macro_F1_change": 0.11498169317627627,
+    "Balanced_Accuracy_change": 0.04688808851280535,
+    "Warning_Recall_change": -0.10119047619047616,
+    "Critical_Recall_change": 0.2222222222222223
   },
   "comparison_vs_gradient_boosting": {
-    "Macro_F1_change": 0.060887540648945304,
-    "Balanced_Accuracy_change": 0.025201026239284552,
-    "Warning_Recall_change": 0.005952380952381042,
+    "Macro_F1_change": 0.05370713813177075,
+    "Balanced_Accuracy_change": 0.01659332105468525,
+    "Warning_Recall_change": -0.017857142857142905,
     "Critical_Recall_change": 0.05555555555555558
   },
   "generalization": {
-    "Macro_F1_Train_minus_Validation": 0.23531030650234364,
-    "Balanced_Accuracy_Train_minus_Validation": 0.2835927658276465
+    "Macro_F1_Train_minus_Validation": 0.23722634311357038,
+    "Balanced_Accuracy_Train_minus_Validation": 0.28966506011939386
   },
   "validation_predicted_classes": [
     "Critical",
     "Normal",
     "Warning"
   ],
-  "x_train_sha256": "03a82d5295c4f4f386010cc59a7f8e7dcb9c79c4f76c5d7f4d9203cf19544d0f",
-  "x_validation_sha256": "de6d68cecedb7c136d558c3ffdf2b91627471e701a045c03a07b2f9724983c5f",
+  "x_train_sha256": "7f12cf2c5ff00007c1a419700ab06d728078bb262e84be338612873aea7dcbc0",
+  "x_validation_sha256": "5e93fe60da190cee96f9c9454275dff09106192cc39761b2d3a8d9f36ffe5a12",
   "sample_weight_sha256": "5b31ff29a63779dd7d7e5d05433e87ff4569a373d51d4e94ca64d7fb2a995c07",
-  "model_sha256": "6e73d88190d4c0dbcd86e01a27a41c323f1250d5e7dff1d92a73203babe3b3a0",
+  "model_sha256": "432cd91d25f627fd68320c8aff50f79ab5165dda7bc82671e3d16f4ab24d7506",
   "test_loaded": false
 }

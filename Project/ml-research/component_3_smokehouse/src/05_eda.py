@@ -4,6 +4,12 @@ import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
 
+from external_context import (
+    RAIN_CATEGORIES,
+    RAIN_COLUMN,
+    month_of_year,
+)
+
 
 # ============================================================
 # COMPONENT 3 - STAGE 05: EXPLORATORY DATA ANALYSIS (EDA)
@@ -132,6 +138,16 @@ FIRE_ASSESSMENT_ENV_PATH = (
     / "05_fire_risk_assessment_environment.csv"
 )
 
+RAIN_RELATIONSHIP_PATH = (
+    REPORT_DIR
+    / "05_rain_condition_relationships.csv"
+)
+
+MONTH_RELATIONSHIP_PATH = (
+    REPORT_DIR
+    / "05_month_relationships.csv"
+)
+
 
 # ============================================================
 # 3. EXPECTED STRUCTURE
@@ -158,12 +174,13 @@ EXPECTED_COLUMNS = [
     "Fire_Risk_Label",
     "Fire_Risk_Assessment_Timestamp",
     "Smokehouse_Volume_m3",
+    "Rain_Condition",
 ]
 
-# Stage-04 processed output (18 columns).
+# Stage-04 processed output (19 columns, incl. Rain_Condition).
 EXPECTED_PROCESSED_SHA256 = (
-    "ebd4d8f5bff0b1bc582fd24b15a7e1c8"
-    "abf6ce31b4b38131e914ebadcf4d25a1"
+    "4cffa16bb136af7191c1ccae2b2e5e02"
+    "8100ac849a35e47d753213bd376a2e2e"
 )
 
 VOLUME_COLUMN = "Smokehouse_Volume_m3"
@@ -794,6 +811,88 @@ area_volume_perfectly_aligned = (
 
 
 # ============================================================
+# 12C. EXTERNAL CONTEXT: RAIN CONDITION AND MONTH
+# ============================================================
+#
+# Descriptive only. Rain_Condition is a GENERATED climatological
+# reconstruction (Stage 00), so any association found here is a
+# property of that reconstruction, not field evidence. Month is
+# derived from Timestamp; only the months present can be described.
+
+def external_context_summary(group_column, order=None):
+    frame = df.assign(
+        _Warning=(df["Fire_Risk_Label"] == "Warning"),
+        _Critical=(df["Fire_Risk_Label"] == "Critical"),
+    )
+    summary = (
+        frame.groupby(group_column)
+        .agg(
+            Rows=("Batch_ID", "size"),
+            Batches_Present=("Batch_ID", "nunique"),
+            Mean_Temperature_C=("Temperature_C", "mean"),
+            Mean_Humidity_pct=("Humidity_%", "mean"),
+            Mean_Remaining_Drying_Time=("Remaining_Drying_Time", "mean"),
+            Mean_Actual_Total_Drying_Time=("Actual_Total_Drying_Time", "mean"),
+            Warning_Row_Share=("_Warning", "mean"),
+            Critical_Row_Share=("_Critical", "mean"),
+        )
+    )
+    if order is not None:
+        summary = summary.reindex(
+            [value for value in order if value in summary.index]
+        )
+    return summary.round(4).reset_index()
+
+
+rain_relationships = external_context_summary(
+    RAIN_COLUMN,
+    RAIN_CATEGORIES,
+)
+
+rain_relationships.to_csv(
+    RAIN_RELATIONSHIP_PATH,
+    index=False,
+)
+
+df["_Month"] = month_of_year(
+    df["Timestamp"]
+).astype(int)
+
+month_relationships = external_context_summary(
+    "_Month"
+).rename(columns={"_Month": "Month"})
+
+month_relationships.to_csv(
+    MONTH_RELATIONSHIP_PATH,
+    index=False,
+)
+
+df = df.drop(columns=["_Month"])
+
+rain_level_numeric = df[RAIN_COLUMN].map(
+    {name: level for level, name in enumerate(RAIN_CATEGORIES)}
+)
+
+rain_correlations = {
+    "Humidity_%": float(rain_level_numeric.corr(df["Humidity_%"])),
+    "Temperature_C": float(rain_level_numeric.corr(df["Temperature_C"])),
+    "Remaining_Drying_Time": float(
+        rain_level_numeric.corr(df["Remaining_Drying_Time"])
+    ),
+}
+
+rain_domain_ok = (
+    int(df[RAIN_COLUMN].isna().sum()) == 0
+    and set(df[RAIN_COLUMN].unique()) <= set(RAIN_CATEGORIES)
+)
+
+month_coverage = sorted(
+    int(value)
+    for value in month_of_year(df["Timestamp"]).dropna().unique()
+)
+
+
+# ============================================================
 # 13. FIRE-RISK ROW-LEVEL DISTRIBUTION
 # ============================================================
 
@@ -1338,6 +1437,49 @@ save_current_figure(
 )
 
 
+# Figure: inside humidity by outdoor rain condition
+plt.figure(
+    figsize=(8, 5)
+)
+plt.boxplot(
+    [
+        df.loc[df[RAIN_COLUMN] == name, "Humidity_%"].dropna()
+        for name in RAIN_CATEGORIES
+    ],
+    tick_labels=RAIN_CATEGORIES,
+)
+plt.ylabel("Humidity (%)")
+plt.title("Smokehouse humidity by rain condition (rain generated, Stage 00)")
+save_current_figure(
+    "05_11_humidity_by_rain_condition.png"
+)
+
+# Figure: fire-risk row share by rain condition
+plt.figure(
+    figsize=(8, 5)
+)
+x_positions = np.arange(len(rain_relationships))
+plt.bar(
+    x_positions - 0.2,
+    rain_relationships["Warning_Row_Share"],
+    width=0.4,
+    label="Warning",
+)
+plt.bar(
+    x_positions + 0.2,
+    rain_relationships["Critical_Row_Share"],
+    width=0.4,
+    label="Critical",
+)
+plt.xticks(x_positions, rain_relationships[RAIN_COLUMN])
+plt.ylabel("Share of rows")
+plt.title("Fire-risk label share by rain condition")
+plt.legend()
+save_current_figure(
+    "05_12_fire_risk_by_rain_condition.png"
+)
+
+
 # ============================================================
 # 18. KEY DESCRIPTIVE FINDINGS
 # ============================================================
@@ -1423,7 +1565,7 @@ checks = [
         "Details": processed_sha256,
     },
     {
-        "Check": "Expected 18-column schema",
+        "Check": "Expected 19-column schema",
         "Status": (
             "PASS"
             if schema_ok
@@ -1540,6 +1682,26 @@ checks = [
             f"Critical assessments="
             f"{critical_assessments}"
         ),
+    },
+    {
+        "Check": "Rain_Condition complete and within documented categories",
+        "Status": (
+            "PASS"
+            if rain_domain_ok
+            else "FAIL"
+        ),
+        "Details": (
+            df[RAIN_COLUMN].value_counts().to_dict()
+        ),
+    },
+    {
+        "Check": "Month derivable from Timestamp for every row",
+        "Status": (
+            "PASS"
+            if month_of_year(df["Timestamp"]).notna().all()
+            else "FAIL"
+        ),
+        "Details": f"Months present={month_coverage}",
     },
 ]
 
@@ -2023,6 +2185,25 @@ with open(
 
     report.write(
         "\n\n"
+    )
+
+    report.write(
+        "EXTERNAL CONTEXT: RAIN CONDITION AND MONTH\n"
+        "------------------------------------------\n"
+        "Rain_Condition is a GENERATED climatological reconstruction "
+        "(Stage 00), not a field measurement. Associations below are "
+        "descriptive only and are properties of that reconstruction.\n\n"
+        + rain_relationships.to_string(index=False)
+        + "\n\nCorrelation of rain level (0-3) with:\n"
+        + "\n".join(
+            f"  {name}: {value:.4f}"
+            for name, value in rain_correlations.items()
+        )
+        + "\n\nMonth of the year (derived from Timestamp):\n"
+        + month_relationships.to_string(index=False)
+        + f"\n\nMonths present: {month_coverage}. The month effect "
+        "cannot be estimated for months outside this range, and month "
+        "is confounded with batch order in this dataset.\n\n"
     )
 
     report.write(

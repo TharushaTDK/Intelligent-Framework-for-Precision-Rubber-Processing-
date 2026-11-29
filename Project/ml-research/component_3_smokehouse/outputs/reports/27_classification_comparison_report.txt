@@ -15,11 +15,11 @@ Supporting metrics: Validation Balanced Accuracy, Warning Recall, Critical Recal
 REAL CLASSIFIER RANKING
 -----------------------
  Real_Model_Rank               Model  Validation_Macro_F1  Validation_Balanced_Accuracy  Warning_Recall  Critical_Recall  Warning_F1  Critical_F1  Macro_F1_Gap
-               1             XGBoost             0.665767                      0.710037        0.892857         0.277778    0.621118     0.400000      0.235310
-               2 Logistic_Regression             0.638684                      0.685744        0.928571         0.166667    0.652720     0.285714      0.123967
-               3   Gradient_Boosting             0.604880                      0.684836        0.886905         0.222222    0.548803     0.296296      0.285304
-               4       Random_Forest             0.584926                      0.512463        0.375000         0.166667    0.484615     0.285714      0.407358
-               5         Extra_Trees             0.526096                      0.499329        0.000000         0.500000    0.000000     0.600000      0.473904
+               1             XGBoost             0.659987                      0.703581        0.875000         0.277778    0.604938     0.400000      0.237226
+               2   Gradient_Boosting             0.606280                      0.686988        0.892857         0.222222    0.552486     0.296296      0.283819
+               3       Random_Forest             0.599648                      0.533533        0.440476         0.166667    0.528571     0.285714      0.394366
+               4 Logistic_Regression             0.545005                      0.656693        0.976190         0.055556    0.563574     0.105263      0.220389
+               5         Extra_Trees             0.516740                      0.481146        0.000000         0.444444    0.000000     0.571429      0.483260
 
 BASELINE REFERENCE
 ------------------
@@ -33,14 +33,14 @@ The top three real classifiers by Validation Macro-F1 are retained provided each
 
 SHORTLIST
 ---------
- Shortlist_Rank               Model  Validation_Macro_F1  Validation_Balanced_Accuracy  Warning_Recall  Critical_Recall  Macro_F1_Gap
-              1             XGBoost             0.665767                      0.710037        0.892857         0.277778      0.235310
-              2 Logistic_Regression             0.638684                      0.685744        0.928571         0.166667      0.123967
-              3   Gradient_Boosting             0.604880                      0.684836        0.886905         0.222222      0.285304
+ Shortlist_Rank             Model  Validation_Macro_F1  Validation_Balanced_Accuracy  Warning_Recall  Critical_Recall  Macro_F1_Gap
+              1           XGBoost             0.659987                      0.703581        0.875000         0.277778      0.237226
+              2 Gradient_Boosting             0.606280                      0.686988        0.892857         0.222222      0.283819
+              3     Random_Forest             0.599648                      0.533533        0.440476         0.166667      0.394366
 
 INTERPRETATION
 --------------
-The strongest untuned development-stage classifier is XGBoost, with Validation Macro-F1 0.665767. The shortlist does not represent final model selection. Stage 28 will perform bounded tuning of shortlisted model families only, and Stage 29 will make the final development-stage classifier selection.
+The strongest untuned development-stage classifier is XGBoost, with Validation Macro-F1 0.659987. The shortlist does not represent final model selection. Stage 28 will perform bounded tuning of shortlisted model families only, and Stage 29 will make the final development-stage classifier selection.
 
 METHODOLOGY PROTECTION
 ----------------------
@@ -59,11 +59,11 @@ Stage 28 will perform bounded hyperparameter tuning on the three shortlisted cla
 PASS / FAIL CHECKS
 ------------------
                                              Check Status                                                                     Details
-                 All five real classifiers present   PASS XGBoost, Logistic_Regression, Gradient_Boosting, Random_Forest, Extra_Trees
+                 All five real classifiers present   PASS XGBoost, Gradient_Boosting, Random_Forest, Logistic_Regression, Extra_Trees
                  All classification metrics finite   PASS                          Baseline + real-model comparison metrics verified.
 Validation class supports consistent across models   PASS                             Expected Normal=3973, Warning=168, Critical=18.
-    Best real classifier beats best dummy baseline   PASS                         Best real Macro-F1=0.665767; best baseline=0.343550
-           Shortlist contains exactly three models   PASS                             XGBoost, Logistic_Regression, Gradient_Boosting
+    Best real classifier beats best dummy baseline   PASS                         Best real Macro-F1=0.659987; best baseline=0.343550
+           Shortlist contains exactly three models   PASS                                   XGBoost, Gradient_Boosting, Random_Forest
    Shortlisted models detect both minority classes   PASS                                 Warning Recall > 0 and Critical Recall > 0.
                        No model training performed   PASS                              Stage 27 reads saved development metrics only.
                 No hyperparameter tuning performed   PASS                                               Tuning reserved for Stage 28.

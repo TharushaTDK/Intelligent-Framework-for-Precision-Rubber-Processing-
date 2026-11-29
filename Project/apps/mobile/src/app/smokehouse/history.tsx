@@ -156,7 +156,7 @@ export default function PredictionHistory() {
     : [];
 
   return (
-    <SafeAreaView style={styles.root} edges={['top', 'bottom']}>
+    <SafeAreaView style={styles.root} edges={['top']}>
       <Pressable
         accessibilityRole="button"
         onPress={() => router.back()}

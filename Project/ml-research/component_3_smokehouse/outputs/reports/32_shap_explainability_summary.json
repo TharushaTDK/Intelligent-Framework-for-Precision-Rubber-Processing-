@@ -15,225 +15,226 @@
     ],
     "actual_critical_rows": 18,
     "actual_critical_predicted_labels": {
-      "Warning": 18
+      "Warning": 17,
+      "Critical": 1
     }
   },
   "regression": {
-    "model_family": "Gradient_Boosting",
-    "trial": "GB_02",
+    "model_family": "XGBoost",
+    "trial": "XGB_02",
     "top_transformed_features": [
       {
         "Transformed_Feature": "Elapsed_Drying_Hours",
-        "Mean_Absolute_SHAP": 21.111829324017116
+        "Mean_Absolute_SHAP": 21.549102783203125
       },
       {
         "Transformed_Feature": "Humidity_%",
-        "Mean_Absolute_SHAP": 10.731251273903494
+        "Mean_Absolute_SHAP": 9.818731307983398
       },
       {
         "Transformed_Feature": "Number_of_Sheets",
-        "Mean_Absolute_SHAP": 2.057591215705614
+        "Mean_Absolute_SHAP": 1.8199503421783447
       },
       {
         "Transformed_Feature": "Temperature_C",
-        "Mean_Absolute_SHAP": 0.9584320105137818
+        "Mean_Absolute_SHAP": 1.2162823677062988
       },
       {
         "Transformed_Feature": "Humidity_Change_60m",
-        "Mean_Absolute_SHAP": 0.42973564840859396
-      },
-      {
-        "Transformed_Feature": "Smokehouse_ID_SH01",
-        "Mean_Absolute_SHAP": 0.22809317398877973
-      },
-      {
-        "Transformed_Feature": "Smokehouse_ID_SH02",
-        "Mean_Absolute_SHAP": 0.18990435883874324
+        "Mean_Absolute_SHAP": 0.4622184634208679
       },
       {
         "Transformed_Feature": "Smokehouse_Volume_m3",
-        "Mean_Absolute_SHAP": 0.1621529812054006
+        "Mean_Absolute_SHAP": 0.42083224654197693
       },
       {
         "Transformed_Feature": "Layer_ID_L1",
-        "Mean_Absolute_SHAP": 0.1346950643344912
+        "Mean_Absolute_SHAP": 0.16779178380966187
+      },
+      {
+        "Transformed_Feature": "Month",
+        "Mean_Absolute_SHAP": 0.10618052631616592
       },
       {
         "Transformed_Feature": "Temperature_Change_60m",
-        "Mean_Absolute_SHAP": 0.031063792556585524
+        "Mean_Absolute_SHAP": 0.0731622651219368
+      },
+      {
+        "Transformed_Feature": "Smokehouse_ID_SH01",
+        "Mean_Absolute_SHAP": 0.03499660640954971
       }
     ],
     "top_raw_features": [
       {
         "Raw_Feature": "Elapsed_Drying_Hours",
-        "Mean_Absolute_SHAP": 21.111829324017116
+        "Mean_Absolute_SHAP": 21.549102783203125
       },
       {
         "Raw_Feature": "Humidity_%",
-        "Mean_Absolute_SHAP": 10.731251273903494
+        "Mean_Absolute_SHAP": 9.818731307983398
       },
       {
         "Raw_Feature": "Number_of_Sheets",
-        "Mean_Absolute_SHAP": 2.057591215705614
+        "Mean_Absolute_SHAP": 1.8199503421783447
       },
       {
         "Raw_Feature": "Temperature_C",
-        "Mean_Absolute_SHAP": 0.9584320105137818
+        "Mean_Absolute_SHAP": 1.2162823677062988
       },
       {
         "Raw_Feature": "Humidity_Change_60m",
-        "Mean_Absolute_SHAP": 0.42973564840859396
-      },
-      {
-        "Raw_Feature": "Smokehouse_ID",
-        "Mean_Absolute_SHAP": 0.41799753282752294
+        "Mean_Absolute_SHAP": 0.4622184634208679
       },
       {
         "Raw_Feature": "Smokehouse_Volume_m3",
-        "Mean_Absolute_SHAP": 0.1621529812054006
+        "Mean_Absolute_SHAP": 0.42083224654197693
       },
       {
         "Raw_Feature": "Layer_ID",
-        "Mean_Absolute_SHAP": 0.1617781277669005
+        "Mean_Absolute_SHAP": 0.20246461033821106
+      },
+      {
+        "Raw_Feature": "Month",
+        "Mean_Absolute_SHAP": 0.10618052631616592
       },
       {
         "Raw_Feature": "Temperature_Change_60m",
-        "Mean_Absolute_SHAP": 0.031063792556585524
+        "Mean_Absolute_SHAP": 0.0731622651219368
       },
       {
-        "Raw_Feature": "Humidity_RollStd_60m",
-        "Mean_Absolute_SHAP": 0.027904799989488114
+        "Raw_Feature": "Smokehouse_ID",
+        "Mean_Absolute_SHAP": 0.04037564992904663
       }
     ]
   },
   "classification": {
     "model_family": "XGBoost",
-    "trial": "XGB_03",
+    "trial": "XGB_04",
     "top_features_by_class": {
       "Normal": [
         {
           "Transformed_Feature": "Temperature_C",
-          "Mean_Absolute_SHAP": 1.6178593635559082
+          "Mean_Absolute_SHAP": 1.7213172912597656
         },
         {
           "Transformed_Feature": "Humidity_%",
-          "Mean_Absolute_SHAP": 0.7639157772064209
-        },
-        {
-          "Transformed_Feature": "Humidity_RollStd_60m",
-          "Mean_Absolute_SHAP": 0.3356603980064392
+          "Mean_Absolute_SHAP": 0.8805843591690063
         },
         {
           "Transformed_Feature": "Temperature_RollStd_60m",
-          "Mean_Absolute_SHAP": 0.3192891776561737
+          "Mean_Absolute_SHAP": 0.35931459069252014
+        },
+        {
+          "Transformed_Feature": "Humidity_RollStd_60m",
+          "Mean_Absolute_SHAP": 0.3506692945957184
         },
         {
           "Transformed_Feature": "Number_of_Sheets",
-          "Mean_Absolute_SHAP": 0.24757955968379974
+          "Mean_Absolute_SHAP": 0.2640385031700134
         },
         {
           "Transformed_Feature": "Temperature_Change_30m",
-          "Mean_Absolute_SHAP": 0.22814440727233887
+          "Mean_Absolute_SHAP": 0.2565854787826538
         },
         {
           "Transformed_Feature": "Elapsed_Drying_Hours",
-          "Mean_Absolute_SHAP": 0.11709528416395187
+          "Mean_Absolute_SHAP": 0.1328948736190796
         },
         {
           "Transformed_Feature": "Humidity_Change_60m",
-          "Mean_Absolute_SHAP": 0.07694488763809204
+          "Mean_Absolute_SHAP": 0.09788141399621964
         },
         {
           "Transformed_Feature": "Temperature_Change_60m",
-          "Mean_Absolute_SHAP": 0.07371946424245834
+          "Mean_Absolute_SHAP": 0.07742250710725784
         },
         {
           "Transformed_Feature": "Temperature_RollStd_30m",
-          "Mean_Absolute_SHAP": 0.048672620207071304
+          "Mean_Absolute_SHAP": 0.06190746650099754
         }
       ],
       "Warning": [
         {
           "Transformed_Feature": "Temperature_C",
-          "Mean_Absolute_SHAP": 1.4567525386810303
+          "Mean_Absolute_SHAP": 1.5237398147583008
         },
         {
           "Transformed_Feature": "Temperature_Change_60m",
-          "Mean_Absolute_SHAP": 0.17542286217212677
+          "Mean_Absolute_SHAP": 0.21913102269172668
         },
         {
           "Transformed_Feature": "Temperature_Change_30m",
-          "Mean_Absolute_SHAP": 0.16917960345745087
+          "Mean_Absolute_SHAP": 0.15960343182086945
         },
         {
           "Transformed_Feature": "Humidity_RollStd_60m",
-          "Mean_Absolute_SHAP": 0.13024240732192993
-        },
-        {
-          "Transformed_Feature": "Number_of_Sheets",
-          "Mean_Absolute_SHAP": 0.11234386265277863
+          "Mean_Absolute_SHAP": 0.13140690326690674
         },
         {
           "Transformed_Feature": "Humidity_%",
-          "Mean_Absolute_SHAP": 0.11229682713747025
+          "Mean_Absolute_SHAP": 0.12165096402168274
+        },
+        {
+          "Transformed_Feature": "Number_of_Sheets",
+          "Mean_Absolute_SHAP": 0.11559823900461197
         },
         {
           "Transformed_Feature": "Elapsed_Drying_Hours",
-          "Mean_Absolute_SHAP": 0.07594935595989227
+          "Mean_Absolute_SHAP": 0.09180494397878647
         },
         {
           "Transformed_Feature": "Temperature_Rate_per_10min",
-          "Mean_Absolute_SHAP": 0.059755049645900726
+          "Mean_Absolute_SHAP": 0.08969662338495255
         },
         {
-          "Transformed_Feature": "Temperature_RollStd_60m",
-          "Mean_Absolute_SHAP": 0.03205990418791771
+          "Transformed_Feature": "Rain_Level",
+          "Mean_Absolute_SHAP": 0.04138992354273796
         },
         {
           "Transformed_Feature": "Humidity_Change_60m",
-          "Mean_Absolute_SHAP": 0.021956639364361763
+          "Mean_Absolute_SHAP": 0.03929571062326431
         }
       ],
       "Critical": [
         {
           "Transformed_Feature": "Humidity_RollStd_60m",
-          "Mean_Absolute_SHAP": 0.7532323002815247
+          "Mean_Absolute_SHAP": 0.7914903163909912
         },
         {
           "Transformed_Feature": "Humidity_%",
-          "Mean_Absolute_SHAP": 0.6496509909629822
+          "Mean_Absolute_SHAP": 0.7464653849601746
         },
         {
           "Transformed_Feature": "Temperature_RollStd_60m",
-          "Mean_Absolute_SHAP": 0.43833768367767334
-        },
-        {
-          "Transformed_Feature": "Number_of_Sheets",
-          "Mean_Absolute_SHAP": 0.36484888195991516
+          "Mean_Absolute_SHAP": 0.44609692692756653
         },
         {
           "Transformed_Feature": "Elapsed_Drying_Hours",
-          "Mean_Absolute_SHAP": 0.31267958879470825
+          "Mean_Absolute_SHAP": 0.3884638547897339
+        },
+        {
+          "Transformed_Feature": "Number_of_Sheets",
+          "Mean_Absolute_SHAP": 0.37803420424461365
         },
         {
           "Transformed_Feature": "Humidity_Change_60m",
-          "Mean_Absolute_SHAP": 0.28184574842453003
+          "Mean_Absolute_SHAP": 0.3183891177177429
         },
         {
           "Transformed_Feature": "Temperature_C",
-          "Mean_Absolute_SHAP": 0.22598154842853546
+          "Mean_Absolute_SHAP": 0.28127557039260864
         },
         {
           "Transformed_Feature": "Humidity_Change_30m",
-          "Mean_Absolute_SHAP": 0.15446333587169647
-        },
-        {
-          "Transformed_Feature": "Layer_ID_L1",
-          "Mean_Absolute_SHAP": 0.09486255049705505
+          "Mean_Absolute_SHAP": 0.1688801795244217
         },
         {
           "Transformed_Feature": "Temperature_RollStd_30m",
-          "Mean_Absolute_SHAP": 0.07954414188861847
+          "Mean_Absolute_SHAP": 0.13545191287994385
+        },
+        {
+          "Transformed_Feature": "Layer_ID_L1",
+          "Mean_Absolute_SHAP": 0.11328907310962677
         }
       ]
     }

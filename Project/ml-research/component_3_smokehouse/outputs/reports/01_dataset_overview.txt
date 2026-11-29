@@ -4,9 +4,9 @@ COMPONENT 3 - STAGE 01: DATA UNDERSTANDING
 DATASET IDENTITY
 ----------------
 Dataset: Component3_Dataset.csv
-SHA-256: 5ee06510b578df79311d92492e0aba29354e1b43e304560d927b03b745a5aa1c
+SHA-256: bc4100608b25e4151ff9c4a0cce40bae32726735f9d509c257b0ad895d352f41
 Rows: 24,463
-Columns: 18
+Columns: 19
 Final schema match: True
 
 CORE STRUCTURE
@@ -87,5 +87,31 @@ METHODOLOGY NOTES
 - Smokehouse_Volume_m3 is a fixed smokehouse-level value derived from assumed gable-roof dimensions (UNVERIFIED, pending physical measurement). With two smokehouses it carries the same two-group information as Smokehouse_ID and Layer_Area_m2.
 
 Volume structural checks: PASS
+
+EXTERNAL CONTEXT (RAIN CONDITION AND MONTH)
+-------------------------------------------
+- Rain_Condition is a GENERATED climatological reconstruction of outdoor rain at the site (Stage 00), not a field measurement.
+- Month of the year is derived from Timestamp in Stage 07; no separate raw column exists.
+- The dataset covers only the months listed below, so a month effect cannot be learned for other months.
+
+Rain_Condition distribution:
+Rain_Condition  Rain_Level  Rows    Share
+       No Rain           0 22096 0.903242
+    Light Rain           1   898 0.036708
+ Moderate Rain           2  1063 0.043453
+    Heavy Rain           3   406 0.016596
+
+Month coverage:
+ Month  Rows  Batches_Present  Rain_Row_Share
+     8 16617               10        0.073178
+     9  7846                4        0.146699
+
+[PASS] Rain_Condition column exists
+[PASS] Rain_Condition has no missing values in the research dataset
+[PASS] Rain_Condition uses only the four documented categories
+[PASS] All layers of a smokehouse share the rain condition at each timestamp
+[PASS] Timestamp parses to a valid month for every row
+
+Rain / month structural checks: PASS
 
 STAGE 01 STATUS: COMPLETE AFTER REVIEW

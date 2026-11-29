@@ -7,29 +7,29 @@
     "Validation_R2"
   ],
   "models_compared": [
-    "Gradient_Boosting",
     "XGBoost",
-    "Random_Forest",
+    "Gradient_Boosting",
     "HistGradientBoosting",
+    "Random_Forest",
     "Extra_Trees",
     "Full_Linear",
     "Elapsed_Only_Linear",
     "Dummy_Mean"
   ],
   "current_best_validation_model": {
-    "Model": "Gradient_Boosting",
-    "MAE": 4.149713952319344,
-    "RMSE": 5.204994853125832,
-    "R2": 0.9767640609957194
+    "Model": "XGBoost",
+    "MAE": 4.163632145590881,
+    "RMSE": 5.134800601597591,
+    "R2": 0.9773865520491064
   },
   "improvement_vs_full_linear": {
-    "MAE_percent": 47.16365170392597,
-    "RMSE_percent": 41.346166236806944,
-    "R2_change": 0.044305050636471055
+    "MAE_percent": 47.76264289815447,
+    "RMSE_percent": 44.35559046750377,
+    "R2_change": 0.05042032032295585
   },
   "stage18_tuning_shortlist": [
-    "Gradient_Boosting",
-    "XGBoost"
+    "XGBoost",
+    "Gradient_Boosting"
   ],
   "test_loaded": false,
   "final_model_selected": false,

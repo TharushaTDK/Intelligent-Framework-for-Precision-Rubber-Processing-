@@ -24,15 +24,15 @@
     "Warning": 1,
     "Critical": 2
   },
-  "validation_macro_f1": 0.7049289504405606,
-  "validation_balanced_accuracy": 0.7289207108298476,
-  "warning_recall": 0.8869047619047619,
-  "critical_recall": 0.3333333333333333,
-  "warning_f1": 0.654945054945055,
-  "critical_f1": 0.48,
-  "macro_f1_gap": 0.21257558996592496,
+  "validation_macro_f1": 0.7210176687915038,
+  "validation_balanced_accuracy": 0.7488360587404131,
+  "warning_recall": 0.8928571428571429,
+  "critical_recall": 0.3888888888888889,
+  "warning_f1": 0.6451612903225806,
+  "critical_f1": 0.5384615384615384,
+  "macro_f1_gap": 0.1925096112258574,
   "fit_scope": "TRAIN_ONLY",
   "validation_role": "BOUNDED_HYPERPARAMETER_SELECTION",
   "test_loaded": false,
-  "model_sha256": "78cdd406c4dd0a5601367cb7340e295367b094c033a0cacc774576df872d1277"
+  "model_sha256": "6a2988d049ca22c14023810b00f6b6e018fc10c8044c95b41783a3e086d4d1e5"
 }

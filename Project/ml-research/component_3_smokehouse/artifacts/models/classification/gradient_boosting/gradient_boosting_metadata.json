@@ -20,38 +20,38 @@
   "hyperparameter_tuning_performed": false,
   "threshold_tuning_performed": false,
   "validation": {
-    "Accuracy": 0.9398893964895407,
-    "Balanced_Accuracy": 0.6848361026878519,
-    "Macro_F1": 0.6048799231589349,
-    "Warning_Recall": 0.8869047619047619,
+    "Accuracy": 0.9406107237316663,
+    "Balanced_Accuracy": 0.6869880289840018,
+    "Macro_F1": 0.6062797576634451,
+    "Warning_Recall": 0.8928571428571429,
     "Critical_Recall": 0.2222222222222222,
-    "Warning_F1": 0.5488029465930019,
+    "Warning_F1": 0.5524861878453039,
     "Critical_F1": 0.2962962962962963
   },
   "comparison_vs_logistic": {
-    "Macro_F1_change": -0.0338042676055067,
-    "Balanced_Accuracy_change": -0.0009077476671235374,
-    "Warning_Recall_change": -0.04166666666666674,
-    "Critical_Recall_change": 0.05555555555555561
+    "Macro_F1_change": 0.06127455504450552,
+    "Balanced_Accuracy_change": 0.030294767458120098,
+    "Warning_Recall_change": -0.08333333333333326,
+    "Critical_Recall_change": 0.1666666666666667
   },
   "comparison_vs_random_forest": {
-    "Macro_F1_change": 0.019954388737319806
+    "Macro_F1_change": 0.006631985370044724
   },
   "comparison_vs_extra_trees": {
-    "Macro_F1_change": 0.07878402711485233
+    "Macro_F1_change": 0.08953969542399942
   },
   "generalization": {
-    "Macro_F1_Train_minus_Validation": 0.2853039281791869,
-    "Balanced_Accuracy_Train_minus_Validation": 0.30734507247939
+    "Macro_F1_Train_minus_Validation": 0.2838192477329523,
+    "Balanced_Accuracy_Train_minus_Validation": 0.305299669682324
   },
   "validation_predicted_classes": [
     "Critical",
     "Normal",
     "Warning"
   ],
-  "x_train_sha256": "03a82d5295c4f4f386010cc59a7f8e7dcb9c79c4f76c5d7f4d9203cf19544d0f",
-  "x_validation_sha256": "de6d68cecedb7c136d558c3ffdf2b91627471e701a045c03a07b2f9724983c5f",
+  "x_train_sha256": "7f12cf2c5ff00007c1a419700ab06d728078bb262e84be338612873aea7dcbc0",
+  "x_validation_sha256": "5e93fe60da190cee96f9c9454275dff09106192cc39761b2d3a8d9f36ffe5a12",
   "sample_weight_sha256": "5b31ff29a63779dd7d7e5d05433e87ff4569a373d51d4e94ca64d7fb2a995c07",
-  "model_sha256": "12e384070ee9b8a11aa1200eaa340639b5f148025ba4442f43e9a150955e97bd",
+  "model_sha256": "0894a98cae1f93079dcb7e195f621d7bec76d455f73c27b939e63808e3382554",
   "test_loaded": false
 }

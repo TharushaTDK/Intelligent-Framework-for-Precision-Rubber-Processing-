@@ -14,8 +14,8 @@
   "best_untuned_model": "XGBoost",
   "shortlisted_models": [
     "XGBoost",
-    "Logistic_Regression",
-    "Gradient_Boosting"
+    "Gradient_Boosting",
+    "Random_Forest"
   ],
   "stage28_action": "Bounded hyperparameter tuning of shortlisted model families only.",
   "test_loaded": false

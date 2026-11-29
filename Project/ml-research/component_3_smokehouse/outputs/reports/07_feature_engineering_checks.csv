@@ -1,7 +1,8 @@
 Check,Status,Details
-Input SHA-256 matches verified Stage-04 output,PASS,ebd4d8f5bff0b1bc582fd24b15a7e1c8abf6ce31b4b38131e914ebadcf4d25a1
-Expected 42 output columns,PASS,Columns=42
-Expected 37 candidate features (25 engineered preserved),PASS,Candidates=37; engineered=25
+Input SHA-256 matches verified Stage-04 output,PASS,4cffa16bb136af7191c1ccae2b2e5e028100ac849a35e47d753213bd376a2e2e
+Expected 45 output columns,PASS,Columns=45
+Expected 40 candidate features (25 engineered + 2 external context preserved),PASS,Candidates=40; engineered=25; external=2
+Month equals Timestamp month and Rain_Level matches Rain_Condition (0-3),PASS,"Months=[8, 9]; Rain_Level counts={0.0: 22096, 1.0: 898, 2.0: 1063, 3.0: 406}"
 "Smokehouse_Volume_m3 valid, one value per smokehouse",PASS,"Values={'SH01': 33.08, 'SH02': 39.6}; unique={'SH01': 1, 'SH02': 1}"
 No temporal features derived from volume,PASS,Volume-derived columns=[]
 Row count preserved,PASS,"Rows=24,463"
@@ -12,4 +13,4 @@ No future exact-lag values,PASS,Violations=0
 Sampling gaps preserved,PASS,10-min=24415; 20-min=12; other=0
 No duplicate observation keys,PASS,Extra duplicate keys=0
 Expected 36 Batch-Layer sequences,PASS,Sequences=36
-Candidate feature set created,PASS,Candidate features=37
+Candidate feature set created,PASS,Candidate features=40

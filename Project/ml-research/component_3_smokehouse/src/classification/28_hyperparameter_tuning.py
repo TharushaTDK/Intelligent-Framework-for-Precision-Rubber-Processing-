@@ -8,7 +8,7 @@ import joblib
 import numpy as np
 import pandas as pd
 
-from sklearn.ensemble import GradientBoostingClassifier
+from sklearn.ensemble import GradientBoostingClassifier, RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import (
     accuracy_score,
@@ -190,7 +190,7 @@ TUNING_ARTIFACT_PATH = (
 
 EXPECTED_TRAIN_ROWS = 16246
 EXPECTED_VALIDATION_ROWS = 4159
-EXPECTED_FEATURES = 20
+EXPECTED_FEATURES = 22  # 20 + Month + Rain_Level (external context)
 
 CLASS_ORDER = [
     "Normal",
@@ -213,10 +213,23 @@ INT_TO_LABEL = {
     for key, value in LABEL_TO_INT.items()
 }
 
-EXPECTED_SHORTLIST = {
+# Stage 28 tunes exactly the three families shortlisted by Stage 27's
+# rule. After adding the external-context features (Month,
+# Rain_Level) the Stage-27 ranking can change, so the shortlist is read
+# from Stage 27 instead of being locked here. Every family that the
+# rule can shortlist has a bounded search space below.
+SUPPORTED_FAMILIES = [
     "XGBoost",
     "Logistic_Regression",
     "Gradient_Boosting",
+    "Random_Forest",
+]
+
+FIRST_TRIAL = {
+    "XGBoost": ("XGB_01", 26),
+    "Logistic_Regression": ("LR_01", 22),
+    "Gradient_Boosting": ("GB_01", 25),
+    "Random_Forest": ("RF_01", 23),
 }
 
 SMOKE_TEST = (
@@ -453,17 +466,26 @@ shortlisted_models = set(
 )
 
 shortlist_matches_expected = bool(
-    shortlisted_models
-    ==
-    EXPECTED_SHORTLIST
+    len(shortlisted_models) == 3
+    and shortlisted_models <= set(SUPPORTED_FAMILIES)
 )
 
 if not shortlist_matches_expected:
     raise RuntimeError(
-        "Stage-27 shortlist differs from the expected locked shortlist.\n"
-        f"Expected: {sorted(EXPECTED_SHORTLIST)}\n"
+        "Stage-27 shortlist must contain three supported families.\n"
+        f"Supported: {SUPPORTED_FAMILIES}\n"
         f"Found: {sorted(shortlisted_models)}"
     )
+
+EXPECTED_SHORTLIST = set(
+    shortlisted_models
+)
+
+TUNED_FAMILIES = [
+    family
+    for family in SUPPORTED_FAMILIES
+    if family in EXPECTED_SHORTLIST
+]
 
 
 # ============================================================
@@ -814,8 +836,23 @@ XGB_TRIALS = [
     },
 ]
 
+# Random Forest: RF_01 reproduces the Stage-23 untuned setup; the
+# others add bounded depth / leaf-size regularisation because the
+# untuned forest overfits Train (large Macro-F1 generalization gap).
+RF_TRIALS = [
+    {"Trial": "RF_01", "max_depth": None, "min_samples_leaf": 1, "max_features": "sqrt", "class_weight": "balanced"},
+    {"Trial": "RF_02", "max_depth": 12, "min_samples_leaf": 2, "max_features": "sqrt", "class_weight": "balanced"},
+    {"Trial": "RF_03", "max_depth": 10, "min_samples_leaf": 4, "max_features": "sqrt", "class_weight": "balanced"},
+    {"Trial": "RF_04", "max_depth": 8, "min_samples_leaf": 5, "max_features": "sqrt", "class_weight": "balanced"},
+    {"Trial": "RF_05", "max_depth": None, "min_samples_leaf": 5, "max_features": "sqrt", "class_weight": "balanced"},
+    {"Trial": "RF_06", "max_depth": 12, "min_samples_leaf": 2, "max_features": "sqrt", "class_weight": "balanced_subsample"},
+    {"Trial": "RF_07", "max_depth": 10, "min_samples_leaf": 4, "max_features": 0.5, "class_weight": "balanced"},
+    {"Trial": "RF_08", "max_depth": 6, "min_samples_leaf": 10, "max_features": "sqrt", "class_weight": "balanced"},
+]
+
 if SMOKE_TEST:
     LOGISTIC_TRIALS = LOGISTIC_TRIALS[:2]
+    RF_TRIALS = RF_TRIALS[:2]
 
     GB_TRIALS = [
         {
@@ -1103,7 +1140,11 @@ print(
     "\n--- LOGISTIC REGRESSION TUNING ---"
 )
 
-for config in LOGISTIC_TRIALS:
+for config in (
+    LOGISTIC_TRIALS
+    if "Logistic_Regression" in EXPECTED_SHORTLIST
+    else []
+):
 
     trial_name = config[
         "Trial"
@@ -1184,7 +1225,11 @@ print(
     "\n--- GRADIENT BOOSTING TUNING ---"
 )
 
-for config in GB_TRIALS:
+for config in (
+    GB_TRIALS
+    if "Gradient_Boosting" in EXPECTED_SHORTLIST
+    else []
+):
 
     trial_name = config[
         "Trial"
@@ -1285,7 +1330,11 @@ print(
     "\n--- XGBOOST TUNING ---"
 )
 
-for config in XGB_TRIALS:
+for config in (
+    XGB_TRIALS
+    if "XGBoost" in EXPECTED_SHORTLIST
+    else []
+):
 
     trial_name = config[
         "Trial"
@@ -1435,6 +1484,91 @@ for config in XGB_TRIALS:
 
 
 # ============================================================
+# 17B. TUNE RANDOM FOREST
+# ============================================================
+
+def random_forest_params(config):
+    return {
+        "n_estimators": 50 if SMOKE_TEST else 500,
+        "criterion": "gini",
+        "max_depth": config["max_depth"],
+        "min_samples_split": 2,
+        "min_samples_leaf": int(config["min_samples_leaf"]),
+        "max_features": config["max_features"],
+        "bootstrap": True,
+        "class_weight": config["class_weight"],
+        "random_state": 42,
+        "n_jobs": -1,
+    }
+
+
+if "Random_Forest" in EXPECTED_SHORTLIST:
+    print(
+        "\n--- RANDOM FOREST TUNING ---"
+    )
+
+for config in (
+    RF_TRIALS
+    if "Random_Forest" in EXPECTED_SHORTLIST
+    else []
+):
+
+    trial_name = config[
+        "Trial"
+    ]
+
+    params = random_forest_params(
+        config
+    )
+
+    # Same as Stage 23: class_weight only, no additional sample weights.
+    model = RandomForestClassifier(
+        **params
+    )
+
+    start_time = time.perf_counter()
+
+    model.fit(
+        X_train,
+        y_train,
+    )
+
+    elapsed_seconds = (
+        time.perf_counter()
+        -
+        start_time
+    )
+
+    train_metrics = compute_metrics(
+        y_train,
+        model.predict(X_train),
+    )
+
+    val_metrics = compute_metrics(
+        y_validation,
+        model.predict(X_validation),
+    )
+
+    add_trial_row(
+        all_trial_rows,
+        "Random_Forest",
+        trial_name,
+        params,
+        train_metrics,
+        val_metrics,
+        elapsed_seconds,
+    )
+
+    print(
+        f"{trial_name}: "
+        f"Val Macro-F1={val_metrics['Macro_F1']:.4f}, "
+        f"BalAcc={val_metrics['Balanced_Accuracy']:.4f}, "
+        f"WarningRecall={val_metrics['Warning_Recall']:.4f}, "
+        f"CriticalRecall={val_metrics['Critical_Recall']:.4f}"
+    )
+
+
+# ============================================================
 # 18. BUILD ALL-TRIAL TABLE
 # ============================================================
 
@@ -1510,11 +1644,7 @@ all_trials_df.to_csv(
 
 best_family_rows = []
 
-for family in [
-    "XGBoost",
-    "Logistic_Regression",
-    "Gradient_Boosting",
-]:
+for family in TUNED_FAMILIES:
 
     family_df = (
         all_trials_df[
@@ -1652,21 +1782,14 @@ for _, row in best_by_family_df.iterrows():
         / f"{trial.lower()}_metadata.json"
     )
 
-    # Existing-files-only policy: the selected trial's artifact and
-    # metadata must already exist. The only approved exception is the
-    # Logistic Regression family winner LR_01 (approved replacement of
-    # the former lr_02 artifact). Any other new artifact name stops.
-    approved_new_artifact = (
-        family == "Logistic_Regression"
-        and trial == "LR_01"
-    )
-    if not approved_new_artifact and not (
-        model_path.exists() and metadata_path.exists()
+    # One tuned artifact per family: the retrained best trial replaces
+    # any earlier tuned artifact of that family (earlier artifacts were
+    # trained on the previous feature set and are no longer valid).
+    for stale in list(family_dir.glob("*_classifier.joblib")) + list(
+        family_dir.glob("*_metadata.json")
     ):
-        raise RuntimeError(
-            f"Best {family} trial {trial} has no existing artifact "
-            f"({model_path.name}). Refusing to create a new model file."
-        )
+        if stale.name not in {model_path.name, metadata_path.name}:
+            stale.unlink()
 
     if family == "Logistic_Regression":
 
@@ -1708,6 +1831,19 @@ for _, row in best_by_family_df.iterrows():
         )
 
         label_mapping = LABEL_TO_INT
+
+    elif family == "Random_Forest":
+
+        model = RandomForestClassifier(
+            **params
+        )
+
+        model.fit(
+            X_train,
+            y_train,
+        )
+
+        label_mapping = None
 
     else:
         raise RuntimeError(
@@ -1968,98 +2104,61 @@ def get_trial_row(
     ]
 
 
-lr01 = get_trial_row(
-    "Logistic_Regression",
-    "LR_01",
-)
+continuity = {}
 
-gb01 = get_trial_row(
-    "Gradient_Boosting",
-    "GB_01",
-)
-
-xgb01 = get_trial_row(
-    "XGBoost",
-    "XGB_01",
-)
-
-# Small floating differences are acceptable.
-lr_reproduces_stage22 = bool(
-    np.isclose(
-        float(
-            lr01[
-                "Validation_Macro_F1"
-            ]
-        ),
-        untuned_reference[
-            "Logistic_Regression"
-        ][
-            "Validation_Macro_F1"
-        ],
-        atol=5e-4,
-        rtol=0,
+for family in TUNED_FAMILIES:
+    first_trial, untuned_stage = FIRST_TRIAL[family]
+    first_row = get_trial_row(
+        family,
+        first_trial,
     )
-)
-
-gb_reproduces_stage25 = bool(
-    np.isclose(
-        float(
-            gb01[
-                "Validation_Macro_F1"
-            ]
+    continuity[family] = {
+        "trial": first_trial,
+        "stage": untuned_stage,
+        "value": float(first_row["Validation_Macro_F1"]),
+        "reference": untuned_reference[family]["Validation_Macro_F1"],
+        # Small floating differences are acceptable.
+        "ok": bool(
+            SMOKE_TEST
+            or np.isclose(
+                float(first_row["Validation_Macro_F1"]),
+                untuned_reference[family]["Validation_Macro_F1"],
+                atol=5e-4,
+                rtol=0,
+            )
         ),
-        untuned_reference[
-            "Gradient_Boosting"
-        ][
-            "Validation_Macro_F1"
-        ],
-        atol=5e-4,
-        rtol=0,
-    )
-)
+    }
 
-xgb_reproduces_stage26 = bool(
-    np.isclose(
-        float(
-            xgb01[
-                "Validation_Macro_F1"
-            ]
+continuity_checks = [
+    {
+        "Check": (
+            f"{info['trial']} reproduces Stage-{info['stage']} "
+            "untuned Macro-F1"
         ),
-        untuned_reference[
-            "XGBoost"
-        ][
-            "Validation_Macro_F1"
-        ],
-        atol=5e-4,
-        rtol=0,
-    )
-)
-
-if SMOKE_TEST:
-    # Smoke-test data are synthetic and the Stage-27 reference metrics
-    # are mocked, so continuity against the user's real Stage-22/25/26
-    # metrics is not meaningful in this local functional test.
-    lr_reproduces_stage22 = True
-    gb_reproduces_stage25 = True
-    xgb_reproduces_stage26 = True
+        "Status": "PASS" if info["ok"] else "FAIL",
+        "Details": (
+            f"{info['trial']}={info['value']:.6f}; "
+            f"Stage{info['stage']}={info['reference']:.6f}"
+        ),
+    }
+    for info in continuity.values()
+]
 
 
 # ============================================================
 # 24. CHECKS
 # ============================================================
 
-expected_trial_count = (
-    len(
-        LOGISTIC_TRIALS
-    )
-    +
-    len(
-        GB_TRIALS
-    )
-    +
-    len(
-        XGB_TRIALS
-    )
+TRIALS_BY_FAMILY = {
+    "Logistic_Regression": LOGISTIC_TRIALS,
+    "Gradient_Boosting": GB_TRIALS,
+    "XGBoost": XGB_TRIALS,
+    "Random_Forest": RF_TRIALS,
+}
+
+expected_trial_count = sum(
+    len(TRIALS_BY_FAMILY[family])
+    for family in TUNED_FAMILIES
 )
 
 trial_count_valid = bool(
@@ -2199,48 +2298,7 @@ checks = pd.DataFrame(
                 )
             ),
         },
-        {
-            "Check": (
-                "LR_01 reproduces Stage-22 untuned Macro-F1"
-            ),
-            "Status": (
-                "PASS"
-                if lr_reproduces_stage22
-                else "FAIL"
-            ),
-            "Details": (
-                f"LR_01={float(lr01['Validation_Macro_F1']):.6f}; "
-                f"Stage22={untuned_reference['Logistic_Regression']['Validation_Macro_F1']:.6f}"
-            ),
-        },
-        {
-            "Check": (
-                "GB_01 reproduces Stage-25 untuned Macro-F1"
-            ),
-            "Status": (
-                "PASS"
-                if gb_reproduces_stage25
-                else "FAIL"
-            ),
-            "Details": (
-                f"GB_01={float(gb01['Validation_Macro_F1']):.6f}; "
-                f"Stage25={untuned_reference['Gradient_Boosting']['Validation_Macro_F1']:.6f}"
-            ),
-        },
-        {
-            "Check": (
-                "XGB_01 reproduces Stage-26 untuned Macro-F1"
-            ),
-            "Status": (
-                "PASS"
-                if xgb_reproduces_stage26
-                else "FAIL"
-            ),
-            "Details": (
-                f"XGB_01={float(xgb01['Validation_Macro_F1']):.6f}; "
-                f"Stage26={untuned_reference['XGBoost']['Validation_Macro_F1']:.6f}"
-            ),
-        },
+        *continuity_checks,
         {
             "Check": (
                 "Best tuned model artifact saved for each family"
@@ -2364,15 +2422,10 @@ summary = {
         "test_loaded": False,
     },
     "trial_counts": {
-        "Logistic_Regression": len(
-            LOGISTIC_TRIALS
-        ),
-        "Gradient_Boosting": len(
-            GB_TRIALS
-        ),
-        "XGBoost": len(
-            XGB_TRIALS
-        ),
+        **{
+            family: len(TRIALS_BY_FAMILY[family])
+            for family in TUNED_FAMILIES
+        },
         "total": int(
             len(
                 all_trials_df

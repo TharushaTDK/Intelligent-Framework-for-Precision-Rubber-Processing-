@@ -26,43 +26,43 @@ n_jobs: -1
 
 RESULTS
 -------
-     Split     MAE     RMSE       R2  Negative_Predictions  Predictions_Above_126h
-     Train 1.08269 1.367090 0.998312                     3                       0
-Validation 4.47232 5.408271 0.974914                    57                       0
+     Split      MAE     RMSE       R2  Negative_Predictions  Predictions_Above_126h
+     Train 1.084225 1.363327 0.998321                     1                       2
+Validation 4.163632 5.134801 0.977387                    47                       0
 
 COMPARISON WITH PREVIOUS MODELS
 -------------------------------
-Full Linear Validation MAE: 7.853900 h
-Random Forest Validation MAE: 5.066943 h
-Gradient Boosting Validation MAE: 4.149714 h
-Extra Trees Validation MAE: 6.451669 h
-XGBoost Validation MAE: 4.472320 h
-MAE improvement vs Full Linear: 43.056063%
-MAE improvement vs Random Forest: 11.735347%
-MAE improvement vs Gradient Boosting: -7.774171%
-RMSE improvement vs Gradient Boosting: -3.905402%
-R² change vs Gradient Boosting: -0.001850
-Beats Gradient Boosting by Validation MAE: False
+Full Linear Validation MAE: 7.970603 h
+Random Forest Validation MAE: 5.118458 h
+Gradient Boosting Validation MAE: 4.178646 h
+Extra Trees Validation MAE: 6.024324 h
+XGBoost Validation MAE: 4.163632 h
+MAE improvement vs Full Linear: 47.762643%
+MAE improvement vs Random Forest: 18.654559%
+MAE improvement vs Gradient Boosting: 0.359303%
+RMSE improvement vs Gradient Boosting: 2.346281%
+R² change vs Gradient Boosting: +0.001100
+Beats Gradient Boosting by Validation MAE: True
 
 GENERALIZATION GAP
 ------------------
-Validation MAE - Train MAE: 3.389630 h
-Validation RMSE - Train RMSE: 4.041181 h
-Train R² - Validation R²: 0.023398
+Validation MAE - Train MAE: 3.079407 h
+Validation RMSE - Train RMSE: 3.771473 h
+Train R² - Validation R²: 0.020934
 
 TOP 10 FEATURE IMPORTANCES
 --------------------------
- Rank                 Feature  Importance
-    1    Elapsed_Drying_Hours    0.622763
-    2              Humidity_%    0.284288
-    3           Temperature_C    0.041434
-    4        Number_of_Sheets    0.022827
-    5    Smokehouse_Volume_m3    0.006682
-    6             Layer_ID_L1    0.005428
-    7      Smokehouse_ID_SH01    0.004186
-    8     Humidity_Change_60m    0.004024
-    9 Temperature_RollStd_60m    0.001817
-   10  Temperature_Change_60m    0.001473
+ Rank              Feature  Importance
+    1 Elapsed_Drying_Hours    0.579186
+    2           Humidity_%    0.299164
+    3        Temperature_C    0.059084
+    4     Number_of_Sheets    0.021478
+    5  Humidity_Change_60m    0.009721
+    6 Smokehouse_Volume_m3    0.007332
+    7   Smokehouse_ID_SH01    0.005815
+    8          Layer_ID_L1    0.004217
+    9   Smokehouse_ID_SH02    0.003315
+   10                Month    0.002259
 
 INTERPRETATION CAUTION
 ----------------------
@@ -79,13 +79,13 @@ LEAKAGE PROTECTION
 PASS / FAIL CHECKS
 ------------------
                              Check Status                                                           Details
-              Expected Train shape   PASS                                                 Shape=(16246, 20)
-         Expected Validation shape   PASS                                                  Shape=(4159, 20)
+              Expected Train shape   PASS                                                 Shape=(16246, 22)
+         Expected Validation shape   PASS                                                  Shape=(4159, 22)
 No missing/non-finite model inputs   PASS                                       Stage-10 matrices verified.
-Previous validation results loaded   PASS            Linear=7.853900; RF=5.066943; GB=4.149714; ET=6.451669
+Previous validation results loaded   PASS            Linear=7.970603; RF=5.118458; GB=4.178646; ET=6.024324
       Prediction lengths preserved   PASS                                    Train=16,246; Validation=4,159
             All predictions finite   PASS                                   No NaN or infinite predictions.
-         Feature importances valid   PASS                        Features=20; Importance sum=1.000000000000
+         Feature importances valid   PASS                        Features=22; Importance sum=1.000000119209
         Model fitted on Train only   PASS                  Validation used only for development evaluation.
 No hyperparameter tuning performed   PASS Single fixed XGBoost configuration; Stage 18 reserved for tuning.
              Final Test not loaded   PASS              Only Test file existence checked; contents not read.

@@ -22,41 +22,41 @@ n_jobs: -1
 RESULTS
 -------
      Split      MAE     RMSE       R2  Negative_Predictions  Predictions_Above_126h
-     Train 0.000000 0.000000 1.000000                     0                       0
-Validation 6.451669 7.438466 0.952545                     0                       0
+     Train 0.000000 0.000004 1.000000                     0                       0
+Validation 6.024324 7.294482 0.954364                     0                       0
 
 COMPARISON WITH PREVIOUS MODELS
 -------------------------------
-Full Linear Validation MAE: 7.853900 h
-Random Forest Validation MAE: 5.066943 h
-Gradient Boosting Validation MAE: 4.149714 h
-Extra Trees Validation MAE: 6.451669 h
-MAE improvement vs Full Linear: 17.853940%
-MAE improvement vs Random Forest: -27.328632%
-MAE improvement vs Gradient Boosting: -55.472630%
-RMSE improvement vs Gradient Boosting: -42.910150%
-R² change vs Gradient Boosting: -0.024220
+Full Linear Validation MAE: 7.970603 h
+Random Forest Validation MAE: 5.118458 h
+Gradient Boosting Validation MAE: 4.178646 h
+Extra Trees Validation MAE: 6.024324 h
+MAE improvement vs Full Linear: 24.418213%
+MAE improvement vs Random Forest: -17.698025%
+MAE improvement vs Gradient Boosting: -44.169276%
+RMSE improvement vs Gradient Boosting: -38.726583%
+R² change vs Gradient Boosting: -0.021923
 Beats Gradient Boosting by Validation MAE: False
 
 GENERALIZATION GAP
 ------------------
-Validation MAE - Train MAE: 6.451669 h
-Validation RMSE - Train RMSE: 7.438466 h
-Train R² - Validation R²: 0.047455
+Validation MAE - Train MAE: 6.024324 h
+Validation RMSE - Train RMSE: 7.294479 h
+Train R² - Validation R²: 0.045636
 
 TOP 10 FEATURE IMPORTANCES
 --------------------------
  Rank              Feature  Importance
-    1 Elapsed_Drying_Hours    0.656872
-    2           Humidity_%    0.306970
-    3        Temperature_C    0.012672
-    4     Number_of_Sheets    0.009093
-    5   Smokehouse_ID_SH01    0.003650
-    6   Smokehouse_ID_SH02    0.003302
-    7 Smokehouse_Volume_m3    0.003275
-    8          Layer_ID_L3    0.002326
-    9          Layer_ID_L1    0.000558
-   10  Humidity_Change_60m    0.000391
+    1 Elapsed_Drying_Hours    0.652150
+    2           Humidity_%    0.310355
+    3        Temperature_C    0.012951
+    4     Number_of_Sheets    0.008551
+    5   Smokehouse_ID_SH01    0.003883
+    6 Smokehouse_Volume_m3    0.003259
+    7   Smokehouse_ID_SH02    0.003204
+    8          Layer_ID_L3    0.002353
+    9                Month    0.001181
+   10          Layer_ID_L1    0.000592
 
 INTERPRETATION CAUTION
 ----------------------
@@ -74,13 +74,13 @@ LEAKAGE PROTECTION
 PASS / FAIL CHECKS
 ------------------
                              Check Status                                                               Details
-              Expected Train shape   PASS                                                     Shape=(16246, 20)
-         Expected Validation shape   PASS                                                      Shape=(4159, 20)
+              Expected Train shape   PASS                                                     Shape=(16246, 22)
+         Expected Validation shape   PASS                                                      Shape=(4159, 22)
 No missing/non-finite model inputs   PASS                                           Stage-10 matrices verified.
-Previous validation results loaded   PASS                 Linear MAE=7.853900; RF MAE=5.066943; GB MAE=4.149714
+Previous validation results loaded   PASS                 Linear MAE=7.970603; RF MAE=5.118458; GB MAE=4.178646
       Prediction lengths preserved   PASS                                        Train=16,246; Validation=4,159
             All predictions finite   PASS                                       No NaN or infinite predictions.
-         Feature importances valid   PASS                            Features=20; Importance sum=1.000000000000
+         Feature importances valid   PASS                            Features=22; Importance sum=1.000000000000
         Model fitted on Train only   PASS                      Validation used only for development evaluation.
 No hyperparameter tuning performed   PASS Single fixed Extra Trees configuration; Stage 18 reserved for tuning.
              Final Test not loaded   PASS                  Only Test file existence checked; contents not read.

@@ -23,38 +23,38 @@
   },
   "train_rows": 16246,
   "validation_rows": 4159,
-  "feature_count": 20,
+  "feature_count": 22,
   "previous_validation_results": {
     "Full_Linear": {
-      "MAE": 7.85389998768648,
-      "RMSE": 8.87409146031323,
-      "R2": 0.9324590103592484
+      "MAE": 7.970602604326208,
+      "RMSE": 9.227882270183631,
+      "R2": 0.9269662317261506
     },
     "Random_Forest": {
-      "MAE": 5.066943169031025,
-      "RMSE": 6.275697800104681,
-      "R2": 0.966221243037028
+      "MAE": 5.118457903342156,
+      "RMSE": 6.358577765939939,
+      "R2": 0.965323153726218
     },
     "Gradient_Boosting": {
-      "MAE": 4.149713952319344,
-      "RMSE": 5.204994853125832,
-      "R2": 0.9767640609957194
+      "MAE": 4.178646134036193,
+      "RMSE": 5.258172109299572,
+      "R2": 0.9762868519147678
     },
     "Extra_Trees": {
-      "MAE": 6.451669420533787,
-      "RMSE": 7.43846593807779,
-      "R2": 0.9525445193753844
+      "MAE": 6.024323866314019,
+      "RMSE": 7.2944824802547155,
+      "R2": 0.9543638929662376
     }
   },
   "xgboost_validation": {
-    "MAE": 4.472319829542907,
-    "RMSE": 5.408270843401874,
-    "R2": 0.9749137073460815
+    "MAE": 4.163632145590881,
+    "RMSE": 5.134800601597591,
+    "R2": 0.9773865520491065
   },
-  "beats_gradient_boosting_by_mae": false,
-  "x_train_sha256": "03a82d5295c4f4f386010cc59a7f8e7dcb9c79c4f76c5d7f4d9203cf19544d0f",
-  "x_validation_sha256": "de6d68cecedb7c136d558c3ffdf2b91627471e701a045c03a07b2f9724983c5f",
+  "beats_gradient_boosting_by_mae": true,
+  "x_train_sha256": "7f12cf2c5ff00007c1a419700ab06d728078bb262e84be338612873aea7dcbc0",
+  "x_validation_sha256": "5e93fe60da190cee96f9c9454275dff09106192cc39761b2d3a8d9f36ffe5a12",
   "y_train_sha256": "bcd135b03af81e68c1af5eae31519075089e1c1540ae7733757ba0d78bfe3df1",
   "y_validation_sha256": "88017e275b84848b9a61052a2b2f89f88b1291b6627f10341e076e18b1fe0db9",
-  "model_sha256": "fb9f3a2e24b36de1941a361f30df369a88a121ecb22f0182eee5b4402e4a12de"
+  "model_sha256": "3a74bcf1e5d77998667be1d7260b88e3af60b2f26a2549034f65290aa6ee95b0"
 }

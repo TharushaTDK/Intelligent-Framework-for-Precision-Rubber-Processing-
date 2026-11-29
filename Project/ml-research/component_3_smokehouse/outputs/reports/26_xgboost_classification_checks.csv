@@ -1,5 +1,5 @@
 Check,Status,Details
-Expected Train/Validation shapes,PASS,"Train=(16246, 20); Validation=(4159, 20)"
+Expected Train/Validation shapes,PASS,"Train=(16246, 22); Validation=(4159, 22)"
 Expected three target classes,PASS,"Normal, Warning, Critical"
 Stage-21 XGBoost strategy verified,PASS,fit with TRAIN-derived sample_weight
 Sample-weight row indices align with Train,PASS,"Rows=16,246"
@@ -11,6 +11,6 @@ No resampling or SMOTE,PASS,Train-derived sample weighting only.
 No hyperparameter tuning,PASS,One fixed XGBoost configuration.
 All probabilities valid,PASS,"Probabilities finite, within [0,1], sum to 1."
 All overall metrics finite,PASS,Train and Validation metrics verified.
-Feature importance available,PASS,Importance sum=1.000000119209
+Feature importance available,PASS,Importance sum=1.000000000000
 Validation predicted-class coverage recorded,PASS,"Critical, Normal, Warning"
 Final Test not loaded,PASS,Only Test file existence checked; contents not read.

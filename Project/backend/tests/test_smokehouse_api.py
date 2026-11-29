@@ -236,6 +236,10 @@ def test_reading_prediction_latest_and_history_workflow():
         "Humidity_Change_30m",
         "Temperature_Change_60m",
         "Humidity_Change_60m",
+        # This test batch has no volume measurement and the readings
+        # carry no rain condition: both are left to the model imputer.
+        "Smokehouse_Volume_m3",
+        "Rain_Level",
     }
     assert (
         first["reading"][
@@ -253,13 +257,13 @@ def test_reading_prediction_latest_and_history_workflow():
         first["prediction"][
             "regression_model_version"
         ]
-        == "GB_02"
+        == "XGB_02"
     )
     assert (
         first["prediction"][
             "classification_model_version"
         ]
-        == "component3-classification-v2-ordinal"
+        == "component3-v3-external-context"
     )
     assert math.isfinite(
         first["prediction"][
@@ -301,6 +305,10 @@ def test_reading_prediction_latest_and_history_workflow():
         "Humidity_Change_30m",
         "Temperature_Change_60m",
         "Humidity_Change_60m",
+        # This test batch has no volume measurement and the readings
+        # carry no rain condition: both are left to the model imputer.
+        "Smokehouse_Volume_m3",
+        "Rain_Level",
     }
     assert (
         "Temperature_Rate_per_10min"
@@ -623,6 +631,10 @@ def test_layer_history_is_isolated():
         "Humidity_Change_30m",
         "Temperature_Change_60m",
         "Humidity_Change_60m",
+        # This test batch has no volume measurement and the readings
+        # carry no rain condition: both are left to the model imputer.
+        "Smokehouse_Volume_m3",
+        "Rain_Level",
     }
     # --------------------------------------------------------
     # Confirm independent histories
@@ -833,3 +845,51 @@ def test_closed_batch_cannot_transition_again():
         loaded["status"]
         == "cancelled"
     )
+
+
+# ============================================================
+# EXTERNAL CONTEXT — OPTIONAL RAIN CONDITION
+# ============================================================
+
+
+def test_optional_rain_condition_is_stored_and_validated():
+    """
+    The rain condition is optional: a reading with it stores it,
+    a reading without it stores null, and unknown values are rejected.
+    """
+    create_test_batch()
+
+    base = {
+        "batch_code": TEST_BATCH_CODE,
+        "layer_code": "L1",
+        "temperature_c": 40.0,
+        "humidity_pct": 80.0,
+        "source": "manual",
+    }
+
+    with_rain = client.post(
+        "/api/v1/smokehouse/readings",
+        json={**base, "recorded_at": "2026-10-15T00:10:00Z", "rain_condition": "Heavy Rain"},
+    )
+    assert with_rain.status_code == 201
+    assert with_rain.json()["reading"]["rain_condition"] == "Heavy Rain"
+    assert "Rain_Level" not in with_rain.json()["missing_numeric_features"]
+
+    without_rain = client.post(
+        "/api/v1/smokehouse/readings",
+        json={**base, "recorded_at": "2026-10-15T00:20:00Z"},
+    )
+    assert without_rain.status_code == 201
+    assert without_rain.json()["reading"]["rain_condition"] is None
+    assert "Rain_Level" in without_rain.json()["missing_numeric_features"]
+
+    invalid = client.post(
+        "/api/v1/smokehouse/readings",
+        json={**base, "recorded_at": "2026-10-15T00:30:00Z", "rain_condition": "Drizzle"},
+    )
+    assert invalid.status_code == 422
+
+    history = client.get(
+        f"/api/v1/smokehouse/batches/{TEST_BATCH_CODE}/layers/L1/history"
+    ).json()["items"]
+    assert [item["reading"]["rain_condition"] for item in history] == ["Heavy Rain", None]

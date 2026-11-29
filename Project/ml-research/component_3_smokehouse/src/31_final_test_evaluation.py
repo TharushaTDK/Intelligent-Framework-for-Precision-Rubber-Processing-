@@ -10,6 +10,12 @@ import pandas as pd
 from sklearn.base import clone
 from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import GradientBoostingRegressor
+from xgboost import XGBRegressor
+
+# Stage 19 selects the regression family by Validation MAE; with the
+# external-context features (Month, Rain_Level) the selected family can
+# be Gradient Boosting or XGBoost. Both are re-fitted via clone().
+SUPPORTED_REGRESSORS = (GradientBoostingRegressor, XGBRegressor)
 from sklearn.impute import SimpleImputer
 from sklearn.metrics import (
     accuracy_score,
@@ -717,9 +723,9 @@ SELECTED_FEATURES = (
     REGRESSION_FEATURES
 )
 
-if len(SELECTED_FEATURES) != 17:
+if len(SELECTED_FEATURES) != 19:
     raise RuntimeError(
-        "Expected 17 frozen Stage-08 features, "
+        "Expected 19 frozen Stage-08 features, "
         f"found {len(SELECTED_FEATURES)}."
     )
 
@@ -735,9 +741,9 @@ NUMERIC_FEATURES = [
     not in CATEGORICAL_FEATURES
 ]
 
-if len(NUMERIC_FEATURES) != 15:
+if len(NUMERIC_FEATURES) != 17:
     raise RuntimeError(
-        "Expected 15 numeric selected features, "
+        "Expected 17 numeric selected features, "
         f"found {len(NUMERIC_FEATURES)}."
     )
 
@@ -788,11 +794,11 @@ selected_reg_artifact = (
 
 if not isinstance(
     selected_reg_artifact,
-    GradientBoostingRegressor,
+    SUPPORTED_REGRESSORS,
 ):
     raise RuntimeError(
         "Stage-19 selected regression artifact "
-        "is not GradientBoostingRegressor."
+        "is not a supported regressor (GradientBoosting / XGBoost)."
     )
 
 (

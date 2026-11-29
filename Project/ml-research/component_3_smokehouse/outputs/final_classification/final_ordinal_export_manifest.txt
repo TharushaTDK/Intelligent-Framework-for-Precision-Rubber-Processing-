@@ -1,10 +1,15 @@
-FINAL ORDINAL XGBOOST EXPORT MANIFEST
+FINAL ORDINAL XGBOOST EXPORT MANIFEST (STAGE 34 AUTHORIZED DEPLOYMENT)
 ==============================================================================
 
+Model version: component3-v3-external-context
 Development rows used for final fit: 20,405
-Selected features: ['Smokehouse_ID', 'Layer_ID', 'Temperature_C', 'Humidity_%', 'Elapsed_Drying_Hours', 'Number_of_Sheets', 'Layer_Area_m2', 'Temperature_Rate_per_10min', 'Humidity_Rate_per_10min', 'Temperature_Change_30m', 'Humidity_Change_30m', 'Temperature_Change_60m', 'Humidity_Change_60m', 'Temperature_RollStd_30m', 'Humidity_RollStd_30m', 'Temperature_RollStd_60m', 'Humidity_RollStd_60m']
+Selected features (19): ['Smokehouse_ID', 'Layer_ID', 'Temperature_C', 'Humidity_%', 'Elapsed_Drying_Hours', 'Number_of_Sheets', 'Smokehouse_Volume_m3', 'Temperature_Rate_per_10min', 'Humidity_Rate_per_10min', 'Temperature_Change_30m', 'Humidity_Change_30m', 'Temperature_Change_60m', 'Humidity_Change_60m', 'Temperature_RollStd_30m', 'Humidity_RollStd_30m', 'Temperature_RollStd_60m', 'Humidity_RollStd_60m', 'Month', 'Rain_Level']
+Base configuration: XGB_04
 Active artifact path: D:\SLIIT\Research\Projet Github\Intelligent-Framework-for-Precision-Rubber-Processing-\Project\backend\app\ml\component_3_smokehouse\fire_risk_pipeline.pkl
-Active artifact SHA-256: 61b4304b082672e9b7e0f91620e9854cac1abaabefd345a190e375110983083b
+Active artifact SHA-256: 7d7f6f945dc5a706e9f8b279c33fd95cd3c48c3b994fcca8b25ecc6ab19fe67d
+Drying-time artifact SHA-256: a60c8e8a193fc097f2576deced7761e192d8977577c44bef94f68357471abbf1 (XGBoost XGB_02)
 Max probability sum error: 1.19e-07
-Full-Development (in-sample) accuracy: 0.963244
-Test split NOT used for fitting (existence-checked only).
+Reload max abs probability difference: 0.00e+00
+Full-Development (in-sample) accuracy: 0.965597
+Critical-recall guardrail met: False (pooled OOF 0.3986 vs >= 0.50)
+Test split NOT used for fitting (never read by this script).

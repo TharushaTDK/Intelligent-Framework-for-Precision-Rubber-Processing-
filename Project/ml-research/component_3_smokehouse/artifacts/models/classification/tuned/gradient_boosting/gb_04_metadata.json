@@ -1,0 +1,28 @@
+{
+  "stage": "28_bounded_classification_tuning",
+  "model_family": "Gradient_Boosting",
+  "selected_trial_within_family": "GB_04",
+  "parameters": {
+    "learning_rate": 0.05,
+    "loss": "log_loss",
+    "max_depth": 2,
+    "max_features": null,
+    "min_samples_leaf": 2,
+    "min_samples_split": 2,
+    "n_estimators": 150,
+    "random_state": 42,
+    "subsample": 1.0
+  },
+  "label_mapping": null,
+  "validation_macro_f1": 0.6217044700560215,
+  "validation_balanced_accuracy": 0.7349042212180898,
+  "warning_recall": 0.9107142857142857,
+  "critical_recall": 0.3888888888888889,
+  "warning_f1": 0.4340425531914894,
+  "critical_f1": 0.4827586206896552,
+  "macro_f1_gap": 0.18171439484531782,
+  "fit_scope": "TRAIN_ONLY",
+  "validation_role": "BOUNDED_HYPERPARAMETER_SELECTION",
+  "test_loaded": false,
+  "model_sha256": "092f21f677ce65b04ea805fe21bd1d9edc09a5a8b7f9af51fe936815c6300afd"
+}

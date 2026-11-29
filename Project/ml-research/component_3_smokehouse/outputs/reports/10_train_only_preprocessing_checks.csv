@@ -1,9 +1,9 @@
 Check,Status,Details
-Train/Validation SHA-256 match verified Stage-09 splits,PASS,Train=5d72e288e1686f0ea241dbd213d9566e716cbe4f405f8c3435dc0b8cca5b173c; Validation=bca33622d8a459c293cf7a754854a0a6bc20814ce5920cc0d2ba48559987c03f
-"Feature contract: 20 unique transformed features, volume once (numeric), area absent, all finite",PASS,Transformed=20; volume count=1
+Train/Validation SHA-256 match verified Stage-09 splits,PASS,Train=cb0e4a6a06dc749891094ecfcc6b499470a08f2735f2854b37fd560a250b187b; Validation=d39b08e398d81fc49c76e96afa99832dcbd77c0f3d86c59aca7338b03a34bffd
+"Feature contract: 22 unique transformed features, volume once (numeric), area absent, all finite",PASS,Transformed=22; volume count=1
 Frozen Stage-09 Train row count,PASS,"Rows=16,246"
 Frozen Stage-09 Validation row count,PASS,"Rows=4,159"
-Stage-08 selected feature count,PASS,Features=17
+Stage-08 selected feature count,PASS,Features=19
 Train-only numeric medians verified,PASS,Max median error=0
 No missing values after Train transformation,PASS,Missing=0
 No missing values after Validation transformation,PASS,Missing=0

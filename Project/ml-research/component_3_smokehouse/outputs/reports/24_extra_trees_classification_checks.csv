@@ -1,5 +1,5 @@
 Check,Status,Details
-Expected Train/Validation shapes,PASS,"Train=(16246, 20); Validation=(4159, 20)"
+Expected Train/Validation shapes,PASS,"Train=(16246, 22); Validation=(4159, 22)"
 Expected three target classes,PASS,"Normal, Warning, Critical"
 Stage-21 Extra Trees strategy verified,PASS,class_weight='balanced'
 Balanced weights reproduce Stage 21,PASS,"{'Normal': 0.34611615322340106, 'Warning': 11.281944444444445, 'Critical': 45.12777777777778}"

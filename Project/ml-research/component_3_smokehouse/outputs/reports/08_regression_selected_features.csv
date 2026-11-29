@@ -16,3 +16,5 @@ Order,Feature
 15,Humidity_RollStd_30m
 16,Temperature_RollStd_60m
 17,Humidity_RollStd_60m
+18,Month
+19,Rain_Level

@@ -13,21 +13,21 @@ Classification predictions reproduce Stage 31: True
 REGRESSION GLOBAL SHAP IMPORTANCE
 ---------------------------------
     Transformed_Feature  Mean_Absolute_SHAP
-   Elapsed_Drying_Hours           21.111829
-             Humidity_%           10.731251
-       Number_of_Sheets            2.057591
-          Temperature_C            0.958432
-    Humidity_Change_60m            0.429736
-     Smokehouse_ID_SH01            0.228093
-     Smokehouse_ID_SH02            0.189904
-   Smokehouse_Volume_m3            0.162153
-            Layer_ID_L1            0.134695
- Temperature_Change_60m            0.031064
-   Humidity_RollStd_60m            0.027905
-            Layer_ID_L3            0.027083
-Temperature_RollStd_60m            0.016896
-   Humidity_RollStd_30m            0.008394
-Temperature_RollStd_30m            0.001860
+   Elapsed_Drying_Hours           21.549103
+             Humidity_%            9.818731
+       Number_of_Sheets            1.819950
+          Temperature_C            1.216282
+    Humidity_Change_60m            0.462218
+   Smokehouse_Volume_m3            0.420832
+            Layer_ID_L1            0.167792
+                  Month            0.106181
+ Temperature_Change_60m            0.073162
+     Smokehouse_ID_SH01            0.034997
+            Layer_ID_L3            0.034673
+   Humidity_RollStd_60m            0.034663
+Temperature_RollStd_60m            0.016901
+   Humidity_RollStd_30m            0.012402
+             Rain_Level            0.008039
 
 CLASSIFICATION GLOBAL SHAP IMPORTANCE BY CLASS
 ----------------------------------------------
@@ -35,67 +35,67 @@ CLASSIFICATION GLOBAL SHAP IMPORTANCE BY CLASS
 Normal
 ------
     Transformed_Feature  Mean_Absolute_SHAP
-          Temperature_C            1.617859
-             Humidity_%            0.763916
-   Humidity_RollStd_60m            0.335660
-Temperature_RollStd_60m            0.319289
-       Number_of_Sheets            0.247580
- Temperature_Change_30m            0.228144
-   Elapsed_Drying_Hours            0.117095
-    Humidity_Change_60m            0.076945
- Temperature_Change_60m            0.073719
-Temperature_RollStd_30m            0.048673
+          Temperature_C            1.721317
+             Humidity_%            0.880584
+Temperature_RollStd_60m            0.359315
+   Humidity_RollStd_60m            0.350669
+       Number_of_Sheets            0.264039
+ Temperature_Change_30m            0.256585
+   Elapsed_Drying_Hours            0.132895
+    Humidity_Change_60m            0.097881
+ Temperature_Change_60m            0.077423
+Temperature_RollStd_30m            0.061907
 
 Warning
 -------
        Transformed_Feature  Mean_Absolute_SHAP
-             Temperature_C            1.456753
-    Temperature_Change_60m            0.175423
-    Temperature_Change_30m            0.169180
-      Humidity_RollStd_60m            0.130242
-          Number_of_Sheets            0.112344
-                Humidity_%            0.112297
-      Elapsed_Drying_Hours            0.075949
-Temperature_Rate_per_10min            0.059755
-   Temperature_RollStd_60m            0.032060
-       Humidity_Change_60m            0.021957
+             Temperature_C            1.523740
+    Temperature_Change_60m            0.219131
+    Temperature_Change_30m            0.159603
+      Humidity_RollStd_60m            0.131407
+                Humidity_%            0.121651
+          Number_of_Sheets            0.115598
+      Elapsed_Drying_Hours            0.091805
+Temperature_Rate_per_10min            0.089697
+                Rain_Level            0.041390
+       Humidity_Change_60m            0.039296
 
 Critical
 --------
     Transformed_Feature  Mean_Absolute_SHAP
-   Humidity_RollStd_60m            0.753232
-             Humidity_%            0.649651
-Temperature_RollStd_60m            0.438338
-       Number_of_Sheets            0.364849
-   Elapsed_Drying_Hours            0.312680
-    Humidity_Change_60m            0.281846
-          Temperature_C            0.225982
-    Humidity_Change_30m            0.154463
-            Layer_ID_L1            0.094863
-Temperature_RollStd_30m            0.079544
+   Humidity_RollStd_60m            0.791490
+             Humidity_%            0.746465
+Temperature_RollStd_60m            0.446097
+   Elapsed_Drying_Hours            0.388464
+       Number_of_Sheets            0.378034
+    Humidity_Change_60m            0.318389
+          Temperature_C            0.281276
+    Humidity_Change_30m            0.168880
+Temperature_RollStd_30m            0.135452
+            Layer_ID_L1            0.113289
 
 ACTUAL CRITICAL TEST-ROW DIAGNOSTIC
 -----------------------------------
 Actual Critical rows: 18
-Predictions for actual Critical rows: {'Warning': 18}
+Predictions for actual Critical rows: {'Warning': 17, 'Critical': 1}
 
 Top SHAP features for Warning output on actual Critical rows:
        Transformed_Feature  Mean_Absolute_SHAP_for_Warning_Output  Mean_Absolute_SHAP_for_Critical_Output
-             Temperature_C                               0.375586                                0.229225
-      Humidity_RollStd_60m                               0.266652                                0.627778
-      Elapsed_Drying_Hours                               0.195319                                0.510677
-    Temperature_Change_60m                               0.188513                                0.002067
-          Number_of_Sheets                               0.146810                                0.511514
-    Temperature_Change_30m                               0.116029                                0.008020
-                Humidity_%                               0.074109                                0.473680
-Temperature_Rate_per_10min                               0.056591                                0.022297
-      Humidity_RollStd_30m                               0.054302                                0.029264
-   Temperature_RollStd_60m                               0.046894                                0.181472
-       Humidity_Change_60m                               0.032347                                0.350276
-   Humidity_Rate_per_10min                               0.026282                                0.086452
-   Temperature_RollStd_30m                               0.009552                                0.048259
-               Layer_ID_L1                               0.009114                                0.114054
-      Smokehouse_Volume_m3                               0.007247                                0.030373
+             Temperature_C                               0.387814                                0.193628
+      Humidity_RollStd_60m                               0.270922                                0.656371
+    Temperature_Change_60m                               0.237335                                0.003607
+      Elapsed_Drying_Hours                               0.226333                                0.553279
+                Rain_Level                               0.161585                                0.000000
+          Number_of_Sheets                               0.155935                                0.541382
+    Temperature_Change_30m                               0.110703                                0.010475
+      Humidity_RollStd_30m                               0.072375                                0.039153
+Temperature_Rate_per_10min                               0.062550                                0.027920
+                Humidity_%                               0.062025                                0.444136
+       Humidity_Change_60m                               0.052337                                0.392511
+   Temperature_RollStd_60m                               0.041901                                0.203534
+   Humidity_Rate_per_10min                               0.028254                                0.064024
+               Layer_ID_L1                               0.022634                                0.124001
+   Temperature_RollStd_30m                               0.012853                                0.060255
 
 INTERPRETATION RULES
 --------------------

@@ -29,35 +29,35 @@ Weight values reproduce Stage 21: True
 OVERALL RESULTS
 ---------------
             Model      Split  Accuracy  Balanced_Accuracy  Macro_Precision  Macro_Recall  Macro_F1  Weighted_F1
-Gradient_Boosting      Train  0.977410           0.992181         0.827980      0.992181  0.890184     0.980243
-Gradient_Boosting Validation  0.939889           0.684836         0.612248      0.684836  0.604880     0.949631
+Gradient_Boosting      Train  0.977718           0.992288         0.827089      0.992288  0.890099     0.980472
+Gradient_Boosting Validation  0.940611           0.686988         0.613314      0.686988  0.606280     0.950273
 
 VALIDATION PER-CLASS RESULTS
 ----------------------------
             Model      Split    Class  Precision   Recall       F1  Support
-Gradient_Boosting Validation   Normal   0.994967 0.945381 0.969541     3973
-Gradient_Boosting Validation  Warning   0.397333 0.886905 0.548803      168
+Gradient_Boosting Validation   Normal   0.995497 0.945885 0.970057     3973
+Gradient_Boosting Validation  Warning   0.400000 0.892857 0.552486      168
 Gradient_Boosting Validation Critical   0.444444 0.222222 0.296296       18
 
 COMPARISON WITH PREVIOUS REAL CLASSIFIERS
 -----------------------------------------
-Logistic Validation Macro-F1: 0.638684
-Random Forest Validation Macro-F1: 0.584926
-Extra Trees Validation Macro-F1: 0.526096
-Gradient Boosting Validation Macro-F1: 0.604880
-Macro-F1 change vs Logistic: -0.033804
+Logistic Validation Macro-F1: 0.545005
+Random Forest Validation Macro-F1: 0.599648
+Extra Trees Validation Macro-F1: 0.516740
+Gradient Boosting Validation Macro-F1: 0.606280
+Macro-F1 change vs Logistic: +0.061275
 
 SAFETY-SENSITIVE VALIDATION PERFORMANCE
 ---------------------------------------
-Warning Recall: 0.886905
+Warning Recall: 0.892857
 Critical Recall: 0.222222
-Warning F1: 0.548803
+Warning F1: 0.552486
 Critical F1: 0.296296
 
 GENERALIZATION
 --------------
-Train Macro-F1 - Validation Macro-F1: +0.285304
-Train Balanced Accuracy - Validation Balanced Accuracy: +0.307345
+Train Macro-F1 - Validation Macro-F1: +0.283819
+Train Balanced Accuracy - Validation Balanced Accuracy: +0.305300
 
 FEATURE IMPORTANCE NOTE
 -----------------------
@@ -81,7 +81,7 @@ Stage 26 will evaluate weighted XGBoost classification using the same Train-deri
 PASS / FAIL CHECKS
 ------------------
                                                 Check Status                                              Details
-                     Expected Train/Validation shapes   PASS             Train=(16246, 20); Validation=(4159, 20)
+                     Expected Train/Validation shapes   PASS             Train=(16246, 22); Validation=(4159, 22)
                         Expected three target classes   PASS                            Normal, Warning, Critical
          Stage-21 Gradient Boosting strategy verified   PASS                 fit with TRAIN-derived sample_weight
            Sample-weight row indices align with Train   PASS                                          Rows=16,246

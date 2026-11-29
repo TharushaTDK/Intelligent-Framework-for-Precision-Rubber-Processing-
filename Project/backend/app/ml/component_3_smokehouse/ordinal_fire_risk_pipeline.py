@@ -35,7 +35,7 @@ Architecture (research-frozen, do not modify without a new research round):
 IMPORTANT - deployment note (do not silently violate):
 This pipeline does NOT perform Stage-07 temporal feature engineering
 (lags, rolling windows, rate-of-10-min features, etc.). The caller MUST
-construct the 17 required post-feature-engineering inputs (see
+construct the 19 required post-feature-engineering inputs (see
 `SELECTED_FEATURES` below) using the same definitions as
 src/07_feature_engineering.py before calling predict()/predict_proba().
 
@@ -61,7 +61,7 @@ SELECTED_FEATURES = [
     "Humidity_%",
     "Elapsed_Drying_Hours",
     "Number_of_Sheets",
-    "Layer_Area_m2",
+    "Smokehouse_Volume_m3",
     "Temperature_Rate_per_10min",
     "Humidity_Rate_per_10min",
     "Temperature_Change_30m",
@@ -72,6 +72,8 @@ SELECTED_FEATURES = [
     "Humidity_RollStd_30m",
     "Temperature_RollStd_60m",
     "Humidity_RollStd_60m",
+    "Month",
+    "Rain_Level",
 ]
 
 
@@ -89,7 +91,7 @@ class OrdinalFireRiskPipeline:
     model_o2 : fitted xgboost.XGBClassifier
         Binary model for P(Y >= Critical).
     selected_features : list[str]
-        The exact 17 required input columns, in order.
+        The exact 19 required input columns, in order.
     """
 
     def __init__(self, preprocessor, model_o1, model_o2, selected_features=None):

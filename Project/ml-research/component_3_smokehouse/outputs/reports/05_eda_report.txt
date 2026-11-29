@@ -7,9 +7,9 @@ INPUT DATASET
 -------------
 Dataset: Component3_Dataset_Preprocessed.csv
 Rows: 24,463
-Columns: 18
+Columns: 19
 Missing cells: 0
-Processed SHA-256: ebd4d8f5bff0b1bc582fd24b15a7e1c8abf6ce31b4b38131e914ebadcf4d25a1
+Processed SHA-256: 4cffa16bb136af7191c1ccae2b2e5e028100ac849a35e47d753213bd376a2e2e
 
 LAYER-LEVEL PATTERN
 -------------------
@@ -109,21 +109,47 @@ FIGURES
 - 05_08_fire_risk_assessment_distribution.png
 - 05_09_temperature_vs_remaining_time.png
 - 05_10_humidity_vs_remaining_time.png
+- 05_11_humidity_by_rain_condition.png
+- 05_12_fire_risk_by_rain_condition.png
 
 PASS / FAIL CHECKS
 ------------------
-                                                                    Check Status                                                          Details
-                                                       Expected row count   PASS                                                      Rows=24,463
-                        Processed dataset SHA-256 matches Stage-04 output   PASS ebd4d8f5bff0b1bc582fd24b15a7e1c8abf6ce31b4b38131e914ebadcf4d25a1
-                                                Expected 18-column schema   PASS                                                       Columns=18
-Volume fixed per smokehouse (SH01=33.08, SH02=39.60; UNVERIFIED scenario)   PASS                                    {'SH01': 33.08, 'SH02': 39.6}
-                                Volume constant across batches and layers   PASS                   Max unique per smokehouse: batches=1, layers=1
-                                Preprocessed dataset has no missing cells   PASS                                                  Missing cells=0
-                                                      No exact duplicates   PASS                                              Duplicate members=0
-                                            No duplicate observation keys   PASS                                                     Extra keys=0
-                                        Expected 36 Batch-Layer sequences   PASS                                                     Sequences=36
-                       Expected 4,098 unique hourly fire-risk assessments   PASS                                                Assessments=4,098
-                                        Expected Warning assessment count   PASS                                          Warning assessments=156
-                                       Expected Critical assessment count   PASS                                          Critical assessments=26
+                                                                    Check Status                                                                         Details
+                                                       Expected row count   PASS                                                                     Rows=24,463
+                        Processed dataset SHA-256 matches Stage-04 output   PASS                4cffa16bb136af7191c1ccae2b2e5e028100ac849a35e47d753213bd376a2e2e
+                                                Expected 19-column schema   PASS                                                                      Columns=19
+Volume fixed per smokehouse (SH01=33.08, SH02=39.60; UNVERIFIED scenario)   PASS                                                   {'SH01': 33.08, 'SH02': 39.6}
+                                Volume constant across batches and layers   PASS                                  Max unique per smokehouse: batches=1, layers=1
+                                Preprocessed dataset has no missing cells   PASS                                                                 Missing cells=0
+                                                      No exact duplicates   PASS                                                             Duplicate members=0
+                                            No duplicate observation keys   PASS                                                                    Extra keys=0
+                                        Expected 36 Batch-Layer sequences   PASS                                                                    Sequences=36
+                       Expected 4,098 unique hourly fire-risk assessments   PASS                                                               Assessments=4,098
+                                        Expected Warning assessment count   PASS                                                         Warning assessments=156
+                                       Expected Critical assessment count   PASS                                                         Critical assessments=26
+                 Rain_Condition complete and within documented categories   PASS {'No Rain': 22096, 'Moderate Rain': 1063, 'Light Rain': 898, 'Heavy Rain': 406}
+                             Month derivable from Timestamp for every row   PASS                                                           Months present=[8, 9]
+
+EXTERNAL CONTEXT: RAIN CONDITION AND MONTH
+------------------------------------------
+Rain_Condition is a GENERATED climatological reconstruction (Stage 00), not a field measurement. Associations below are descriptive only and are properties of that reconstruction.
+
+Rain_Condition  Rows  Batches_Present  Mean_Temperature_C  Mean_Humidity_pct  Mean_Remaining_Drying_Time  Mean_Actual_Total_Drying_Time  Warning_Row_Share  Critical_Row_Share
+       No Rain 22096               12             51.0043            51.2993                     57.8466                       113.8284             0.0401              0.0064
+    Light Rain   898               12             51.1502            46.5186                     41.2723                       114.8175             0.0423              0.0167
+ Moderate Rain  1063               12             50.3530            51.8237                     52.9653                       116.5796             0.0066              0.0000
+    Heavy Rain   406               10             50.4447            52.7373                     56.8046                       116.2847             0.0123              0.0000
+
+Correlation of rain level (0-3) with:
+  Humidity_%: -0.0050
+  Temperature_C: -0.0572
+  Remaining_Drying_Time: -0.0489
+
+Month of the year (derived from Timestamp):
+ Month  Rows  Batches_Present  Mean_Temperature_C  Mean_Humidity_pct  Mean_Remaining_Drying_Time  Mean_Actual_Total_Drying_Time  Warning_Row_Share  Critical_Row_Share
+     8 16617               10             50.9671             51.546                     58.1989                       113.4794             0.0538              0.0076
+     9  7846                4             50.9826             50.375                     54.4882                       115.1808             0.0054              0.0038
+
+Months present: [8, 9]. The month effect cannot be estimated for months outside this range, and month is confounded with batch order in this dataset.
 
 STAGE 05 STATUS: PASS

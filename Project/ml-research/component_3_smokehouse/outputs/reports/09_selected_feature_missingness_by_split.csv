@@ -16,6 +16,8 @@ Train,Temperature_RollStd_30m,0,0.0
 Train,Humidity_RollStd_30m,0,0.0
 Train,Temperature_RollStd_60m,0,0.0
 Train,Humidity_RollStd_60m,0,0.0
+Train,Month,0,0.0
+Train,Rain_Level,0,0.0
 Validation,Smokehouse_ID,0,0.0
 Validation,Layer_ID,0,0.0
 Validation,Temperature_C,0,0.0
@@ -33,6 +35,8 @@ Validation,Temperature_RollStd_30m,0,0.0
 Validation,Humidity_RollStd_30m,0,0.0
 Validation,Temperature_RollStd_60m,0,0.0
 Validation,Humidity_RollStd_60m,0,0.0
+Validation,Month,0,0.0
+Validation,Rain_Level,0,0.0
 Test,Smokehouse_ID,0,0.0
 Test,Layer_ID,0,0.0
 Test,Temperature_C,0,0.0
@@ -50,3 +54,5 @@ Test,Temperature_RollStd_30m,0,0.0
 Test,Humidity_RollStd_30m,0,0.0
 Test,Temperature_RollStd_60m,0,0.0
 Test,Humidity_RollStd_60m,0,0.0
+Test,Month,0,0.0
+Test,Rain_Level,0,0.0

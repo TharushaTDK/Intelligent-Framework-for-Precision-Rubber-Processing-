@@ -4,22 +4,18 @@ CLASSIFICATION V2 - PHASE 3: BASELINE REPRODUCTION
 
 Purpose:
   Prove the V2 evaluation harness (common.py) reproduces the frozen
-  Stage-30 pooled classification evidence for XGBoost XGB_03, using the
+  Stage-30 pooled classification evidence for the Stage-29 XGBoost trial, using the
   SAME 5-fold GroupKFold-by-Batch_ID methodology, fold-local
   preprocessing, and fold-local balanced sample weights.
 
   This does NOT modify, re-save, or depend on src/30_group_cross_validation.py.
   It is an independent re-implementation that reads the same frozen inputs
   (Train+Validation splits, Stage-08 selected features, Stage-29 selected
-  XGB_03 configuration) and must arrive at matching numbers.
+  configuration) and must arrive at matching numbers.
 
-Reference (frozen Stage-30 pooled OOF, from
-outputs/reports/30_classification_group_cv_summary.csv):
-  Accuracy          = 0.9558441558441558
-  Balanced Accuracy = 0.7249685993484523
-  Macro F1          = 0.6452671121687584
-  Warning Recall    = 0.8564814814814815
-  Critical Recall   = 0.35507246376811596
+Reference: Stage-30 pooled OOF metrics, read from
+outputs/reports/30_classification_group_cv_summary.csv (re-generated
+whenever the feature set changes, e.g. after adding Month / Rain_Level).
 
 If pooled reproduction does not match within tolerance: STOP and report why.
 Test split is never read.
@@ -37,19 +33,28 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common  # noqa: E402
 
 
+_STAGE30 = pd.read_csv(
+    common.REPORT_DIR / "30_classification_group_cv_summary.csv"
+).iloc[0]
+
+if str(_STAGE30["Selected_Trial"]) != common.BASELINE_TRIAL:
+    raise RuntimeError(
+        "Stage-30 summary is for a different trial than Stage 29 selected."
+    )
+
 REFERENCE = {
-    "Accuracy": 0.9558441558441558,
-    "Balanced_Accuracy": 0.7249685993484523,
-    "Macro_F1": 0.6452671121687584,
-    "Warning_Recall": 0.8564814814814815,
-    "Critical_Recall": 0.35507246376811596,
+    "Accuracy": float(_STAGE30["Pooled_OOF_Accuracy"]),
+    "Balanced_Accuracy": float(_STAGE30["Pooled_OOF_Balanced_Accuracy"]),
+    "Macro_F1": float(_STAGE30["Pooled_OOF_Macro_F1"]),
+    "Warning_Recall": float(_STAGE30["Pooled_OOF_Warning_Recall"]),
+    "Critical_Recall": float(_STAGE30["Pooled_OOF_Critical_Recall"]),
 }
 TOLERANCE = 1e-6
 
 
 def run():
     print("=" * 78)
-    print("CLASSIFICATION V2 - PHASE 3: BASELINE REPRODUCTION (XGB_03)")
+    print(f"CLASSIFICATION V2 - PHASE 3: BASELINE REPRODUCTION ({common.BASELINE_TRIAL})")
     print("=" * 78)
 
     data = common.load_development()

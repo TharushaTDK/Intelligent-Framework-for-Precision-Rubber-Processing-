@@ -1,6 +1,6 @@
 Model,Split,Actual_Class,Predicted_Class,Count
-XGBoost,Train,Normal,Normal,15347
-XGBoost,Train,Normal,Warning,284
+XGBoost,Train,Normal,Normal,15329
+XGBoost,Train,Normal,Warning,302
 XGBoost,Train,Normal,Critical,15
 XGBoost,Train,Warning,Normal,0
 XGBoost,Train,Warning,Warning,480
@@ -8,11 +8,11 @@ XGBoost,Train,Warning,Critical,0
 XGBoost,Train,Critical,Normal,0
 XGBoost,Train,Critical,Warning,0
 XGBoost,Train,Critical,Critical,120
-XGBoost,Validation,Normal,Normal,3812
-XGBoost,Validation,Normal,Warning,161
+XGBoost,Validation,Normal,Normal,3806
+XGBoost,Validation,Normal,Warning,167
 XGBoost,Validation,Normal,Critical,0
-XGBoost,Validation,Warning,Normal,16
-XGBoost,Validation,Warning,Warning,150
+XGBoost,Validation,Warning,Normal,19
+XGBoost,Validation,Warning,Warning,147
 XGBoost,Validation,Warning,Critical,2
 XGBoost,Validation,Critical,Normal,9
 XGBoost,Validation,Critical,Warning,4

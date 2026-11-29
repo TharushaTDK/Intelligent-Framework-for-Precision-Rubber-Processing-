@@ -1,27 +1,243 @@
 {
   "stage": 33,
-  "status": "PASS",
+  "export_scope": "RESEARCH_ONLY",
+  "methodological_status": "PASS",
+  "deployment_performed": false,
+  "backend_files_written": false,
+  "backend_files_unchanged": true,
+  "operational_promotion_eligible": false,
+  "operational_promotion_blockers": [
+    "Classifier identity mismatch: research classifier is multiclass XGBClassifier XGB_04; active backend classifier is OrdinalFireRiskPipeline. XGB_04 must not replace it.",
+    "Input schema mismatch with backend contract: research-only features ['Smokehouse_Volume_m3', 'Month', 'Rain_Level']; backend-only features ['Layer_Area_m2']. Names, order and semantics must agree; no renaming or substitution is performed.",
+    "stage30_pooled_oof: Critical recall 0.34057971014492755 < 0.5 (or missing).",
+    "stage31_repeat_test: Critical recall 0.05555555555555555 < 0.5 (or missing).",
+    "No deployment authorization: this script has no deployment path. Any operational promotion requires a separate, explicitly authorized and validated deployment process."
+  ],
   "model_version": "component3-stage33-v1",
   "development_rows": 20405,
-  "final_test_used_for_fit": false,
-  "research_artifacts": {
-    "drying_time_pipeline": "D:\\SLIIT\\Research\\Projet Github\\Intelligent-Framework-for-Precision-Rubber-Processing-\\Project\\ml-research\\component_3_smokehouse\\artifacts\\pipelines\\drying_time_pipeline.pkl",
-    "fire_risk_pipeline": "D:\\SLIIT\\Research\\Projet Github\\Intelligent-Framework-for-Precision-Rubber-Processing-\\Project\\ml-research\\component_3_smokehouse\\artifacts\\pipelines\\fire_risk_pipeline.pkl"
+  "test_used_for_fit": false,
+  "regression": {
+    "model_family": "XGBoost",
+    "trial": "XGB_02",
+    "research_artifact": "D:\\SLIIT\\Research\\Projet Github\\Intelligent-Framework-for-Precision-Rubber-Processing-\\Project\\ml-research\\component_3_smokehouse\\artifacts\\pipelines\\drying_time_pipeline.pkl",
+    "research_artifact_sha256": "a60c8e8a193fc097f2576deced7761e192d8977577c44bef94f68357471abbf1",
+    "stage31_repeat_test": {
+      "selected_family": "XGBoost",
+      "selected_trial": "XGB_02",
+      "MAE": 3.8260340433515254,
+      "RMSE": 4.395114623084375,
+      "R2": 0.9827989835975508,
+      "negative_predictions": 12,
+      "predictions_above_development_target_max": 0
+    }
   },
-  "backend_artifacts": {
-    "drying_time_pipeline": "D:\\SLIIT\\Research\\Projet Github\\Intelligent-Framework-for-Precision-Rubber-Processing-\\Project\\backend\\app\\ml\\component_3_smokehouse\\drying_time_pipeline.pkl",
-    "fire_risk_pipeline": "D:\\SLIIT\\Research\\Projet Github\\Intelligent-Framework-for-Precision-Rubber-Processing-\\Project\\backend\\app\\ml\\component_3_smokehouse\\fire_risk_pipeline.pkl",
-    "metadata": "D:\\SLIIT\\Research\\Projet Github\\Intelligent-Framework-for-Precision-Rubber-Processing-\\Project\\backend\\app\\ml\\component_3_smokehouse\\component3_model_metadata.json",
-    "inference_contract": "D:\\SLIIT\\Research\\Projet Github\\Intelligent-Framework-for-Precision-Rubber-Processing-\\Project\\backend\\app\\ml\\component_3_smokehouse\\component3_inference_contract.json"
+  "classification": {
+    "classifier_identity": {
+      "model_family": "XGBoost",
+      "trial": "XGB_04",
+      "estimator_class": "XGBClassifier",
+      "objective": "multi:softprob",
+      "classifier_type": "multiclass_argmax",
+      "is_ordinal": false
+    },
+    "research_artifact": "D:\\SLIIT\\Research\\Projet Github\\Intelligent-Framework-for-Precision-Rubber-Processing-\\Project\\ml-research\\component_3_smokehouse\\artifacts\\pipelines\\fire_risk_pipeline.pkl",
+    "research_artifact_sha256": "c79b1cc2062a6c4b9f14214aa915120d00d3f56548ee4f2b3f29fec00598fcbf",
+    "stage31_repeat_test": {
+      "selected_family": "XGBoost",
+      "selected_trial": "XGB_04",
+      "Accuracy": 0.9181862986692952,
+      "Balanced_Accuracy": 0.6518572810550423,
+      "Macro_Precision": 0.8208279631769765,
+      "Macro_Recall": 0.6518572810550423,
+      "Macro_F1": 0.5639322043185914,
+      "Warning_Recall": 0.9826388888888888,
+      "Critical_Recall": 0.05555555555555555,
+      "Warning_Reference_0_80_Pass": true,
+      "Critical_Reference_0_50_Pass": false
+    },
+    "guardrail_evidence": {
+      "stage30_pooled_oof": {
+        "Warning_Recall": 0.8595679012345679,
+        "Critical_Recall": 0.34057971014492755,
+        "Warning_Guardrail_Pass": true,
+        "Critical_Guardrail_Pass": false
+      },
+      "stage31_repeat_test": {
+        "Warning_Recall": 0.9826388888888888,
+        "Critical_Recall": 0.05555555555555555,
+        "Warning_Guardrail_Pass": true,
+        "Critical_Guardrail_Pass": false
+      }
+    },
+    "critical_detection_limitation": true,
+    "operational_critical_alarm_eligible": false
   },
-  "hashes": {
-    "drying_time_pipeline_sha256": "5bc446c3802d3d1d8f4eb997253eee1095410c4ed43edac743990dc8f928fdd6",
-    "fire_risk_pipeline_sha256": "8f375f81b16213e5bde09a6f4519e65db2bb872f4b1f076f4565ae4af6a601aa"
+  "research_inference_contract": {
+    "scope": "RESEARCH_ONLY_NOT_DEPLOYED",
+    "ordered_raw_features": [
+      "Smokehouse_ID",
+      "Layer_ID",
+      "Temperature_C",
+      "Humidity_%",
+      "Elapsed_Drying_Hours",
+      "Number_of_Sheets",
+      "Smokehouse_Volume_m3",
+      "Temperature_Rate_per_10min",
+      "Humidity_Rate_per_10min",
+      "Temperature_Change_30m",
+      "Humidity_Change_30m",
+      "Temperature_Change_60m",
+      "Humidity_Change_60m",
+      "Temperature_RollStd_30m",
+      "Humidity_RollStd_30m",
+      "Temperature_RollStd_60m",
+      "Humidity_RollStd_60m",
+      "Month",
+      "Rain_Level"
+    ],
+    "categorical_features": [
+      "Smokehouse_ID",
+      "Layer_ID"
+    ],
+    "numeric_features": [
+      "Temperature_C",
+      "Humidity_%",
+      "Elapsed_Drying_Hours",
+      "Number_of_Sheets",
+      "Smokehouse_Volume_m3",
+      "Temperature_Rate_per_10min",
+      "Humidity_Rate_per_10min",
+      "Temperature_Change_30m",
+      "Humidity_Change_30m",
+      "Temperature_Change_60m",
+      "Humidity_Change_60m",
+      "Temperature_RollStd_30m",
+      "Humidity_RollStd_30m",
+      "Temperature_RollStd_60m",
+      "Humidity_RollStd_60m",
+      "Month",
+      "Rain_Level"
+    ],
+    "transformed_feature_order": [
+      "Temperature_C",
+      "Humidity_%",
+      "Elapsed_Drying_Hours",
+      "Number_of_Sheets",
+      "Smokehouse_Volume_m3",
+      "Temperature_Rate_per_10min",
+      "Humidity_Rate_per_10min",
+      "Temperature_Change_30m",
+      "Humidity_Change_30m",
+      "Temperature_Change_60m",
+      "Humidity_Change_60m",
+      "Temperature_RollStd_30m",
+      "Humidity_RollStd_30m",
+      "Temperature_RollStd_60m",
+      "Humidity_RollStd_60m",
+      "Month",
+      "Rain_Level",
+      "Smokehouse_ID_SH01",
+      "Smokehouse_ID_SH02",
+      "Layer_ID_L1",
+      "Layer_ID_L2",
+      "Layer_ID_L3"
+    ],
+    "preprocessing_inside_pipeline": "Median imputation + StandardScaler (numeric); OneHotEncoder(handle_unknown='ignore') (categorical); fitted on Development (Train + Validation) only",
+    "temporal_feature_note": "Stage-07 temporal/rolling features are not built inside the pipelines and must be constructed before inference.",
+    "classification_output": {
+      "classifier_identity": {
+        "model_family": "XGBoost",
+        "trial": "XGB_04",
+        "estimator_class": "XGBClassifier",
+        "objective": "multi:softprob",
+        "classifier_type": "multiclass_argmax",
+        "is_ordinal": false
+      },
+      "class_mapping": {
+        "Normal": 0,
+        "Warning": 1,
+        "Critical": 2
+      }
+    },
+    "backend_compatibility": {
+      "active_backend_classifier_class": "OrdinalFireRiskPipeline",
+      "classifier_identity_compatible": false,
+      "schema_compatible": false,
+      "research_only_features": [
+        "Smokehouse_Volume_m3",
+        "Month",
+        "Rain_Level"
+      ],
+      "backend_only_features": [
+        "Layer_Area_m2"
+      ]
+    }
   },
-  "stage31_reproduction": {
-    "regression": true,
-    "classification": true
+  "protected_backend_hashes": {
+    "D:\\SLIIT\\Research\\Projet Github\\Intelligent-Framework-for-Precision-Rubber-Processing-\\Project\\backend\\app\\ml\\component_3_smokehouse\\drying_time_pipeline.pkl": "5bc446c3802d3d1d8f4eb997253eee1095410c4ed43edac743990dc8f928fdd6",
+    "D:\\SLIIT\\Research\\Projet Github\\Intelligent-Framework-for-Precision-Rubber-Processing-\\Project\\backend\\app\\ml\\component_3_smokehouse\\fire_risk_pipeline.pkl": "61b4304b082672e9b7e0f91620e9854cac1abaabefd345a190e375110983083b",
+    "D:\\SLIIT\\Research\\Projet Github\\Intelligent-Framework-for-Precision-Rubber-Processing-\\Project\\backend\\app\\ml\\component_3_smokehouse\\component3_model_metadata.json": "6514d333e90dd88e3568b7830cbb437e31e1bf2541db041bd063afb4c81240e5",
+    "D:\\SLIIT\\Research\\Projet Github\\Intelligent-Framework-for-Precision-Rubber-Processing-\\Project\\backend\\app\\ml\\component_3_smokehouse\\component3_inference_contract.json": "298891f8fe6d4c7e19e34cc87c8f6e3bc24824e5376ad930c68cf93c2e3c29e8",
+    "D:\\SLIIT\\Research\\Projet Github\\Intelligent-Framework-for-Precision-Rubber-Processing-\\Project\\backend\\app\\ml\\component_3_smokehouse\\feature_builder.py": "e489e99d110cd647c18aa89a8a3a0f6ae561b040f964b46d4335e597fcf5aa71",
+    "D:\\SLIIT\\Research\\Projet Github\\Intelligent-Framework-for-Precision-Rubber-Processing-\\Project\\backend\\app\\ml\\component_3_smokehouse\\model_loader.py": "0597b77c370239d76098e069b9854acdd15384ddadaaa0edd26afb2ca2814e88",
+    "D:\\SLIIT\\Research\\Projet Github\\Intelligent-Framework-for-Precision-Rubber-Processing-\\Project\\backend\\app\\ml\\component_3_smokehouse\\ordinal_fire_risk_pipeline.py": "9f07ad9d424d806c2938675f13440ced33ab85c85173e24b2b10495c41eb197a"
   },
-  "critical_class_limitation_preserved": true,
-  "next_phase": "FastAPI backend integration"
+  "software_environment": {
+    "python": "3.13.5",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "sklearn": "1.9.1",
+    "xgboost": "3.4.1",
+    "pandas": "3.0.6",
+    "numpy": "2.5.3"
+  },
+  "checks": [
+    {
+      "Check": "Preflight research-export integrity",
+      "Status": "PASS"
+    },
+    {
+      "Check": "Stage 31 methodological status",
+      "Status": "PASS"
+    },
+    {
+      "Check": "Stage 32 methodological status",
+      "Status": "PASS"
+    },
+    {
+      "Check": "Research classifier identity: multiclass XGB_04 (not ordinal)",
+      "Status": "PASS"
+    },
+    {
+      "Check": "Transformed contract: 22 features incl. Smokehouse_Volume_m3, Month, Rain_Level",
+      "Status": "PASS"
+    },
+    {
+      "Check": "In-memory pipelines reproduce Stage 31",
+      "Status": "PASS"
+    },
+    {
+      "Check": "Reloaded research artifacts reproduce Stage 31",
+      "Status": "PASS"
+    },
+    {
+      "Check": "Protected backend files unchanged",
+      "Status": "PASS"
+    },
+    {
+      "Check": "No backend write path in this script",
+      "Status": "PASS"
+    },
+    {
+      "Check": "Operational promotion eligible (reported separately)",
+      "Status": "NOT_ELIGIBLE"
+    },
+    {
+      "Check": "Warning recall >= 0.80 (Stage 30 and Stage 31)",
+      "Status": "PASS"
+    },
+    {
+      "Check": "Critical recall >= 0.50 (Stage 30 and Stage 31)",
+      "Status": "FAIL"
+    }
+  ]
 }

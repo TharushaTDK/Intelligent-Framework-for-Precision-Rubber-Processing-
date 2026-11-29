@@ -26,35 +26,35 @@ Critical: 45.12777778
 OVERALL RESULTS
 ---------------
               Model      Split  Accuracy  Balanced_Accuracy  Macro_Precision  Macro_Recall  Macro_F1  Weighted_F1
-Logistic_Regression      Train  0.963191           0.892351         0.690984      0.892351  0.762652     0.969296
-Logistic_Regression Validation  0.957201           0.685744         0.832329      0.685744  0.638684     0.961500
+Logistic_Regression      Train  0.963930           0.901613         0.688755      0.901613  0.765394     0.969783
+Logistic_Regression Validation  0.936042           0.656693         0.797287      0.656693  0.545005     0.946190
 
 VALIDATION PER-CLASS RESULTS
 ----------------------------
               Model      Split    Class  Precision   Recall       F1  Support
-Logistic_Regression Validation   Normal   0.993760 0.961993 0.977619     3973
-Logistic_Regression Validation  Warning   0.503226 0.928571 0.652720      168
-Logistic_Regression Validation Critical   1.000000 0.166667 0.285714       18
+Logistic_Regression Validation   Normal   0.995726 0.938334 0.966179     3973
+Logistic_Regression Validation  Warning   0.396135 0.976190 0.563574      168
+Logistic_Regression Validation Critical   1.000000 0.055556 0.105263       18
 
 BASELINE COMPARISON
 -------------------
 Most-Frequent Validation Macro-F1: 0.325709
 Stratified Validation Macro-F1: 0.343550
-Logistic Regression Validation Macro-F1: 0.638684
-Macro-F1 change vs Most-Frequent: +0.312975
-Macro-F1 change vs Stratified: +0.295134
+Logistic Regression Validation Macro-F1: 0.545005
+Macro-F1 change vs Most-Frequent: +0.219296
+Macro-F1 change vs Stratified: +0.201455
 
 SAFETY-SENSITIVE VALIDATION PERFORMANCE
 ---------------------------------------
-Warning Recall: 0.928571
-Critical Recall: 0.166667
-Warning F1: 0.652720
-Critical F1: 0.285714
+Warning Recall: 0.976190
+Critical Recall: 0.055556
+Warning F1: 0.563574
+Critical F1: 0.105263
 
 GENERALIZATION
 --------------
-Train Macro-F1 - Validation Macro-F1: +0.123967
-Train Balanced Accuracy - Validation Balanced Accuracy: +0.206607
+Train Macro-F1 - Validation Macro-F1: +0.220389
+Train Balanced Accuracy - Validation Balanced Accuracy: +0.244920
 
 INTERPRETATION
 --------------
@@ -78,14 +78,14 @@ Stage 23 will train a weighted Random Forest classifier using the same frozen fe
 PASS / FAIL CHECKS
 ------------------
                                          Check Status                                                                                       Details
-              Expected Train/Validation shapes   PASS                                                      Train=(16246, 20); Validation=(4159, 20)
+              Expected Train/Validation shapes   PASS                                                      Train=(16246, 22); Validation=(4159, 22)
                  Expected three target classes   PASS                                                                     Normal, Warning, Critical
 Stage-21 Logistic Regression strategy verified   PASS                                                                       class_weight='balanced'
            Balanced weights reproduce Stage 21   PASS {'Normal': 0.34611615322340106, 'Warning': 11.281944444444445, 'Critical': 45.12777777777778}
                     Model fitted on Train only   PASS                                                          Validation used for evaluation only.
                         No resampling or SMOTE   PASS                                                                 class_weight='balanced' only.
                       No hyperparameter tuning   PASS                                                  One fixed Logistic Regression configuration.
-               Model converged before max_iter   PASS                                                                 Iterations=439; max_iter=5000
+               Model converged before max_iter   PASS                                                                 Iterations=444; max_iter=5000
                        All probabilities valid   PASS                                                 Probabilities finite, within [0,1], sum to 1.
                     All overall metrics finite   PASS                                                        Train and Validation metrics verified.
      All three classes predicted on Validation   PASS                                                                     Critical, Normal, Warning

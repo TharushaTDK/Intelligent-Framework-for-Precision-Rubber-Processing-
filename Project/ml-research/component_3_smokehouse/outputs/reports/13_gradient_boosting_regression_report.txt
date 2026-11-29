@@ -23,39 +23,39 @@ random_state: 42
 RESULTS
 -------
      Split      MAE     RMSE       R2  Negative_Predictions  Predictions_Above_126h
-     Train 1.269878 1.623897 0.997618                     0                       0
-Validation 4.149714 5.204995 0.976764                    12                       0
+     Train 1.263083 1.609023 0.997661                     0                       0
+Validation 4.178646 5.258172 0.976287                    14                       0
 
 COMPARISON WITH PREVIOUS MODELS
 -------------------------------
-Full Linear Validation MAE: 7.853900 h
-Random Forest Validation MAE: 5.066943 h
-Gradient Boosting Validation MAE: 4.149714 h
-MAE improvement vs Full Linear: 47.163652%
-MAE improvement vs Random Forest: 18.102220%
-RMSE improvement vs Random Forest: 17.061098%
-R² change vs Random Forest: +0.010543
+Full Linear Validation MAE: 7.970603 h
+Random Forest Validation MAE: 5.118458 h
+Gradient Boosting Validation MAE: 4.178646 h
+MAE improvement vs Full Linear: 47.574276%
+MAE improvement vs Random Forest: 18.361229%
+RMSE improvement vs Random Forest: 17.305846%
+R² change vs Random Forest: +0.010964
 Beats Random Forest by Validation MAE: True
 
 GENERALIZATION GAP
 ------------------
-Validation MAE - Train MAE: 2.879836 h
-Validation RMSE - Train RMSE: 3.581098 h
-Train R² - Validation R²: 0.020854
+Validation MAE - Train MAE: 2.915564 h
+Validation RMSE - Train RMSE: 3.649149 h
+Train R² - Validation R²: 0.021374
 
 TOP 10 FEATURE IMPORTANCES
 --------------------------
  Rank              Feature  Importance
-    1 Elapsed_Drying_Hours    0.673564
-    2           Humidity_%    0.307175
-    3     Number_of_Sheets    0.014368
-    4        Temperature_C    0.002044
-    5   Smokehouse_ID_SH01    0.000755
-    6  Humidity_Change_60m    0.000553
-    7 Smokehouse_Volume_m3    0.000424
-    8   Smokehouse_ID_SH02    0.000366
-    9          Layer_ID_L1    0.000320
-   10          Layer_ID_L3    0.000192
+    1 Elapsed_Drying_Hours    0.673493
+    2           Humidity_%    0.307190
+    3     Number_of_Sheets    0.014304
+    4        Temperature_C    0.002047
+    5   Smokehouse_ID_SH01    0.000749
+    6  Humidity_Change_60m    0.000565
+    7 Smokehouse_Volume_m3    0.000416
+    8   Smokehouse_ID_SH02    0.000351
+    9          Layer_ID_L1    0.000345
+   10          Layer_ID_L3    0.000194
 
 INTERPRETATION CAUTION
 ----------------------
@@ -73,13 +73,13 @@ LEAKAGE PROTECTION
 PASS / FAIL CHECKS
 ------------------
                              Check Status                                                   Details
-              Expected Train shape   PASS                                         Shape=(16246, 20)
-         Expected Validation shape   PASS                                          Shape=(4159, 20)
+              Expected Train shape   PASS                                         Shape=(16246, 22)
+         Expected Validation shape   PASS                                          Shape=(4159, 22)
 No missing/non-finite model inputs   PASS                               Stage-10 matrices verified.
-        Previous benchmarks loaded   PASS        FullLinear MAE=7.853900; RandomForest MAE=5.066943
+        Previous benchmarks loaded   PASS        FullLinear MAE=7.970603; RandomForest MAE=5.118458
       Prediction lengths preserved   PASS                            Train=16,246; Validation=4,159
             All predictions finite   PASS                           No NaN or infinite predictions.
-         Feature importances valid   PASS                Features=20; Importance sum=1.000000000000
+         Feature importances valid   PASS                Features=22; Importance sum=1.000000000000
         Model fitted on Train only   PASS                      Validation used only for evaluation.
 No hyperparameter tuning performed   PASS Single fixed configuration; Stage 18 reserved for tuning.
              Final Test not loaded   PASS      Only Test file existence checked; contents not read.

@@ -2,6 +2,13 @@ from pathlib import Path
 import hashlib
 import pandas as pd
 
+from external_context import (
+    RAIN_COLUMN,
+    month_of_year,
+    rain_distribution,
+    rain_structure_checks,
+)
+
 
 # ============================================================
 # COMPONENT 3 - STAGE 01: DATA UNDERSTANDING
@@ -90,6 +97,16 @@ BATCH_LAYER_PATH = (
     / "01_batch_layer_structure.csv"
 )
 
+RAIN_DISTRIBUTION_PATH = (
+    REPORT_DIR
+    / "01_rain_condition_distribution.csv"
+)
+
+MONTH_DISTRIBUTION_PATH = (
+    REPORT_DIR
+    / "01_month_distribution.csv"
+)
+
 
 # ============================================================
 # 3. EXPECTED FINAL SCHEMA
@@ -114,7 +131,13 @@ EXPECTED_COLUMNS = [
     "Fire_Risk_Label",
     "Fire_Risk_Assessment_Timestamp",
     "Smokehouse_Volume_m3",
+    "Rain_Condition",
 ]
+
+# Rain_Condition (external weather, added by Stage 00) is a
+# GENERATED climatological reconstruction - see
+# src/00_add_rain_condition.py. Month of the year is derived from
+# Timestamp and needs no raw column.
 
 # Smokehouse_Volume_m3 is a fixed
 # smokehouse-level property. Current experimental scenario values
@@ -386,6 +409,59 @@ volume_checks = [
 volume_checks_pass = all(
     passed
     for _, passed in volume_checks
+)
+
+
+# ============================================================
+# 8C. EXTERNAL CONTEXT: RAIN CONDITION AND MONTH
+# ============================================================
+#
+# Structural understanding only (no target use).
+
+rain_checks = rain_structure_checks(
+    df
+)
+
+rain_checks_pass = all(
+    passed
+    for _, passed in rain_checks
+)
+
+rain_distribution_df = rain_distribution(
+    df
+)
+
+rain_distribution_df.to_csv(
+    RAIN_DISTRIBUTION_PATH,
+    index=False,
+)
+
+month_distribution_df = (
+    pd.DataFrame({
+        "Month": month_of_year(df["Timestamp"]),
+        "Batch_ID": df["Batch_ID"],
+        "Rain": df[RAIN_COLUMN] != "No Rain",
+    })
+    .groupby("Month")
+    .agg(
+        Rows=("Batch_ID", "size"),
+        Batches_Present=("Batch_ID", "nunique"),
+        Rain_Row_Share=("Rain", "mean"),
+    )
+    .reset_index()
+)
+
+month_distribution_df["Month"] = (
+    month_distribution_df["Month"].astype(int)
+)
+
+month_distribution_df["Rain_Row_Share"] = (
+    month_distribution_df["Rain_Row_Share"].round(6)
+)
+
+month_distribution_df.to_csv(
+    MONTH_DISTRIBUTION_PATH,
+    index=False,
 )
 
 
@@ -1206,10 +1282,40 @@ with open(
     )
 
     report.write(
+        "\nEXTERNAL CONTEXT (RAIN CONDITION AND MONTH)\n"
+        "-------------------------------------------\n"
+        "- Rain_Condition is a GENERATED climatological "
+        "reconstruction of outdoor rain at the site (Stage 00), "
+        "not a field measurement.\n"
+        "- Month of the year is derived from Timestamp in Stage 07; "
+        "no separate raw column exists.\n"
+        "- The dataset covers only the months listed below, so a "
+        "month effect cannot be learned for other months.\n\n"
+    )
+
+    report.write(
+        "Rain_Condition distribution:\n"
+        + rain_distribution_df.to_string(index=False)
+        + "\n\nMonth coverage:\n"
+        + month_distribution_df.to_string(index=False)
+        + "\n\n"
+    )
+
+    for check_name, passed in rain_checks:
+        report.write(
+            f"[{'PASS' if passed else 'FAIL'}] {check_name}\n"
+        )
+
+    report.write(
+        f"\nRain / month structural checks: "
+        f"{'PASS' if rain_checks_pass else 'FAIL'}\n"
+    )
+
+    report.write(
         "\nSTAGE 01 STATUS: "
         + (
             "COMPLETE AFTER REVIEW\n"
-            if schema_matches and volume_checks_pass
+            if schema_matches and volume_checks_pass and rain_checks_pass
             else "FAILED - SCHEMA OR VOLUME CHECK FAILURE\n"
         )
     )
@@ -1241,9 +1347,9 @@ print(
     "\nNo raw data was modified."
 )
 
-if not (schema_matches and volume_checks_pass):
+if not (schema_matches and volume_checks_pass and rain_checks_pass):
     raise RuntimeError(
         "Stage 01 failed: the dataset schema or the "
-        "Smokehouse_Volume_m3 structural checks did not pass. "
+        "Smokehouse_Volume_m3 / Rain_Condition structural checks did not pass. "
         "See 01_dataset_overview.txt."
     )

@@ -11,27 +11,27 @@ BASELINES
 ---------
 1. Dummy_Mean: predicts the Train target mean.
 2. Elapsed_Only_Linear: linear regression using only Elapsed_Drying_Hours.
-3. Full_Linear: linear regression using all 20 Stage-10 transformed predictors.
+3. Full_Linear: linear regression using all 22 Stage-10 transformed predictors.
 
 VALIDATION RESULTS
 ------------------
               Model       MAE      RMSE        R2  Negative_Predictions  Predictions_Above_126h
          Dummy_Mean 29.370335 34.175287 -0.001715                     0                       0
 Elapsed_Only_Linear  9.972340 10.369823  0.907772                   174                       0
-        Full_Linear  7.853900  8.874091  0.932459                    53                      33
+        Full_Linear  7.970603  9.227882  0.926966                    81                      29
 
 VALIDATION MAE IMPROVEMENTS
 ---------------------------
 Elapsed-only vs Dummy: 66.0462%
-Full Linear vs Elapsed-only: 21.2432%
-Full Linear vs Dummy: 73.2591%
+Full Linear vs Elapsed-only: 20.0729%
+Full Linear vs Dummy: 72.8617%
 
 BENCHMARK FOR LATER MODEL COMPARISON
 ------------------------------------
 Model: Full_Linear
-Validation MAE: 7.853900 h
-Validation RMSE: 8.874091 h
-Validation R²: 0.932459
+Validation MAE: 7.970603 h
+Validation RMSE: 9.227882 h
+Validation R²: 0.926966
 
 INTERPRETATION NOTE
 -------------------
@@ -47,16 +47,16 @@ LEAKAGE PROTECTION
 
 INPUT FINGERPRINTS
 ------------------
-X Train SHA-256: 03a82d5295c4f4f386010cc59a7f8e7dcb9c79c4f76c5d7f4d9203cf19544d0f
-X Validation SHA-256: de6d68cecedb7c136d558c3ffdf2b91627471e701a045c03a07b2f9724983c5f
+X Train SHA-256: 7f12cf2c5ff00007c1a419700ab06d728078bb262e84be338612873aea7dcbc0
+X Validation SHA-256: 5e93fe60da190cee96f9c9454275dff09106192cc39761b2d3a8d9f36ffe5a12
 y Train SHA-256: bcd135b03af81e68c1af5eae31519075089e1c1540ae7733757ba0d78bfe3df1
 y Validation SHA-256: 88017e275b84848b9a61052a2b2f89f88b1291b6627f10341e076e18b1fe0db9
 
 PASS / FAIL CHECKS
 ------------------
                                     Check Status                                                                          Details
-                     Expected Train shape   PASS                                                                Shape=(16246, 20)
-                Expected Validation shape   PASS                                                                 Shape=(4159, 20)
+                     Expected Train shape   PASS                                                                Shape=(16246, 22)
+                Expected Validation shape   PASS                                                                 Shape=(4159, 22)
        No missing/non-finite model inputs   PASS                                          Stage-10 model-ready matrices verified.
 Dummy prediction equals Train target mean   PASS                                                      Train target mean=56.752155
 All validation prediction lengths correct   PASS                                                                    Expected=4159

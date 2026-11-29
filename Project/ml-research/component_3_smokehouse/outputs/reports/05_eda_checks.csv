@@ -1,7 +1,7 @@
 Check,Status,Details
 Expected row count,PASS,"Rows=24,463"
-Processed dataset SHA-256 matches Stage-04 output,PASS,ebd4d8f5bff0b1bc582fd24b15a7e1c8abf6ce31b4b38131e914ebadcf4d25a1
-Expected 18-column schema,PASS,Columns=18
+Processed dataset SHA-256 matches Stage-04 output,PASS,4cffa16bb136af7191c1ccae2b2e5e028100ac849a35e47d753213bd376a2e2e
+Expected 19-column schema,PASS,Columns=19
 "Volume fixed per smokehouse (SH01=33.08, SH02=39.60; UNVERIFIED scenario)",PASS,"{'SH01': 33.08, 'SH02': 39.6}"
 Volume constant across batches and layers,PASS,"Max unique per smokehouse: batches=1, layers=1"
 Preprocessed dataset has no missing cells,PASS,Missing cells=0
@@ -11,3 +11,5 @@ Expected 36 Batch-Layer sequences,PASS,Sequences=36
 "Expected 4,098 unique hourly fire-risk assessments",PASS,"Assessments=4,098"
 Expected Warning assessment count,PASS,Warning assessments=156
 Expected Critical assessment count,PASS,Critical assessments=26
+Rain_Condition complete and within documented categories,PASS,"{'No Rain': 22096, 'Moderate Rain': 1063, 'Light Rain': 898, 'Heavy Rain': 406}"
+Month derivable from Timestamp for every row,PASS,"Months present=[8, 9]"

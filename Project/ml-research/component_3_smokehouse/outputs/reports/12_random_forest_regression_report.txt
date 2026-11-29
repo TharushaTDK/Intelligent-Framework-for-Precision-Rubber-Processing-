@@ -22,41 +22,41 @@ n_jobs: -1
 RESULTS
 -------
      Split      MAE     RMSE       R2  Negative_Predictions  Predictions_Above_126h
-     Train 0.119377 0.206784 0.999961                     0                       0
-Validation 5.066943 6.275698 0.966221                     0                       0
+     Train 0.118738 0.204855 0.999962                     0                       0
+Validation 5.118458 6.358578 0.965323                     0                       0
 
 COMPARISON WITH STAGE-11 FULL LINEAR BASELINE
 ---------------------------------------------
-Full Linear Validation MAE: 7.853900 h
-Random Forest Validation MAE: 5.066943 h
-MAE improvement: 35.485005%
-Full Linear Validation RMSE: 8.874091 h
-Random Forest Validation RMSE: 6.275698 h
-RMSE improvement: 29.280673%
-Full Linear Validation R²: 0.932459
-Random Forest Validation R²: 0.966221
-R² change: +0.033762
+Full Linear Validation MAE: 7.970603 h
+Random Forest Validation MAE: 5.118458 h
+MAE improvement: 35.783301%
+Full Linear Validation RMSE: 9.227882 h
+Random Forest Validation RMSE: 6.358578 h
+RMSE improvement: 31.093857%
+Full Linear Validation R²: 0.926966
+Random Forest Validation R²: 0.965323
+R² change: +0.038357
 Beats Full Linear by Validation MAE: True
 
 GENERALIZATION GAP
 ------------------
-Validation MAE - Train MAE: 4.947566 h
-Validation RMSE - Train RMSE: 6.068914 h
-Train R² - Validation R²: 0.033740
+Validation MAE - Train MAE: 4.999719 h
+Validation RMSE - Train RMSE: 6.153722 h
+Train R² - Validation R²: 0.034639
 
 TOP 10 FEATURE IMPORTANCES
 --------------------------
  Rank              Feature  Importance
-    1 Elapsed_Drying_Hours    0.810407
-    2           Humidity_%    0.171857
-    3     Number_of_Sheets    0.011098
-    4   Smokehouse_ID_SH01    0.001374
-    5   Smokehouse_ID_SH02    0.001222
-    6 Smokehouse_Volume_m3    0.001164
-    7          Layer_ID_L3    0.001088
-    8        Temperature_C    0.000489
-    9  Humidity_Change_60m    0.000274
-   10          Layer_ID_L1    0.000233
+    1 Elapsed_Drying_Hours    0.810362
+    2           Humidity_%    0.171831
+    3     Number_of_Sheets    0.011018
+    4   Smokehouse_ID_SH01    0.001392
+    5 Smokehouse_Volume_m3    0.001170
+    6   Smokehouse_ID_SH02    0.001155
+    7          Layer_ID_L3    0.001071
+    8        Temperature_C    0.000480
+    9  Humidity_Change_60m    0.000269
+   10          Layer_ID_L1    0.000228
 
 INTERPRETATION CAUTION
 ----------------------
@@ -73,13 +73,13 @@ LEAKAGE PROTECTION
 PASS / FAIL CHECKS
 ------------------
                                 Check Status                                                    Details
-                 Expected Train shape   PASS                                          Shape=(16246, 20)
-            Expected Validation shape   PASS                                           Shape=(4159, 20)
+                 Expected Train shape   PASS                                          Shape=(16246, 22)
+            Expected Validation shape   PASS                                           Shape=(4159, 22)
    No missing/non-finite model inputs   PASS                                Stage-10 matrices verified.
-Stage-11 Full Linear benchmark loaded   PASS                   MAE=7.853900; RMSE=8.874091; R2=0.932459
+Stage-11 Full Linear benchmark loaded   PASS                   MAE=7.970603; RMSE=9.227882; R2=0.926966
          Prediction lengths preserved   PASS                             Train=16,246; Validation=4,159
                All predictions finite   PASS                            No NaN or infinite predictions.
-            Feature importances valid   PASS                 Features=20; Importance sum=1.000000000000
+            Feature importances valid   PASS                 Features=22; Importance sum=1.000000000000
            Model fitted on Train only   PASS                       Validation used only for evaluation.
    No hyperparameter tuning performed   PASS Fixed untuned configuration; tuning reserved for Stage 18.
                 Final Test not loaded   PASS       Only Test file existence checked; contents not read.

@@ -31,7 +31,7 @@ export default function PredictionResult() {
 
   if (!batch || !selectedLayer || !lastReading) {
     return (
-      <SafeAreaView style={styles.root} edges={['top', 'bottom']}>
+      <SafeAreaView style={styles.root} edges={['top']}>
         <View style={styles.emptyState}>
           <Text style={styles.emptyTitle}>No prediction available</Text>
           <SecondaryButton
@@ -55,7 +55,7 @@ export default function PredictionResult() {
   ];
 
   return (
-    <SafeAreaView style={styles.root} edges={['top', 'bottom']}>
+    <SafeAreaView style={styles.root} edges={['top']}>
       <Pressable
         accessibilityRole="button"
         onPress={() => router.back()}

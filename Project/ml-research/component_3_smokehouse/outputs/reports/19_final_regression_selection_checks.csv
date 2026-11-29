@@ -2,10 +2,10 @@ Check,Status,Details
 Exactly two tuned finalists available,PASS,Finalists=2
 Expected finalist families available,PASS,"Gradient_Boosting, XGBoost"
 Selection metrics finite,PASS,"MAE, RMSE, R² and generalization values verified."
-Selected model has best tuned Validation MAE,PASS,Gradient_Boosting: MAE=4.102382
-Selection matches Stage-18 validation leader,PASS,Stage18=Gradient_Boosting/GB_02; Stage19=Gradient_Boosting/GB_02
-Selected model artifact class valid,PASS,GradientBoostingRegressor
-Selected artifact copied without modification,PASS,SHA256=1ed0f8d25f7148a8be64808176ef69a18e0d71d174397af20b7736cfea7740ed
+Selected model has best tuned Validation MAE,PASS,XGBoost: MAE=4.026606
+Selection matches Stage-18 validation leader,PASS,Stage18=XGBoost/XGB_02; Stage19=XGBoost/XGB_02
+Selected model artifact class valid,PASS,XGBRegressor
+Selected artifact copied without modification,PASS,SHA256=75720453a338147ab7ecfb04498225920699dd9354aed6c28977afd71144ee9a
 No model training performed,PASS,Stage 19 loads and copies the selected Stage-18 artifact only.
 No hyperparameter tuning performed,PASS,Stage 18 tuning evidence reused.
 Final Test not loaded,PASS,Only Test file existence checked; contents not read.

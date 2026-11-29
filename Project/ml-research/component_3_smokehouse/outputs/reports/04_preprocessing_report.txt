@@ -6,18 +6,18 @@ OVERALL STATUS: PASS
 RAW DATASET PRESERVATION
 ------------------------
 Raw dataset: Component3_Dataset.csv
-Raw SHA-256: 5ee06510b578df79311d92492e0aba29354e1b43e304560d927b03b745a5aa1c
+Raw SHA-256: bc4100608b25e4151ff9c4a0cce40bae32726735f9d509c257b0ad895d352f41
 Raw rows: 24,463
-Raw columns: 18
+Raw columns: 19
 
 VALIDATED (PRE-IMPUTATION) SNAPSHOT
 ------------------------------------
-A structurally validated snapshot is saved after raw-identity verification, type parsing, chronological sorting, and initial missingness recording, but BEFORE LOCF sensor imputation or derived-field reconstruction. It contains all 18 dataset columns, including Smokehouse_Volume_m3. It is a traceability artifact only and is not consumed by Stage 07+.
+A structurally validated snapshot is saved after raw-identity verification, type parsing, chronological sorting, and initial missingness recording, but BEFORE LOCF sensor imputation or derived-field reconstruction. It contains all 19 dataset columns, including Smokehouse_Volume_m3 and Rain_Condition. It is a traceability artifact only and is not consumed by Stage 07+.
 Path: D:\SLIIT\Research\Projet Github\Intelligent-Framework-for-Precision-Rubber-Processing-\Project\ml-research\component_3_smokehouse\data\validated\Component3_Dataset_Validated.csv
 Validated rows: 24,463
-Validated columns: 18
+Validated columns: 19
 Validated missing cells (pre-imputation, expected > 0): 96
-Validated SHA-256: 831d310e3ae239cb302f82a1d8555d29c5ed3bd2734d0f54b33d278f416d81b0
+Validated SHA-256: c23a6982f0da74402aa02677c50d07638905b6392ff960e511d9eccd1d14a04e
 
 SMOKEHOUSE VOLUME
 -----------------
@@ -63,17 +63,18 @@ OUTPUT DATASET
 --------------
 Path: D:\SLIIT\Research\Projet Github\Intelligent-Framework-for-Precision-Rubber-Processing-\Project\ml-research\component_3_smokehouse\data\processed\Component3_Dataset_Preprocessed.csv
 Rows: 24,463
-Columns: 18
-Processed SHA-256: ebd4d8f5bff0b1bc582fd24b15a7e1c8abf6ce31b4b38131e914ebadcf4d25a1
+Columns: 19
+Processed SHA-256: 4cffa16bb136af7191c1ccae2b2e5e028100ac849a35e47d753213bd376a2e2e
 
 PASS / FAIL CHECKS
 ------------------
                                                    Check Status                                                                                                             Details
-                              Frozen raw SHA-256 matches   PASS                                                    5ee06510b578df79311d92492e0aba29354e1b43e304560d927b03b745a5aa1c
-       Validated 18-column pre-imputation snapshot saved   PASS Rows=24,463; Columns=18; Missing cells=96; SHA-256=831d310e3ae239cb302f82a1d8555d29c5ed3bd2734d0f54b33d278f416d81b0
+                              Frozen raw SHA-256 matches   PASS                                                    bc4100608b25e4151ff9c4a0cce40bae32726735f9d509c257b0ad895d352f41
+       Validated 19-column pre-imputation snapshot saved   PASS Rows=24,463; Columns=19; Missing cells=96; SHA-256=c23a6982f0da74402aa02677c50d07638905b6392ff960e511d9eccd1d14a04e
 Smokehouse_Volume_m3 preserved, one value per smokehouse   PASS                                                 Values={'SH01': 33.08, 'SH02': 39.6}; unique={'SH01': 1, 'SH02': 1}
+      Rain_Condition preserved unchanged (no imputation)   PASS                                     {'No Rain': 22096, 'Moderate Rain': 1063, 'Light Rain': 898, 'Heavy Rain': 406}
                                      Row count preserved   PASS                                                                                                         Rows=24,463
-                              18-column schema preserved   PASS                                                                                                          Columns=18
+                              19-column schema preserved   PASS                                                                                                          Columns=19
          All sensor missing values were causally imputed   PASS                                                                 Temperature imputations=16; Humidity imputations=16
                Imputation used only recent past readings   PASS                                                                                         Maximum source age=10.0 min
      All preprocessing-stage missing values are resolved   PASS                                                                                           Remaining missing cells=0

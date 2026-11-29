@@ -32,7 +32,7 @@ from sklearn.metrics import (
 #      -> tests how much performance comes simply from drying age.
 #
 #   3) Full Linear Regression
-#      -> uses all 20 Stage-10 transformed predictors.
+#      -> uses all 22 Stage-10 transformed predictors.
 #      -> simple multivariable benchmark before tree ensembles.
 #
 # Evaluation:
@@ -100,7 +100,7 @@ METADATA_PATH = MODEL_DIR / "baseline_model_metadata.json"
 
 EXPECTED_TRAIN_ROWS = 16246
 EXPECTED_VALIDATION_ROWS = 4159
-EXPECTED_FEATURES = 20
+EXPECTED_FEATURES = 22  # 20 + Month + Rain_Level (external context)
 
 
 # ============================================================
@@ -659,7 +659,7 @@ with open(REPORT_PATH, "w", encoding="utf-8") as report:
         "Elapsed_Drying_Hours.\n"
     )
     report.write(
-        "3. Full_Linear: linear regression using all 20 "
+        "3. Full_Linear: linear regression using all 22 "
         "Stage-10 transformed predictors.\n\n"
     )
 

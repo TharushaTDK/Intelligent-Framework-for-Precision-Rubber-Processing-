@@ -76,8 +76,8 @@ def run():
     baseline_fold = pd.read_csv(common.OUT_DIR / "01_baseline_reproduction_fold_metrics.csv")
     with open(common.OUT_DIR / "01_baseline_reproduction_pooled_summary.json") as f:
         baseline_pooled = json.load(f)
-    rows.append(summarize("Baseline_XGB_03", baseline_fold, baseline_pooled))
-    false_alerts_map["Baseline_XGB_03"] = false_alerts_from_cm(
+    rows.append(summarize(common.BASELINE_LABEL, baseline_fold, baseline_pooled))
+    false_alerts_map[common.BASELINE_LABEL] = false_alerts_from_cm(
         common.OUT_DIR / "01_baseline_reproduction_confusion_matrix.csv"
     )
 
@@ -140,12 +140,12 @@ def run():
     comparison_df["False_Critical_Alerts"] = comparison_df["Candidate"].map(false_alerts_map)
 
     # -------------------- CLASSIFICATION --------------------
-    baseline_row = comparison_df[comparison_df["Candidate"] == "Baseline_XGB_03"].iloc[0]
+    baseline_row = comparison_df[comparison_df["Candidate"] == common.BASELINE_LABEL].iloc[0]
     EPS = 1e-9
     WARNING_GUARDRAIL = 0.80
 
     def classify(row):
-        if row["Candidate"] == "Baseline_XGB_03":
+        if row["Candidate"] == common.BASELINE_LABEL:
             return "REFERENCE"
 
         recall_gain = row["Critical_Recall"] - baseline_row["Critical_Recall"]
@@ -245,7 +245,7 @@ def run():
 
     plt.figure(figsize=(9, 6))
     fold_sources = {
-        "Baseline_XGB_03": baseline_fold,
+        common.BASELINE_LABEL: baseline_fold,
         "CostSensitive_x3.0": cs3_fold,
         "Threshold_Tuned_Nested": thr_fold,
         "Two_Stage_XGB": ts_fold,

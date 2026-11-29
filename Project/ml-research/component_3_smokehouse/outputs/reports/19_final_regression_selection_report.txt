@@ -17,47 +17,47 @@ Generalization gap and physical-range violations are recorded as supporting evid
 TUNED FINALIST COMPARISON
 -------------------------
  Selection_Rank      Model_Family Trial_ID  Validation_MAE  Validation_RMSE  Validation_R2  Train_MAE  MAE_Generalization_Gap  Total_Physical_Violations Selection_Status
-              1 Gradient_Boosting    GB_02        4.102382         5.162022       0.977146   1.315554                2.786827                         12         SELECTED
-              2           XGBoost   XGB_02        4.274154         5.304637       0.975866   1.147950                3.126204                         33     NOT_SELECTED
+              1           XGBoost   XGB_02        4.026606         5.112024       0.977587   1.156868                2.869738                         41         SELECTED
+              2 Gradient_Boosting    GB_02        4.173322         5.245113       0.976404   1.300158                2.873164                          9     NOT_SELECTED
 
 SELECTED REGRESSION MODEL
 -------------------------
-Model family: Gradient_Boosting
-Tuning trial: GB_02
-Validation MAE: 4.102382 h
-Validation RMSE: 5.162022 h
-Validation R²: 0.977146
-Train MAE: 1.315554 h
-MAE generalization gap: 2.786827 h
-Negative Validation predictions: 12
+Model family: XGBoost
+Tuning trial: XGB_02
+Validation MAE: 4.026606 h
+Validation RMSE: 5.112024 h
+Validation R²: 0.977587
+Train MAE: 1.156868 h
+MAE generalization gap: 2.869738 h
+Negative Validation predictions: 41
 Predictions above 126 h: 0
 
 WHY IT WAS SELECTED
 -------------------
-Gradient_Boosting achieved the lowest Validation MAE among the two tuned finalists (4.102382 h), compared with 4.274154 h for XGBoost. It also achieved the stronger Validation RMSE (5.162022 h vs 5.304637 h) and stronger Validation R² (0.977146 vs 0.975866). Therefore it is the strongest development-stage regression candidate according to the predefined selection rule.
+XGBoost achieved the lowest Validation MAE among the two tuned finalists (4.026606 h), compared with 4.173322 h for Gradient_Boosting. It also achieved the stronger Validation RMSE (5.112024 h vs 5.245113 h) and stronger Validation R² (0.977587 vs 0.976404). Therefore it is the strongest development-stage regression candidate according to the predefined selection rule.
 
 ADVANTAGE OVER RUNNER-UP
 ------------------------
-Runner-up: XGBoost
-MAE advantage: 0.171772 h (4.018860%)
-RMSE advantage: 0.142615 h
-R² advantage: +0.001280
+Runner-up: Gradient_Boosting
+MAE advantage: 0.146716 h (3.515575%)
+RMSE advantage: 0.133089 h
+R² advantage: +0.001182
 
 IMPROVEMENT AFTER TUNING
 ------------------------
-Stage-17 best untuned model: Gradient_Boosting
-Stage-17 best untuned MAE: 4.149714 h
-Selected tuned MAE: 4.102382 h
-MAE improvement: 1.140619%
-RMSE improvement: 0.825615%
-R² change: +0.000382
+Stage-17 best untuned model: XGBoost
+Stage-17 best untuned MAE: 4.163632 h
+Selected tuned MAE: 4.026606 h
+MAE improvement: 3.291034%
+RMSE improvement: 0.443567%
+R² change: +0.000200
 
 SELECTED ARTIFACT
 -----------------
-Source model: D:\SLIIT\Research\Projet Github\Intelligent-Framework-for-Precision-Rubber-Processing-\Project\ml-research\component_3_smokehouse\artifacts\models\regression\tuned\gradient_boosting\tuned_gradient_boosting_regressor.joblib
+Source model: D:\SLIIT\Research\Projet Github\Intelligent-Framework-for-Precision-Rubber-Processing-\Project\ml-research\component_3_smokehouse\artifacts\models\regression\tuned\xgboost\tuned_xgboost_regressor.joblib
 Final selected artifact: D:\SLIIT\Research\Projet Github\Intelligent-Framework-for-Precision-Rubber-Processing-\Project\ml-research\component_3_smokehouse\artifacts\models\regression\final\selected_regression_model.joblib
-Model class: GradientBoostingRegressor
-SHA-256: 1ed0f8d25f7148a8be64808176ef69a18e0d71d174397af20b7736cfea7740ed
+Model class: XGBRegressor
+SHA-256: 75720453a338147ab7ecfb04498225920699dd9354aed6c28977afd71144ee9a
 Copied without modification: True
 
 METHODOLOGICAL STATUS
@@ -78,10 +78,10 @@ PASS / FAIL CHECKS
         Exactly two tuned finalists available   PASS                                                             Finalists=2
          Expected finalist families available   PASS                                              Gradient_Boosting, XGBoost
                      Selection metrics finite   PASS                       MAE, RMSE, R² and generalization values verified.
- Selected model has best tuned Validation MAE   PASS                                         Gradient_Boosting: MAE=4.102382
- Selection matches Stage-18 validation leader   PASS        Stage18=Gradient_Boosting/GB_02; Stage19=Gradient_Boosting/GB_02
-          Selected model artifact class valid   PASS                                               GradientBoostingRegressor
-Selected artifact copied without modification   PASS SHA256=1ed0f8d25f7148a8be64808176ef69a18e0d71d174397af20b7736cfea7740ed
+ Selected model has best tuned Validation MAE   PASS                                                   XGBoost: MAE=4.026606
+ Selection matches Stage-18 validation leader   PASS                          Stage18=XGBoost/XGB_02; Stage19=XGBoost/XGB_02
+          Selected model artifact class valid   PASS                                                            XGBRegressor
+Selected artifact copied without modification   PASS SHA256=75720453a338147ab7ecfb04498225920699dd9354aed6c28977afd71144ee9a
                   No model training performed   PASS          Stage 19 loads and copies the selected Stage-18 artifact only.
            No hyperparameter tuning performed   PASS                                        Stage 18 tuning evidence reused.
                         Final Test not loaded   PASS                    Only Test file existence checked; contents not read.

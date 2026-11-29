@@ -18,23 +18,23 @@
     "test_loaded": false
   },
   "trial_counts": {
-    "Logistic_Regression": 8,
-    "Gradient_Boosting": 8,
     "XGBoost": 8,
+    "Gradient_Boosting": 8,
+    "Random_Forest": 8,
     "total": 24
   },
   "best_by_family": [
     {
       "family": "XGBoost",
       "trial": "XGB_08",
-      "validation_macro_f1": 0.7049289504405606,
-      "validation_balanced_accuracy": 0.7289207108298476,
-      "warning_recall": 0.8869047619047619,
-      "critical_recall": 0.3333333333333333,
-      "warning_f1": 0.654945054945055,
-      "critical_f1": 0.48,
-      "macro_f1_gap": 0.21257558996592496,
-      "macro_f1_change_vs_untuned": 0.039161486632680376,
+      "validation_macro_f1": 0.7210176687915038,
+      "validation_balanced_accuracy": 0.7488360587404131,
+      "warning_recall": 0.8928571428571429,
+      "critical_recall": 0.3888888888888889,
+      "warning_f1": 0.6451612903225806,
+      "critical_f1": 0.5384615384615384,
+      "macro_f1_gap": 0.1925096112258574,
+      "macro_f1_change_vs_untuned": 0.061030772996287896,
       "parameters": {
         "colsample_bytree": 0.85,
         "eval_metric": "mlogloss",
@@ -54,44 +54,48 @@
       }
     },
     {
-      "family": "Logistic_Regression",
-      "trial": "LR_01",
-      "validation_macro_f1": 0.6386841907644416,
-      "validation_balanced_accuracy": 0.6857438503549754,
-      "warning_recall": 0.9285714285714286,
-      "critical_recall": 0.16666666666666666,
-      "warning_f1": 0.6527196652719666,
-      "critical_f1": 0.2857142857142857,
-      "macro_f1_gap": 0.12396745344399951,
-      "macro_f1_change_vs_untuned": 0.0,
+      "family": "Random_Forest",
+      "trial": "RF_05",
+      "validation_macro_f1": 0.67204704612804,
+      "validation_balanced_accuracy": 0.681814882733584,
+      "warning_recall": 0.7976190476190477,
+      "critical_recall": 0.2777777777777778,
+      "warning_f1": 0.6189376443418014,
+      "critical_f1": 0.4166666666666667,
+      "macro_f1_gap": 0.2114372406293109,
+      "macro_f1_change_vs_untuned": 0.07239927383463962,
       "parameters": {
-        "C": 1.0,
+        "bootstrap": true,
         "class_weight": "balanced",
-        "max_iter": 5000,
-        "random_state": 42,
-        "solver": "lbfgs",
-        "tol": 0.0001
+        "criterion": "gini",
+        "max_depth": null,
+        "max_features": "sqrt",
+        "min_samples_leaf": 5,
+        "min_samples_split": 2,
+        "n_estimators": 500,
+        "n_jobs": -1,
+        "random_state": 42
       }
     },
     {
       "family": "Gradient_Boosting",
-      "trial": "GB_02",
-      "validation_macro_f1": 0.6051348965056733,
-      "validation_balanced_accuracy": 0.6867363300159676,
-      "warning_recall": 0.8928571428571429,
-      "critical_recall": 0.2222222222222222,
-      "warning_f1": 0.5494505494505495,
-      "critical_f1": 0.2962962962962963,
-      "macro_f1_gap": 0.2784040969026633,
-      "macro_f1_change_vs_untuned": 0.00025497334673840744,
+      "trial": "GB_04",
+      "validation_macro_f1": 0.6217044700560215,
+      "validation_balanced_accuracy": 0.7349042212180898,
+      "warning_recall": 0.9107142857142857,
+      "critical_recall": 0.3888888888888889,
+      "warning_f1": 0.4340425531914894,
+      "critical_f1": 0.4827586206896552,
+      "macro_f1_gap": 0.18171439484531782,
+      "macro_f1_change_vs_untuned": 0.015424712392576367,
       "parameters": {
-        "learning_rate": 0.03,
+        "learning_rate": 0.05,
         "loss": "log_loss",
-        "max_depth": 3,
+        "max_depth": 2,
         "max_features": null,
-        "min_samples_leaf": 1,
+        "min_samples_leaf": 2,
         "min_samples_split": 2,
-        "n_estimators": 300,
+        "n_estimators": 150,
         "random_state": 42,
         "subsample": 1.0
       }
@@ -100,29 +104,29 @@
   "provisional_tuning_leader": {
     "family": "XGBoost",
     "trial": "XGB_08",
-    "validation_macro_f1": 0.7049289504405606,
-    "validation_balanced_accuracy": 0.7289207108298476,
-    "warning_recall": 0.8869047619047619,
-    "critical_recall": 0.3333333333333333
+    "validation_macro_f1": 0.7210176687915038,
+    "validation_balanced_accuracy": 0.7488360587404131,
+    "warning_recall": 0.8928571428571429,
+    "critical_recall": 0.3888888888888889
   },
   "saved_models": {
     "XGBoost": {
       "trial": "XGB_08",
       "model_path": "D:\\SLIIT\\Research\\Projet Github\\Intelligent-Framework-for-Precision-Rubber-Processing-\\Project\\ml-research\\component_3_smokehouse\\artifacts\\models\\classification\\tuned\\xgboost\\xgb_08_classifier.joblib",
       "metadata_path": "D:\\SLIIT\\Research\\Projet Github\\Intelligent-Framework-for-Precision-Rubber-Processing-\\Project\\ml-research\\component_3_smokehouse\\artifacts\\models\\classification\\tuned\\xgboost\\xgb_08_metadata.json",
-      "model_sha256": "78cdd406c4dd0a5601367cb7340e295367b094c033a0cacc774576df872d1277"
+      "model_sha256": "6a2988d049ca22c14023810b00f6b6e018fc10c8044c95b41783a3e086d4d1e5"
     },
-    "Logistic_Regression": {
-      "trial": "LR_01",
-      "model_path": "D:\\SLIIT\\Research\\Projet Github\\Intelligent-Framework-for-Precision-Rubber-Processing-\\Project\\ml-research\\component_3_smokehouse\\artifacts\\models\\classification\\tuned\\logistic_regression\\lr_01_classifier.joblib",
-      "metadata_path": "D:\\SLIIT\\Research\\Projet Github\\Intelligent-Framework-for-Precision-Rubber-Processing-\\Project\\ml-research\\component_3_smokehouse\\artifacts\\models\\classification\\tuned\\logistic_regression\\lr_01_metadata.json",
-      "model_sha256": "ec5c051b6c479e0d5698ab0f9adf0e2cdb398366bc15c0a17c8b249f1c655dce"
+    "Random_Forest": {
+      "trial": "RF_05",
+      "model_path": "D:\\SLIIT\\Research\\Projet Github\\Intelligent-Framework-for-Precision-Rubber-Processing-\\Project\\ml-research\\component_3_smokehouse\\artifacts\\models\\classification\\tuned\\random_forest\\rf_05_classifier.joblib",
+      "metadata_path": "D:\\SLIIT\\Research\\Projet Github\\Intelligent-Framework-for-Precision-Rubber-Processing-\\Project\\ml-research\\component_3_smokehouse\\artifacts\\models\\classification\\tuned\\random_forest\\rf_05_metadata.json",
+      "model_sha256": "27ce65b8021c6faf149acd109685f2f0e71e108c09cb0db4e20d52d25d008301"
     },
     "Gradient_Boosting": {
-      "trial": "GB_02",
-      "model_path": "D:\\SLIIT\\Research\\Projet Github\\Intelligent-Framework-for-Precision-Rubber-Processing-\\Project\\ml-research\\component_3_smokehouse\\artifacts\\models\\classification\\tuned\\gradient_boosting\\gb_02_classifier.joblib",
-      "metadata_path": "D:\\SLIIT\\Research\\Projet Github\\Intelligent-Framework-for-Precision-Rubber-Processing-\\Project\\ml-research\\component_3_smokehouse\\artifacts\\models\\classification\\tuned\\gradient_boosting\\gb_02_metadata.json",
-      "model_sha256": "f878dd1a3c982a61665b9dd1e6b167024535cade1461061336f5042416712002"
+      "trial": "GB_04",
+      "model_path": "D:\\SLIIT\\Research\\Projet Github\\Intelligent-Framework-for-Precision-Rubber-Processing-\\Project\\ml-research\\component_3_smokehouse\\artifacts\\models\\classification\\tuned\\gradient_boosting\\gb_04_classifier.joblib",
+      "metadata_path": "D:\\SLIIT\\Research\\Projet Github\\Intelligent-Framework-for-Precision-Rubber-Processing-\\Project\\ml-research\\component_3_smokehouse\\artifacts\\models\\classification\\tuned\\gradient_boosting\\gb_04_metadata.json",
+      "model_sha256": "092f21f677ce65b04ea805fe21bd1d9edc09a5a8b7f9af51fe936815c6300afd"
     }
   },
   "next_stage": "29_final_classification_selection"

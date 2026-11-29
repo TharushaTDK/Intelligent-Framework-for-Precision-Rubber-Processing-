@@ -39,6 +39,9 @@ Humidity_RollMean_60m,Candidate_Feature,numeric,Yes,Timestamp-aware rolling mean
 Temperature_RollStd_60m,Candidate_Feature,numeric,Yes,Timestamp-aware rolling population standard deviation using current and previous observations inside the named time window.
 Humidity_RollStd_60m,Candidate_Feature,numeric,Yes,Timestamp-aware rolling population standard deviation using current and previous observations inside the named time window.
 Observation_Count_60m,Candidate_Feature,numeric,Yes,Number of actual available observations in the timestamp-aware rolling window; reflects sequence start and packet-loss availability.
+Rain_Condition,Candidate_Feature,categorical,Optional,Outdoor rain condition (No Rain / Light / Moderate / Heavy). GENERATED climatological reconstruction in the research dataset (Stage 00); optional user input at runtime.
+Month,Candidate_Feature,numeric,Yes,Month of the year (1-12) derived from Timestamp; no lag/rate/rolling statistic is created for it.
+Rain_Level,Candidate_Feature,numeric,Optional,Ordinal rain level 0-3 from Rain_Condition; missing when the rain condition is unknown (imputed later by the train-only pipeline imputer).
 Remaining_Drying_Time,Regression_Target,numeric,No,Target for remaining drying-time regression.
 Fire_Risk_Label,Classification_Target,categorical,No,Target for Normal/Warning/Critical fire-risk classification.
 Actual_Total_Drying_Time,EXCLUDED_LEAKAGE_REFERENCE,numeric,No,Retrospective total drying duration used only for target construction/reference; intentionally absent from engineered dataset.

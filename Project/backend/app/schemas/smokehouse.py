@@ -13,6 +13,9 @@ from pydantic import (
 
 LayerCode = Literal["L1", "L2", "L3"]
 ReadingSource = Literal["manual", "iot"]
+
+# Optional outdoor rain condition entered with a reading (Component 3).
+RainCondition = Literal["No Rain", "Light Rain", "Moderate Rain", "Heavy Rain"]
 BatchStatus = Literal["active", "completed", "cancelled"]
 FireRiskLabel = Literal["Normal", "Warning", "Critical"]
 ReadingMode = Literal["manual", "automatic"]
@@ -513,7 +516,7 @@ class SmokehouseReadingCreate(BaseModel):
     The client does NOT send engineered ML features.
 
     The backend automatically constructs the finalized
-    17-feature model input using:
+    19-feature model input using:
 
     - current sensor values
     - batch configuration
@@ -556,6 +559,15 @@ class SmokehouseReadingCreate(BaseModel):
     )
 
     source: ReadingSource = "manual"
+
+    rain_condition: RainCondition | None = Field(
+        default=None,
+        description=(
+            "Optional outdoor rain condition at the time of the reading. "
+            "Leave empty when unknown; the models then treat it as unknown. "
+            "The month of the year is taken from recorded_at automatically."
+        ),
+    )
 
     @field_validator(
         "batch_code",
@@ -608,6 +620,8 @@ class SmokehouseReadingResponse(BaseModel):
     )
 
     source: ReadingSource
+
+    rain_condition: RainCondition | None = None
 
 # ============================================================
 # FIRE-RISK PROBABILITY SCHEMA
@@ -781,7 +795,7 @@ class SmokehouseLayerHistoryResponse(BaseModel):
 #
 # The client still NEVER supplies engineered ML features.
 #
-# The backend constructs the exact finalized 17-feature input.
+# The backend constructs the exact finalized 19-feature input.
 # ============================================================
 
 
@@ -857,6 +871,18 @@ class SmokehousePredictionPreviewRequest(BaseModel):
     layer_area_m2: float = Field(
         gt=0,
         allow_inf_nan=False,
+    )
+
+    smokehouse_volume_m3: float | None = Field(
+        default=None,
+        gt=0,
+        allow_inf_nan=False,
+        description="Optional smokehouse internal volume (m3).",
+    )
+
+    rain_condition: RainCondition | None = Field(
+        default=None,
+        description="Optional outdoor rain condition.",
     )
 
     history: list[

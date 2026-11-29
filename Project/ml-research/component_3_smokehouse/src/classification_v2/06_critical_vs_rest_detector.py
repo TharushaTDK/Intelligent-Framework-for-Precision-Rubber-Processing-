@@ -198,7 +198,7 @@ def run():
     _, _, xgb_params_multiclass = common.recover_selected_xgb_configuration()
     binary_params = make_binary_detector_params(xgb_params_multiclass)
 
-    print("\nBinary detector parameters (differences from XGB_03 only):")
+    print(f"\nBinary detector parameters (differences from {common.BASELINE_TRIAL} only):")
     print(f"  objective    : {binary_params['objective']} (was multi:softprob)")
     print(f"  eval_metric  : {binary_params['eval_metric']} (was mlogloss)")
     print("  scale_pos_weight: computed per-fold from that fold's training labels only")

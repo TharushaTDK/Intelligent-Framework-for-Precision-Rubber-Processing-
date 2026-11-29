@@ -216,21 +216,22 @@ MISSINGNESS_PATH = (
 EXPECTED_TRAIN_ROWS = 16246
 EXPECTED_VALIDATION_ROWS = 4159
 
-# Verified Stage-09 split outputs (42 columns,
-# include Smokehouse_Volume_m3). Checked before any output write.
+# Verified Stage-09 split outputs (45 columns, include
+# Smokehouse_Volume_m3, Rain_Condition, Month and Rain_Level).
+# Checked before any output write.
 EXPECTED_TRAIN_SHA256 = (
-    "5d72e288e1686f0ea241dbd213d9566e"
-    "716cbe4f405f8c3435dc0b8cca5b173c"
+    "cb0e4a6a06dc749891094ecfcc6b4994"
+    "70a08f2735f2854b37fd560a250b187b"
 )
 
 EXPECTED_VALIDATION_SHA256 = (
-    "bca33622d8a459c293cf7a754854a0a6"
-    "bc20814ce5920cc0d2ba48559987c03f"
+    "d39b08e398d81fc49c76e96afa99832d"
+    "cbd77c0f3d86c59aca7338b03a34bffd"
 )
 
 VOLUME_COLUMN = "Smokehouse_Volume_m3"
 AREA_COLUMN = "Layer_Area_m2"
-EXPECTED_TRANSFORMED_FEATURES = 20
+EXPECTED_TRANSFORMED_FEATURES = 22
 
 EXPECTED_TRAIN_BATCHES = {
     "SH01_B01",
@@ -303,9 +304,9 @@ SELECTED_FEATURES = (
 
 if len(
     SELECTED_FEATURES
-) != 17:
+) != 19:
     raise RuntimeError(
-        f"Expected 17 Stage-08 selected features, "
+        f"Expected 19 Stage-08 selected features, "
         f"found {len(SELECTED_FEATURES)}."
     )
 
@@ -337,9 +338,10 @@ if len(
 
 if len(
     NUMERIC_FEATURES
-) != 15:
+) != 17:
     raise RuntimeError(
-        "Expected exactly 15 numeric selected features."
+        "Expected exactly 17 numeric selected features "
+        "(incl. Month and Rain_Level)."
     )
 
 
@@ -1291,7 +1293,7 @@ checks = pd.DataFrame(
         },
         {
             "Check": (
-                "Feature contract: 20 unique transformed features, "
+                "Feature contract: 22 unique transformed features, "
                 "volume once (numeric), area absent, all finite"
             ),
             "Status": (
@@ -1351,7 +1353,7 @@ checks = pd.DataFrame(
                     SELECTED_FEATURES
                 )
                 ==
-                17
+                19
                 else "FAIL"
             ),
             "Details": (
