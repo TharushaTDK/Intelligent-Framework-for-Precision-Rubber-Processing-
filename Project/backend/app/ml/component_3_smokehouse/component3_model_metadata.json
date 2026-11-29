@@ -1,9 +1,58 @@
 {
   "component": "Component 3 - Smart Layer-Wise Rubber Smokehouse Drying-Time & Fire-Risk Prediction System",
-  "model_version": "component3-classification-v2-ordinal",
-  "stage": "classification_v2_finalization",
-  "status": "FINAL_RESEARCH_EXPORT",
+  "model_version": "component3-v3-external-context",
+  "stage": "34_authorized_backend_deployment",
+  "status": "ACTIVE",
+  "deployment_authorization": "Project owner request, 2026-11-30: retrain with Month and Rain_Level and update the backend.",
   "promotion_history": [
+    {
+      "version": "component3-classification-v2-ordinal",
+      "regression": "Gradient_Boosting GB_02",
+      "classifier": "Ordinal XGBoost Classifier with Argmax Decision Rule",
+      "status": "SUPERSEDED_BY_EXTERNAL_CONTEXT_RETRAIN",
+      "superseded_on": "2026-11-30",
+      "superseded_reason": "Supervisor recommendation: consider external factors. Rain_Condition was added to the dataset (generated climatological reconstruction, Stage 00) and Month is derived from Timestamp; every research stage was re-run and both models retrained on 19 features.",
+      "feature_contract": [
+        "Smokehouse_ID",
+        "Layer_ID",
+        "Temperature_C",
+        "Humidity_%",
+        "Elapsed_Drying_Hours",
+        "Number_of_Sheets",
+        "Layer_Area_m2",
+        "Temperature_Rate_per_10min",
+        "Humidity_Rate_per_10min",
+        "Temperature_Change_30m",
+        "Humidity_Change_30m",
+        "Temperature_Change_60m",
+        "Humidity_Change_60m",
+        "Temperature_RollStd_30m",
+        "Humidity_RollStd_30m",
+        "Temperature_RollStd_60m",
+        "Humidity_RollStd_60m"
+      ],
+      "development_groupkfold_classification": {
+        "methodology": "5-fold GroupKFold by Batch_ID, Development = Train + Validation only, fold-local preprocessing and fold-local balanced weights, Test never loaded",
+        "Accuracy": 0.966135751,
+        "Balanced_Accuracy": 0.740494748,
+        "Macro_F1": 0.6747922679,
+        "Warning_Recall": 0.8117283951,
+        "Critical_Recall": 0.4347826087,
+        "Critical_Precision": 0.4026845638,
+        "Critical_F1": 0.4181184669,
+        "Critical_F2": 0.4279600571,
+        "false_critical_alerts": 89,
+        "predicted_critical_count": 149,
+        "actual_critical_count": 138,
+        "critical_containing_batches_improved": 3,
+        "critical_containing_batches_unchanged": 2,
+        "critical_containing_batches_worsened": 1,
+        "critical_containing_batches_at_zero_recall": 2,
+        "comparison_source": "outputs/classification_v2/09_promotion_readiness_gate.csv, outputs/final_classification/final_ordinal_pooled_metrics.json"
+      },
+      "regression_sha256": "5bc446c3802d3d1d8f4eb997253eee1095410c4ed43edac743990dc8f928fdd6",
+      "classification_sha256": "61b4304b082672e9b7e0f91620e9854cac1abaabefd345a190e375110983083b"
+    },
     {
       "version": "component3-stage33-v1",
       "classifier": "XGBoost XGB_03 (multiclass, argmax)",
@@ -37,12 +86,15 @@
     "fit_data": "Development = Train + Validation (Stage-09 batch-aware split)",
     "development_rows": 20405,
     "development_batches": 10,
-    "critical_containing_development_batches": 6,
-    "final_test_included_in_fit": false,
-    "note": "Component3_Test.csv (4,058 rows, 2 batches) was never loaded for fitting, threshold selection, or promotion decision-making for the Ordinal classifier. Existence-checked (SHA256) only."
+    "final_test_included_in_fit": false
+  },
+  "external_context": {
+    "month": "Month of the year (1-12) from the reading timestamp in Sri Lanka local time (UTC+05:30). Training data cover August and September only.",
+    "rain_level": "0 = No Rain, 1 = Light Rain, 2 = Moderate Rain, 3 = Heavy Rain. Optional: missing when the user does not enter it; filled by the train-only median imputer (median = 0, No Rain).",
+    "rain_data_provenance": "Rain_Condition in the research dataset is a GENERATED climatological reconstruction (src/00_add_rain_condition.py), not a field measurement."
   },
   "feature_contract": {
-    "raw_selected_feature_count": 17,
+    "raw_selected_feature_count": 19,
     "selected_features": [
       "Smokehouse_ID",
       "Layer_ID",
@@ -50,46 +102,7 @@
       "Humidity_%",
       "Elapsed_Drying_Hours",
       "Number_of_Sheets",
-      "Layer_Area_m2",
-      "Temperature_Rate_per_10min",
-      "Humidity_Rate_per_10min",
-      "Temperature_Change_30m",
-      "Humidity_Change_30m",
-      "Temperature_Change_60m",
-      "Humidity_Change_60m",
-      "Temperature_RollStd_30m",
-      "Humidity_RollStd_30m",
-      "Temperature_RollStd_60m",
-      "Humidity_RollStd_60m"
-    ],
-    "numeric_features": [
-      "Temperature_C",
-      "Humidity_%",
-      "Elapsed_Drying_Hours",
-      "Number_of_Sheets",
-      "Layer_Area_m2",
-      "Temperature_Rate_per_10min",
-      "Humidity_Rate_per_10min",
-      "Temperature_Change_30m",
-      "Humidity_Change_30m",
-      "Temperature_Change_60m",
-      "Humidity_Change_60m",
-      "Temperature_RollStd_30m",
-      "Humidity_RollStd_30m",
-      "Temperature_RollStd_60m",
-      "Humidity_RollStd_60m"
-    ],
-    "categorical_features": [
-      "Smokehouse_ID",
-      "Layer_ID"
-    ],
-    "transformed_feature_count": 20,
-    "transformed_feature_names": [
-      "Temperature_C",
-      "Humidity_%",
-      "Elapsed_Drying_Hours",
-      "Number_of_Sheets",
-      "Layer_Area_m2",
+      "Smokehouse_Volume_m3",
       "Temperature_Rate_per_10min",
       "Humidity_Rate_per_10min",
       "Temperature_Change_30m",
@@ -100,51 +113,114 @@
       "Humidity_RollStd_30m",
       "Temperature_RollStd_60m",
       "Humidity_RollStd_60m",
+      "Month",
+      "Rain_Level"
+    ],
+    "numeric_features": [
+      "Temperature_C",
+      "Humidity_%",
+      "Elapsed_Drying_Hours",
+      "Number_of_Sheets",
+      "Smokehouse_Volume_m3",
+      "Temperature_Rate_per_10min",
+      "Humidity_Rate_per_10min",
+      "Temperature_Change_30m",
+      "Humidity_Change_30m",
+      "Temperature_Change_60m",
+      "Humidity_Change_60m",
+      "Temperature_RollStd_30m",
+      "Humidity_RollStd_30m",
+      "Temperature_RollStd_60m",
+      "Humidity_RollStd_60m",
+      "Month",
+      "Rain_Level"
+    ],
+    "categorical_features": [
+      "Smokehouse_ID",
+      "Layer_ID"
+    ],
+    "optional_features": [
+      "Smokehouse_Volume_m3",
+      "Rain_Level"
+    ],
+    "transformed_feature_count": 22,
+    "transformed_feature_names": [
+      "Temperature_C",
+      "Humidity_%",
+      "Elapsed_Drying_Hours",
+      "Number_of_Sheets",
+      "Smokehouse_Volume_m3",
+      "Temperature_Rate_per_10min",
+      "Humidity_Rate_per_10min",
+      "Temperature_Change_30m",
+      "Humidity_Change_30m",
+      "Temperature_Change_60m",
+      "Humidity_Change_60m",
+      "Temperature_RollStd_30m",
+      "Humidity_RollStd_30m",
+      "Temperature_RollStd_60m",
+      "Humidity_RollStd_60m",
+      "Month",
+      "Rain_Level",
       "Smokehouse_ID_SH01",
       "Smokehouse_ID_SH02",
       "Layer_ID_L1",
       "Layer_ID_L2",
       "Layer_ID_L3"
-    ],
-    "unchanged_from_xgb03": true,
-    "note": "Identical Stage-07/Stage-08 feature contract as XGB_03. No feature engineering or feature selection was modified for the Ordinal classifier."
+    ]
   },
   "regression": {
     "pipeline": "backend/app/ml/component_3_smokehouse/drying_time_pipeline.pkl",
-    "model_family": "Gradient_Boosting",
-    "trial": "GB_02",
-    "status": "UNCHANGED_FROZEN",
-    "locked_final_test": {
-      "MAE": 3.756103085785247,
-      "RMSE": 4.299451102402451,
-      "R2": 0.9835396249444973,
-      "negative_predictions": 0
-    },
+    "model_family": "XGBoost",
+    "trial": "XGB_02",
+    "model_class": "XGBRegressor",
+    "status": "ACTIVE",
     "stage30_development_groupkfold": {
-      "MAE": 3.1283152553831814,
-      "RMSE": 3.955783716566967,
-      "R2": 0.9860204176075086
+      "selected_family": "XGBoost",
+      "selected_trial": "XGB_02",
+      "pooled_oof_mae": 3.287537444135432,
+      "pooled_oof_rmse": 4.210071868577009,
+      "pooled_oof_r2": 0.9841653619602033,
+      "negative_predictions": 40,
+      "predictions_above_development_target_max": 0
     },
-    "sha256": "5bc446c3802d3d1d8f4eb997253eee1095410c4ed43edac743990dc8f928fdd6",
-    "note": "Not touched, retrained, retuned, or re-evaluated during classification finalization."
+    "stage31_repeat_test": {
+      "selected_family": "XGBoost",
+      "selected_trial": "XGB_02",
+      "MAE": 3.8260340433515254,
+      "RMSE": 4.395114623084375,
+      "R2": 0.9827989835975508,
+      "negative_predictions": 12,
+      "predictions_above_development_target_max": 0
+    },
+    "sha256": "a60c8e8a193fc097f2576deced7761e192d8977577c44bef94f68357471abbf1"
   },
   "classification": {
     "pipeline": "backend/app/ml/component_3_smokehouse/fire_risk_pipeline.pkl",
     "model_name": "Ordinal XGBoost Classifier with Argmax Decision Rule",
-    "status": "ACTIVE_PROMOTED_CLASSIFIER",
+    "status": "ACTIVE_EXPERIMENTAL_CLASSIFIER",
+    "base_configuration": "Stage-29 selection XGB_04 (binarized for O1 / O2)",
     "architecture": {
       "type": "Two cumulative binary XGBoost estimators + deterministic probability reconstruction",
       "shared_preprocessing": "Median imputation + StandardScaler (numeric), OneHotEncoder handle_unknown='ignore' (categorical) - identical recipe to Stage-10/Stage-30, fitted on Development only",
       "O1": {
         "definition": "P(Y >= Warning)",
-        "binary_target": {"Normal": 0, "Warning": 1, "Critical": 1},
+        "binary_target": {
+          "Normal": 0,
+          "Warning": 1,
+          "Critical": 1
+        },
         "objective": "binary:logistic",
         "eval_metric": "logloss",
         "class_weighting": "compute_sample_weight('balanced'), computed from Development O1 target distribution"
       },
       "O2": {
         "definition": "P(Y >= Critical)",
-        "binary_target": {"Normal": 0, "Warning": 0, "Critical": 1},
+        "binary_target": {
+          "Normal": 0,
+          "Warning": 0,
+          "Critical": 1
+        },
         "objective": "binary:logistic",
         "eval_metric": "logloss",
         "class_weighting": "compute_sample_weight('balanced'), computed from Development O2 target distribution"
@@ -164,28 +240,29 @@
       "2": "Critical"
     },
     "development_groupkfold_evidence": {
-      "methodology": "5-fold GroupKFold by Batch_ID, Development = Train + Validation only, fold-local preprocessing and fold-local balanced weights, Test never loaded",
-      "Accuracy": 0.966135751,
-      "Balanced_Accuracy": 0.740494748,
-      "Macro_F1": 0.6747922679,
-      "Warning_Recall": 0.8117283951,
-      "Critical_Recall": 0.4347826087,
-      "Critical_Precision": 0.4026845638,
-      "Critical_F1": 0.4181184669,
-      "Critical_F2": 0.4279600571,
-      "false_critical_alerts": 89,
-      "predicted_critical_count": 149,
-      "actual_critical_count": 138,
-      "critical_containing_batches_improved": 3,
-      "critical_containing_batches_unchanged": 2,
-      "critical_containing_batches_worsened": 1,
-      "critical_containing_batches_at_zero_recall": 2,
-      "comparison_source": "outputs/classification_v2/09_promotion_readiness_gate.csv, outputs/final_classification/final_ordinal_pooled_metrics.json"
+      "methodology": "5-fold GroupKFold by Batch_ID, Development only, fold-local preprocessing and balanced weights, Test never loaded",
+      "Accuracy": 0.9676549865,
+      "Supported_Balanced_Accuracy": 0.7335058219,
+      "Supported_Macro_F1": 0.6743141426,
+      "Warning_Recall": 0.825617284,
+      "Critical_Recall": 0.3985507246,
+      "Critical_Precision": 0.4074074074,
+      "Critical_F1": 0.4029304029,
+      "Critical_F2": 0.4002911208,
+      "Predicted_Critical_Count": 135,
+      "Actual_Critical_Count": 138
     },
+    "guardrails": {
+      "warning_recall_requirement": 0.8,
+      "critical_recall_requirement": 0.5,
+      "warning_recall": 0.825617284,
+      "critical_recall": 0.3985507246,
+      "critical_guardrail_met": false,
+      "note": "The Critical-recall guardrail is NOT met (as for the previous active classifier). Deployed on the owner's explicit authorization as experimental decision support only."
+    },
+    "raw_monotonicity_violations_development": "199 / 20405 rows",
     "critical_detection_limitation": "Critical-class generalization remains limited and batch-sensitive. 2 of 6 Critical-containing development batches produced zero Critical Recall under every method tested across two full rounds of controlled experimentation. This is a structural data-scarcity limitation (only 6 of 10 development batches contain any Critical example), not solely a modeling deficiency. All Critical-risk performance claims must preserve this limitation.",
-    "no_test_used_for_selection": true,
-    "stage31_policy": "The historical Stage-31 locked test evaluated XGB_03 only and has NOT been rerun for the Ordinal classifier, because the Test set has already been observed historically during the XGB_03 research process and cannot be presented as an untouched independent test for a newly promoted model. See promotion_history above for the preserved XGB_03 Stage-31 result.",
-    "sha256": "61b4304b082672e9b7e0f91620e9854cac1abaabefd345a190e375110983083b"
+    "sha256": "7d7f6f945dc5a706e9f8b279c33fd95cd3c48c3b994fcca8b25ecc6ab19fe67d"
   },
   "research_integrity": {
     "dataset_type": "synthetic/simulated development data",
@@ -193,20 +270,14 @@
     "test_based_retuning_after_stage31": false,
     "test_used_for_ordinal_promotion": false,
     "stage32_used_for_model_changes": false,
-    "deployment_scope": "Research/prototype decision support pending independent field/expert validation. NOT a certified fire alarm, guaranteed fire detector, or production safety device."
+    "deployment_scope": "Research/prototype decision support pending independent field/expert validation. NOT a certified fire alarm, guaranteed fire detector, or production safety device.",
+    "rain_condition_generated": true
   },
   "artifact_reproduction": {
-    "research_regression_matches_stage31": true,
-    "ordinal_development_reproduction_exact": true,
-    "backend_regression_reload_matches_stage31": true,
-    "backend_ordinal_reload_matches_inmemory_refit": true,
-    "reload_test_label_mismatches": 0,
-    "reload_test_max_abs_probability_difference": 2.98e-08
-  },
-  "explainability": {
-    "method": "SHAP (TreeExplainer), computed separately for O1 and O2",
-    "location": "outputs/final_classification/ordinal_o1_shap_importance.csv, ordinal_o2_shap_importance.csv",
-    "note": "SHAP explains model behavior/association only, not physical causation. Historical Stage-32 XGB_03 SHAP evidence (outputs/reports/32_*) was not modified."
+    "research_regression_copied_byte_for_byte": true,
+    "backend_ordinal_reload_max_abs_probability_difference": 0.0,
+    "max_probability_sum_error": 1.1920928955078125e-07,
+    "full_development_in_sample_accuracy": 0.96559666748346
   },
   "software_environment": {
     "python": "3.13.5",

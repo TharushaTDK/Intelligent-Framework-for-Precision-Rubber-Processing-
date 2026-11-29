@@ -7,5 +7,5 @@ Ranking based on Validation only,PASS,Primary=MAE; tie-breakers=RMSE then R².
 No new model training,PASS,Stage 17 reads completed metric files only.
 No hyperparameter tuning,PASS,Tuning is reserved for Stage 18.
 Tuning shortlist contains two candidates,PASS,Shortlist size=2
-Tuning shortlist excludes baseline models,PASS,"Gradient_Boosting, XGBoost"
+Tuning shortlist excludes baseline models,PASS,"XGBoost, Gradient_Boosting"
 Final Test not loaded,PASS,Only Test file existence checked; contents were not read.

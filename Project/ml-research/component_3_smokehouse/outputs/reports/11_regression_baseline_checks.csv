@@ -1,6 +1,6 @@
 Check,Status,Details
-Expected Train shape,PASS,"Shape=(16246, 20)"
-Expected Validation shape,PASS,"Shape=(4159, 20)"
+Expected Train shape,PASS,"Shape=(16246, 22)"
+Expected Validation shape,PASS,"Shape=(4159, 22)"
 No missing/non-finite model inputs,PASS,Stage-10 model-ready matrices verified.
 Dummy prediction equals Train target mean,PASS,Train target mean=56.752155
 All validation prediction lengths correct,PASS,Expected=4159

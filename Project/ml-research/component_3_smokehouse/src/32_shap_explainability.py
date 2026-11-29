@@ -10,6 +10,12 @@ import matplotlib.pyplot as plt
 from sklearn.base import clone
 from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import GradientBoostingRegressor
+from xgboost import XGBRegressor
+
+# Stage 19 selects the regression family by Validation MAE; with the
+# external-context features (Month, Rain_Level) the selected family can
+# be Gradient Boosting or XGBoost. Both are re-fitted via clone().
+SUPPORTED_REGRESSORS = (GradientBoostingRegressor, XGBRegressor)
 from sklearn.impute import SimpleImputer
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
@@ -715,9 +721,9 @@ SELECTED_FEATURES = (
 
 if len(
     SELECTED_FEATURES
-) != 17:
+) != 19:
     raise RuntimeError(
-        "Expected 17 frozen raw features."
+        "Expected 19 frozen raw features."
     )
 
 CATEGORICAL_FEATURES = [
@@ -734,9 +740,9 @@ NUMERIC_FEATURES = [
 
 if len(
     NUMERIC_FEATURES
-) != 15:
+) != 17:
     raise RuntimeError(
-        "Expected 15 numeric features."
+        "Expected 17 numeric features."
     )
 
 
@@ -773,11 +779,11 @@ selected_reg_artifact = (
 
 if not isinstance(
     selected_reg_artifact,
-    GradientBoostingRegressor,
+    SUPPORTED_REGRESSORS,
 ):
     raise RuntimeError(
         "Frozen regression artifact is not "
-        "GradientBoostingRegressor."
+        "a supported regressor (GradientBoosting / XGBoost)."
     )
 
 (
@@ -1007,9 +1013,9 @@ transformed_feature_names = (
 
 if len(
     transformed_feature_names
-) != 20:
+) != 22:
     raise RuntimeError(
-        "Expected 20 transformed features, "
+        "Expected 22 transformed features, "
         f"found {len(transformed_feature_names)}."
     )
 
@@ -1105,12 +1111,14 @@ saved_reg_pred = pd.to_numeric(
     errors="raise",
 ).to_numpy()
 
+# XGBRegressor predicts in float32 (GradientBoostingRegressor in
+# float64), so allow float32 round-off: 1e-5 h is ~0.04 seconds.
 reg_predictions_match = bool(
     np.allclose(
         stage32_reg_pred,
         saved_reg_pred,
-        rtol=1e-10,
-        atol=1e-10,
+        rtol=1e-6,
+        atol=1e-5,
     )
 )
 

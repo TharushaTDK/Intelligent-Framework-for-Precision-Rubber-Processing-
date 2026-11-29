@@ -15,18 +15,18 @@ Tie-breaker: highest Validation Balanced Accuracy.
 SELECTED CONFIGURATION
 ----------------------
 Model family: XGBoost
-Trial: XGB_03
-Validation Macro-F1: 0.6831
-Validation Balanced Accuracy: 0.8092
-Warning Recall: 0.8929
+Trial: XGB_04
+Validation Macro-F1: 0.6788
+Validation Balanced Accuracy: 0.8097
+Warning Recall: 0.8988
 Critical Recall: 0.6111
 
 GLOBAL MACRO-F1 LEADER
 ----------------------
 Model family: XGBoost
 Trial: XGB_08
-Validation Macro-F1: 0.7049
-Critical Recall: 0.3333
+Validation Macro-F1: 0.7210
+Critical Recall: 0.3889
 Also selected: False
 
 INTERPRETATION

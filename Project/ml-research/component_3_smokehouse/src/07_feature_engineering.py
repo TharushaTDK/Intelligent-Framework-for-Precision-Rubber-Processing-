@@ -3,6 +3,15 @@ import hashlib
 import pandas as pd
 import numpy as np
 
+from external_context import (
+    MONTH_COLUMN,
+    RAIN_CATEGORIES,
+    RAIN_COLUMN,
+    RAIN_LEVEL_COLUMN,
+    month_of_year,
+    rain_level,
+)
+
 
 # ============================================================
 # COMPONENT 3 - STAGE 07: FEATURE ENGINEERING
@@ -137,6 +146,7 @@ EXPECTED_COLUMNS = [
     "Fire_Risk_Label",
     "Fire_Risk_Assessment_Timestamp",
     "Smokehouse_Volume_m3",
+    "Rain_Condition",
 ]
 
 SEQUENCE_KEY = [
@@ -145,10 +155,10 @@ SEQUENCE_KEY = [
     "Layer_ID",
 ]
 
-# Verified Stage-04 processed output (18 columns).
+# Verified Stage-04 processed output (19 columns, incl. Rain_Condition).
 EXPECTED_INPUT_SHA256 = (
-    "ebd4d8f5bff0b1bc582fd24b15a7e1c8"
-    "abf6ce31b4b38131e914ebadcf4d25a1"
+    "4cffa16bb136af7191c1ccae2b2e5e02"
+    "8100ac849a35e47d753213bd376a2e2e"
 )
 
 VOLUME_COLUMN = "Smokehouse_Volume_m3"
@@ -161,9 +171,12 @@ EXPECTED_VOLUMES_M3 = {
     "SH02": 39.60,
 }
 
-EXPECTED_OUTPUT_COLUMNS = 42
-EXPECTED_CANDIDATE_FEATURES = 37
+EXPECTED_OUTPUT_COLUMNS = 45
+EXPECTED_CANDIDATE_FEATURES = 40
 EXPECTED_ENGINEERED_FEATURES = 25
+# External context (supervisor recommendation): Month from Timestamp
+# and the ordinal Rain_Level from Rain_Condition.
+EXPECTED_EXTERNAL_CONTEXT_FEATURES = 2
 
 
 # ============================================================
@@ -697,6 +710,32 @@ df = (
 
 
 # ============================================================
+# 9B. EXTERNAL CONTEXT: MONTH OF THE YEAR AND RAIN LEVEL
+# ============================================================
+#
+# Supervisor recommendation: consider external factors.
+#
+# Month (1-12) comes from the reading Timestamp - no extra raw
+# column is needed and it is always available at runtime.
+#
+# Rain_Level is the ordinal encoding of the raw Rain_Condition
+# (0 = No Rain, 1 = Light, 2 = Moderate, 3 = Heavy). Rain is
+# OPTIONAL at runtime: an unknown condition stays missing and is
+# handled by the model pipeline's train-only median imputer.
+#
+# Both are current-time context values: no lags, rates or rolling
+# statistics are created for them, so they cannot use future data.
+
+df[MONTH_COLUMN] = month_of_year(
+    df["Timestamp"]
+)
+
+df[RAIN_LEVEL_COLUMN] = rain_level(
+    df[RAIN_COLUMN]
+)
+
+
+# ============================================================
 # 10. REMOVE TEMPORARY INTERNAL COLUMNS
 # ============================================================
 
@@ -731,6 +770,7 @@ categorical_candidate_features = [
     "Layer_ID",
     "Temperature_Trend",
     "Humidity_Trend",
+    RAIN_COLUMN,
 ]
 
 base_numeric_candidate_features = [
@@ -777,6 +817,11 @@ engineered_numeric_candidate_features = [
     "Observation_Count_60m",
 ]
 
+external_context_candidate_features = [
+    MONTH_COLUMN,
+    RAIN_LEVEL_COLUMN,
+]
+
 target_columns = [
     "Remaining_Drying_Time",
     "Fire_Risk_Label",
@@ -787,6 +832,7 @@ output_columns = (
     + categorical_candidate_features
     + base_numeric_candidate_features
     + engineered_numeric_candidate_features
+    + external_context_candidate_features
     + target_columns
 )
 
@@ -965,6 +1011,32 @@ for column in engineered_numeric_candidate_features:
         "Yes",
         description,
     )
+
+
+# External context
+add_manifest(
+    RAIN_COLUMN,
+    "Candidate_Feature",
+    "categorical",
+    "Optional",
+    "Outdoor rain condition (No Rain / Light / Moderate / Heavy). GENERATED climatological reconstruction in the research dataset (Stage 00); optional user input at runtime.",
+)
+
+add_manifest(
+    MONTH_COLUMN,
+    "Candidate_Feature",
+    "numeric",
+    "Yes",
+    "Month of the year (1-12) derived from Timestamp; no lag/rate/rolling statistic is created for it.",
+)
+
+add_manifest(
+    RAIN_LEVEL_COLUMN,
+    "Candidate_Feature",
+    "numeric",
+    "Optional",
+    "Ordinal rain level 0-3 from Rain_Condition; missing when the rain condition is unknown (imputed later by the train-only pipeline imputer).",
+)
 
 
 # Targets
@@ -1286,6 +1358,27 @@ candidate_feature_count = (
     len(
         engineered_numeric_candidate_features
     )
+    +
+    len(
+        external_context_candidate_features
+    )
+)
+
+expected_rain_levels = engineered_df[RAIN_COLUMN].map(
+    {name: level for level, name in enumerate(RAIN_CATEGORIES)}
+)
+
+external_context_valid = bool(
+    engineered_df[MONTH_COLUMN].notna().all()
+    and engineered_df[MONTH_COLUMN].between(1, 12).all()
+    and (
+        engineered_df[MONTH_COLUMN]
+        == engineered_df["Timestamp"].dt.month
+    ).all()
+    and engineered_df[RAIN_LEVEL_COLUMN].equals(
+        expected_rain_levels.astype("float64")
+    )
+    and engineered_df[RAIN_LEVEL_COLUMN].notna().all()
 )
 
 volume_derived_columns = [
@@ -1313,7 +1406,7 @@ checks = pd.DataFrame(
             "Details": input_sha256,
         },
         {
-            "Check": "Expected 42 output columns",
+            "Check": "Expected 45 output columns",
             "Status": (
                 "PASS"
                 if len(engineered_df.columns)
@@ -1323,19 +1416,36 @@ checks = pd.DataFrame(
             "Details": f"Columns={len(engineered_df.columns)}",
         },
         {
-            "Check": "Expected 37 candidate features "
-                     "(25 engineered preserved)",
+            "Check": "Expected 40 candidate features "
+                     "(25 engineered + 2 external context preserved)",
             "Status": (
                 "PASS"
                 if candidate_feature_count
                 == EXPECTED_CANDIDATE_FEATURES
                 and len(engineered_numeric_candidate_features)
                 == EXPECTED_ENGINEERED_FEATURES
+                and len(external_context_candidate_features)
+                == EXPECTED_EXTERNAL_CONTEXT_FEATURES
                 else "FAIL"
             ),
             "Details": (
                 f"Candidates={candidate_feature_count}; "
-                f"engineered={len(engineered_numeric_candidate_features)}"
+                f"engineered={len(engineered_numeric_candidate_features)}; "
+                f"external={len(external_context_candidate_features)}"
+            ),
+        },
+        {
+            "Check": "Month equals Timestamp month and Rain_Level "
+                     "matches Rain_Condition (0-3)",
+            "Status": (
+                "PASS"
+                if external_context_valid
+                else "FAIL"
+            ),
+            "Details": (
+                f"Months={sorted(engineered_df[MONTH_COLUMN].unique().astype(int).tolist())}; "
+                f"Rain_Level counts="
+                f"{engineered_df[RAIN_LEVEL_COLUMN].value_counts().sort_index().to_dict()}"
             ),
         },
         {

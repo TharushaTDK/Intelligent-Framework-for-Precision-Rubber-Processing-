@@ -2,7 +2,7 @@
   "stage": "10_train_only_preprocessing",
   "fit_scope": "TRAIN_ONLY",
   "test_loaded_or_transformed": false,
-  "selected_input_feature_count": 17,
+  "selected_input_feature_count": 19,
   "selected_input_features": [
     "Smokehouse_ID",
     "Layer_ID",
@@ -20,7 +20,9 @@
     "Temperature_RollStd_30m",
     "Humidity_RollStd_30m",
     "Temperature_RollStd_60m",
-    "Humidity_RollStd_60m"
+    "Humidity_RollStd_60m",
+    "Month",
+    "Rain_Level"
   ],
   "numeric_features": [
     "Temperature_C",
@@ -37,13 +39,15 @@
     "Temperature_RollStd_30m",
     "Humidity_RollStd_30m",
     "Temperature_RollStd_60m",
-    "Humidity_RollStd_60m"
+    "Humidity_RollStd_60m",
+    "Month",
+    "Rain_Level"
   ],
   "categorical_features": [
     "Smokehouse_ID",
     "Layer_ID"
   ],
-  "transformed_feature_count": 20,
+  "transformed_feature_count": 22,
   "transformed_feature_names": [
     "Temperature_C",
     "Humidity_%",
@@ -60,6 +64,8 @@
     "Humidity_RollStd_30m",
     "Temperature_RollStd_60m",
     "Humidity_RollStd_60m",
+    "Month",
+    "Rain_Level",
     "Smokehouse_ID_SH01",
     "Smokehouse_ID_SH02",
     "Layer_ID_L1",
@@ -68,7 +74,7 @@
   ],
   "train_rows": 16246,
   "validation_rows": 4159,
-  "train_sha256": "5d72e288e1686f0ea241dbd213d9566e716cbe4f405f8c3435dc0b8cca5b173c",
-  "validation_sha256": "bca33622d8a459c293cf7a754854a0a6bc20814ce5920cc0d2ba48559987c03f",
+  "train_sha256": "cb0e4a6a06dc749891094ecfcc6b499470a08f2735f2854b37fd560a250b187b",
+  "validation_sha256": "d39b08e398d81fc49c76e96afa99832dcbd77c0f3d86c59aca7338b03a34bffd",
   "dataset_note": "Smokehouse_Volume_m3 is the selected physical size descriptor (Layer_Area_m2 not selected, Stage 08). Volume values come from an assumed dimensional scenario (UNVERIFIED)."
 }

@@ -29,36 +29,36 @@ Critical: 45.12777778
 OVERALL RESULTS
 ---------------
         Model      Split  Accuracy  Balanced_Accuracy  Macro_Precision  Macro_Recall  Macro_F1  Weighted_F1
-Random_Forest      Train  0.999015           0.999659         0.985089      0.999659  0.992283     0.999022
-Random_Forest Validation  0.967059           0.512463         0.886069      0.512463  0.584926     0.961232
+Random_Forest      Train  0.999138           0.999702         0.988455      0.999702  0.994014     0.999144
+Random_Forest Validation  0.967540           0.533533         0.878909      0.533533  0.599648     0.963209
 
 VALIDATION PER-CLASS RESULTS
 ----------------------------
         Model      Split    Class  Precision   Recall       F1  Support
-Random_Forest Validation   Normal   0.973425 0.995721 0.984447     3973
-Random_Forest Validation  Warning   0.684783 0.375000 0.484615      168
+Random_Forest Validation   Normal   0.976014 0.993456 0.984658     3973
+Random_Forest Validation  Warning   0.660714 0.440476 0.528571      168
 Random_Forest Validation Critical   1.000000 0.166667 0.285714       18
 
 COMPARISON WITH LOGISTIC REGRESSION
 -----------------------------------
-Logistic Validation Macro-F1: 0.638684
-Random Forest Validation Macro-F1: 0.584926
-Macro-F1 change: -0.053759
-Balanced Accuracy change: -0.173281
-Warning Recall change: -0.553571
-Critical Recall change: +0.000000
+Logistic Validation Macro-F1: 0.545005
+Random Forest Validation Macro-F1: 0.599648
+Macro-F1 change: +0.054643
+Balanced Accuracy change: -0.123160
+Warning Recall change: -0.535714
+Critical Recall change: +0.111111
 
 SAFETY-SENSITIVE VALIDATION PERFORMANCE
 ---------------------------------------
-Warning Recall: 0.375000
+Warning Recall: 0.440476
 Critical Recall: 0.166667
-Warning F1: 0.484615
+Warning F1: 0.528571
 Critical F1: 0.285714
 
 GENERALIZATION
 --------------
-Train Macro-F1 - Validation Macro-F1: +0.407358
-Train Balanced Accuracy - Validation Balanced Accuracy: +0.487197
+Train Macro-F1 - Validation Macro-F1: +0.394366
+Train Balanced Accuracy - Validation Balanced Accuracy: +0.466169
 
 FEATURE IMPORTANCE NOTE
 -----------------------
@@ -82,7 +82,7 @@ Stage 24 will evaluate weighted Extra Trees classification using the same frozen
 PASS / FAIL CHECKS
 ------------------
                                        Check Status                                                                                       Details
-            Expected Train/Validation shapes   PASS                                                      Train=(16246, 20); Validation=(4159, 20)
+            Expected Train/Validation shapes   PASS                                                      Train=(16246, 22); Validation=(4159, 22)
                Expected three target classes   PASS                                                                     Normal, Warning, Critical
     Stage-21 Random Forest strategy verified   PASS                                                                       class_weight='balanced'
          Balanced weights reproduce Stage 21   PASS {'Normal': 0.34611615322340106, 'Warning': 11.281944444444445, 'Critical': 45.12777777777778}

@@ -18,19 +18,19 @@ Tie breakers: Validation Balanced Accuracy, Critical Recall, Warning Recall, the
 
 BEST TUNED CONFIGURATION BY FAMILY
 ----------------------------------
- Family_Rank        Model_Family  Trial  Validation_Macro_F1  Validation_Balanced_Accuracy  Warning_Recall  Critical_Recall  Warning_F1  Critical_F1  Macro_F1_Gap  Macro_F1_Change_vs_Untuned
-           1             XGBoost XGB_08             0.704929                      0.728921        0.886905         0.333333    0.654945     0.480000      0.212576                    0.039161
-           2 Logistic_Regression  LR_01             0.638684                      0.685744        0.928571         0.166667    0.652720     0.285714      0.123967                    0.000000
-           3   Gradient_Boosting  GB_02             0.605135                      0.686736        0.892857         0.222222    0.549451     0.296296      0.278404                    0.000255
+ Family_Rank      Model_Family  Trial  Validation_Macro_F1  Validation_Balanced_Accuracy  Warning_Recall  Critical_Recall  Warning_F1  Critical_F1  Macro_F1_Gap  Macro_F1_Change_vs_Untuned
+           1           XGBoost XGB_08             0.721018                      0.748836        0.892857         0.388889    0.645161     0.538462      0.192510                    0.061031
+           2     Random_Forest  RF_05             0.672047                      0.681815        0.797619         0.277778    0.618938     0.416667      0.211437                    0.072399
+           3 Gradient_Boosting  GB_04             0.621704                      0.734904        0.910714         0.388889    0.434043     0.482759      0.181714                    0.015425
 
 PROVISIONAL TUNING LEADER
 -------------------------
 Family: XGBoost
 Trial: XGB_08
-Validation Macro-F1: 0.704929
-Validation Balanced Accuracy: 0.728921
-Warning Recall: 0.886905
-Critical Recall: 0.333333
+Validation Macro-F1: 0.721018
+Validation Balanced Accuracy: 0.748836
+Warning Recall: 0.892857
+Critical Recall: 0.388889
 
 IMPORTANT: This is not yet the formal final classifier. Stage 29 performs final development-stage selection using the tuned evidence across all three shortlisted families.
 
@@ -54,15 +54,15 @@ Stage 29 will formally select the final development-stage classification model f
 PASS / FAIL CHECKS
 ------------------
                                                Check Status                                              Details
-               Stage-27 shortlist exactly reproduced   PASS      Gradient_Boosting, Logistic_Regression, XGBoost
+               Stage-27 shortlist exactly reproduced   PASS            Gradient_Boosting, Random_Forest, XGBoost
               Stage-21 Train sample weights verified   PASS                   Indices, labels, and values match.
                         Expected bounded trial count   PASS                                            Trials=24
                            All tuning metrics finite   PASS                   Train/Validation metrics verified.
-Best configuration identified for all three families   PASS      XGBoost, Logistic_Regression, Gradient_Boosting
-          LR_01 reproduces Stage-22 untuned Macro-F1   PASS                     LR_01=0.638684; Stage22=0.638684
-          GB_01 reproduces Stage-25 untuned Macro-F1   PASS                     GB_01=0.604880; Stage25=0.604880
-         XGB_01 reproduces Stage-26 untuned Macro-F1   PASS                    XGB_01=0.665767; Stage26=0.665767
-     Best tuned model artifact saved for each family   PASS      XGBoost, Logistic_Regression, Gradient_Boosting
+Best configuration identified for all three families   PASS            XGBoost, Random_Forest, Gradient_Boosting
+         XGB_01 reproduces Stage-26 untuned Macro-F1   PASS                    XGB_01=0.659987; Stage26=0.659987
+          GB_01 reproduces Stage-25 untuned Macro-F1   PASS                     GB_01=0.606280; Stage25=0.606280
+          RF_01 reproduces Stage-23 untuned Macro-F1   PASS                     RF_01=0.599648; Stage23=0.599648
+     Best tuned model artifact saved for each family   PASS            XGBoost, Random_Forest, Gradient_Boosting
                               No SMOTE or resampling   PASS                    Only class/sample weighting used.
                                  No threshold tuning   PASS           Default multiclass decision rule retained.
                                Final Test not loaded   PASS Only Test file existence checked; contents not read.

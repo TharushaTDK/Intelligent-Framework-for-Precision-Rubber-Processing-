@@ -15,7 +15,7 @@ SCOPE / SAFETY RULES ENFORCED HERE:
   - Only Train + Validation (Development) are ever loaded.
   - data/splits/Component3_Test.csv is NEVER read by anything in this
     package. A module-level guard raises if anyone tries.
-  - The regression side (Stage 19 GB_02 / drying_time_pipeline.pkl) is
+  - The regression side (Stage 19 selection / drying_time_pipeline.pkl) is
     never touched anywhere in this package.
   - All preprocessing (imputation/scaling/one-hot) and all class-weight
     computation happens strictly inside each fold's TRAINING portion.
@@ -75,6 +75,12 @@ for _required_dir in (OUT_DIR, FIG_DIR):
 # 2. CONSTANTS (identical to Stage 30 / Stage 20-29)
 # ============================================================
 
+# Baseline = the multiclass XGBoost trial selected by Stage 29 under its
+# fixed policy (XGB_03 before the external-context features were added;
+# re-selected after Month and Rain_Level were added).
+BASELINE_TRIAL = str(pd.read_csv(CLS_SELECTION_CONFIG_PATH).iloc[0]["Trial"])
+BASELINE_LABEL = f"Baseline_{BASELINE_TRIAL}"
+
 N_SPLITS = 5
 
 CLASS_ORDER_TEXT = ["Normal", "Warning", "Critical"]
@@ -121,15 +127,15 @@ def load_development():
     cls_feature_df = pd.read_csv(CLS_FEATURE_LIST_PATH)
     selected_features = cls_feature_df["Feature"].astype(str).tolist()
 
-    if len(selected_features) != 17:
+    if len(selected_features) != 19:
         raise RuntimeError(
-            f"Expected 17 Stage-08 selected features, found {len(selected_features)}."
+            f"Expected 19 Stage-08 selected features (incl. Month, Rain_Level), found {len(selected_features)}."
         )
 
     numeric_features = [f for f in selected_features if f not in CATEGORICAL_FEATURES]
 
-    if len(numeric_features) != 15:
-        raise RuntimeError(f"Expected 15 numeric features, found {len(numeric_features)}.")
+    if len(numeric_features) != 17:
+        raise RuntimeError(f"Expected 17 numeric features, found {len(numeric_features)}.")
 
     for forbidden in [
         "Batch_ID", "Timestamp", "Fire_Risk_Assessment_Timestamp",

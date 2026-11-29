@@ -3,6 +3,8 @@ import hashlib
 import pandas as pd
 import numpy as np
 
+from external_context import RAIN_CATEGORIES, RAIN_COLUMN
+
 
 # ============================================================
 # COMPONENT 3 - STAGE 04: PREPROCESSING
@@ -124,10 +126,11 @@ MISSING_BEFORE_AFTER_PATH = (
 # 3. FINAL DATASET IDENTITY
 # ============================================================
 
-# Current input dataset (18 columns, including Smokehouse_Volume_m3).
+# Current input dataset (19 columns, including Smokehouse_Volume_m3
+# and the Stage-00 Rain_Condition column).
 EXPECTED_SHA256 = (
-    "5ee06510b578df79311d92492e0aba29"
-    "354e1b43e304560d927b03b745a5aa1c"
+    "bc4100608b25e4151ff9c4a0cce40bae"
+    "32726735f9d509c257b0ad895d352f41"
 )
 
 VOLUME_COLUMN = "Smokehouse_Volume_m3"
@@ -159,6 +162,7 @@ EXPECTED_COLUMNS = [
     "Fire_Risk_Label",
     "Fire_Risk_Assessment_Timestamp",
     "Smokehouse_Volume_m3",
+    "Rain_Condition",
 ]
 
 SEQUENCE_KEY = [
@@ -308,8 +312,8 @@ rows_with_sensor_missing_before = int(
 # Trend) reconstruction occurs. It therefore still contains the
 # legitimate pre-imputation missing sensor values and is a pure
 # traceability artifact: it is never read by Stage 07+ and must not
-# be used as a model input. It contains all 18 dataset columns,
-# including Smokehouse_Volume_m3.
+# be used as a model input. It contains all 19 dataset columns,
+# including Smokehouse_Volume_m3 and Rain_Condition.
 
 validated_df = df[
     EXPECTED_COLUMNS
@@ -1100,11 +1104,23 @@ fire_distribution = (
 # 14. SAVE PREPROCESSED DATASET
 # ============================================================
 
-# Retain the 18-column research schema
-# (17 original columns + Smokehouse_Volume_m3, unchanged).
+# Retain the 19-column research schema
+# (17 original columns + Smokehouse_Volume_m3 + Rain_Condition,
+# unchanged).
 df = df[
     EXPECTED_COLUMNS
 ].copy()
+
+# Rain_Condition is external context: never imputed or modified
+# here. Compare it row-by-row with the validated (pre-imputation)
+# snapshot, which has the same chronological row order.
+rain_preserved = bool(
+    df[RAIN_COLUMN].reset_index(drop=True).equals(
+        validated_df[RAIN_COLUMN].reset_index(drop=True)
+    )
+    and int(df[RAIN_COLUMN].isna().sum()) == 0
+    and set(df[RAIN_COLUMN].unique()) <= set(RAIN_CATEGORIES)
+)
 
 volume_unique_by_smokehouse = (
     df.groupby("Smokehouse_ID")[VOLUME_COLUMN]
@@ -1160,7 +1176,7 @@ checks = [
         "Details": raw_sha256,
     },
     {
-        "Check": "Validated 18-column pre-imputation snapshot saved",
+        "Check": "Validated 19-column pre-imputation snapshot saved",
         "Status": (
             "PASS"
             if validated_snapshot_ok
@@ -1186,6 +1202,17 @@ checks = [
         ),
     },
     {
+        "Check": "Rain_Condition preserved unchanged (no imputation)",
+        "Status": (
+            "PASS"
+            if rain_preserved
+            else "FAIL"
+        ),
+        "Details": (
+            df[RAIN_COLUMN].value_counts().to_dict()
+        ),
+    },
+    {
         "Check": "Row count preserved",
         "Status": (
             "PASS"
@@ -1197,7 +1224,7 @@ checks = [
         ),
     },
     {
-        "Check": "18-column schema preserved",
+        "Check": "19-column schema preserved",
         "Status": (
             "PASS"
             if list(df.columns) == EXPECTED_COLUMNS
@@ -1577,8 +1604,9 @@ with open(
         "A structurally validated snapshot is saved after raw-identity "
         "verification, type parsing, chronological sorting, and initial "
         "missingness recording, but BEFORE LOCF sensor imputation or "
-        "derived-field reconstruction. It contains all 18 dataset "
-        "columns, including Smokehouse_Volume_m3. It is a traceability "
+        "derived-field reconstruction. It contains all 19 dataset "
+        "columns, including Smokehouse_Volume_m3 and Rain_Condition. "
+        "It is a traceability "
         "artifact only and is not consumed by Stage 07+.\n"
     )
 

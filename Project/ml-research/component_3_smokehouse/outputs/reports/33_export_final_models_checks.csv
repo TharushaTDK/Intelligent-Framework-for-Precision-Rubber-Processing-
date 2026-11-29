@@ -1,13 +1,13 @@
 Check,Status
+Preflight research-export integrity,PASS
 Stage 31 methodological status,PASS
 Stage 32 methodological status,PASS
-17-feature inference contract,PASS
-20 transformed features,PASS
-Regression research artifact reproduces Stage 31,PASS
-Classification research artifact reproduces Stage 31,PASS
-Regression backend artifact hash copy,PASS
-Classification backend artifact hash copy,PASS
-Reloaded backend regression reproduces Stage 31,PASS
-Reloaded backend classification reproduces Stage 31,PASS
-Final Test excluded from export fitting,PASS
-Critical-class limitation preserved in metadata,PASS
+Research classifier identity: multiclass XGB_04 (not ordinal),PASS
+"Transformed contract: 22 features incl. Smokehouse_Volume_m3, Month, Rain_Level",PASS
+In-memory pipelines reproduce Stage 31,PASS
+Reloaded research artifacts reproduce Stage 31,PASS
+Protected backend files unchanged,PASS
+No backend write path in this script,PASS
+Operational promotion eligible (reported separately),NOT_ELIGIBLE
+Warning recall >= 0.80 (Stage 30 and Stage 31),PASS
+Critical recall >= 0.50 (Stage 30 and Stage 31),FAIL

@@ -18,21 +18,21 @@
   },
   "train_rows": 16246,
   "validation_rows": 4159,
-  "feature_count": 20,
+  "feature_count": 22,
   "stage11_full_linear_validation": {
-    "MAE": 7.85389998768648,
-    "RMSE": 8.87409146031323,
-    "R2": 0.9324590103592484
+    "MAE": 7.970602604326208,
+    "RMSE": 9.227882270183631,
+    "R2": 0.9269662317261506
   },
   "random_forest_validation": {
-    "MAE": 5.066943169031025,
-    "RMSE": 6.275697800104681,
-    "R2": 0.9662212430370279
+    "MAE": 5.118457903342156,
+    "RMSE": 6.358577765939939,
+    "R2": 0.9653231537262179
   },
   "beats_stage11_baseline_by_mae": true,
-  "x_train_sha256": "03a82d5295c4f4f386010cc59a7f8e7dcb9c79c4f76c5d7f4d9203cf19544d0f",
-  "x_validation_sha256": "de6d68cecedb7c136d558c3ffdf2b91627471e701a045c03a07b2f9724983c5f",
+  "x_train_sha256": "7f12cf2c5ff00007c1a419700ab06d728078bb262e84be338612873aea7dcbc0",
+  "x_validation_sha256": "5e93fe60da190cee96f9c9454275dff09106192cc39761b2d3a8d9f36ffe5a12",
   "y_train_sha256": "bcd135b03af81e68c1af5eae31519075089e1c1540ae7733757ba0d78bfe3df1",
   "y_validation_sha256": "88017e275b84848b9a61052a2b2f89f88b1291b6627f10341e076e18b1fe0db9",
-  "model_sha256": "8aca238067c744b95d9c40774687a3f7c284ad47be45f1ed377619e0fc4351a0"
+  "model_sha256": "98798f9e9fb1bd41579b2ac6285ec5a4b0a4d958f65999c97a323a4538a2effb"
 }

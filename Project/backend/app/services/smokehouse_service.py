@@ -1267,6 +1267,10 @@ def predict_smokehouse_state(
 
     history: Sequence[HistoricalReading],
 
+    smokehouse_volume_m3: float | None = None,
+
+    rain_condition: str | None = None,
+
 ) -> SmokehouseInferenceResult:
     """
 
@@ -1280,11 +1284,11 @@ def predict_smokehouse_state(
 
             ↓
 
-    exact 17-feature row
+    exact 19-feature row (incl. Month, optional Rain_Level)
 
             ↓
 
-    GB_02 regression
+    drying-time regression
 
             +
 
@@ -1319,6 +1323,10 @@ def predict_smokehouse_state(
             layer_area_m2=layer_area_m2,
 
             history=history,
+
+            smokehouse_volume_m3=smokehouse_volume_m3,
+
+            rain_condition=rain_condition,
 
         )
 
@@ -1712,7 +1720,13 @@ def create_reading_and_prediction(
 
                     SmokehouseBatch.layers
 
-                )
+                ),
+
+                selectinload(
+
+                    SmokehouseBatch.measurement
+
+                ),
 
             )
 
@@ -2053,6 +2067,18 @@ def create_reading_and_prediction(
 
         history=history,
 
+        smokehouse_volume_m3=(
+
+            float(batch.measurement.volume_m3)
+
+            if batch.measurement is not None
+
+            else None
+
+        ),
+
+        rain_condition=request.rain_condition,
+
     )
 
     # ========================================================
@@ -2072,6 +2098,8 @@ def create_reading_and_prediction(
         humidity_pct=request.humidity_pct,
 
         source=request.source,
+
+        rain_condition=request.rain_condition,
 
         # Internal only: set by the authenticated device path, never
         # taken from a public request.

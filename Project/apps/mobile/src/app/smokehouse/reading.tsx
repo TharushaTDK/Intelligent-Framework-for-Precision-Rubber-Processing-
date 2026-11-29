@@ -15,6 +15,7 @@ import { PrimaryButton } from '../../components/PrimaryButton';
 import { SecondaryButton } from '../../components/SecondaryButton';
 import { colors, radii, spacing, typography } from '../../constants/theme';
 import { useSmokehouseFlow } from '../../features/smokehouse/SmokehouseFlowContext';
+import { RAIN_CONDITIONS, siteMonthName } from '../../features/smokehouse/externalContext';
 import { verifyPersistedReading } from '../../features/smokehouse/verifyPersistedReading';
 import {
   createSmokehouseReading,
@@ -22,19 +23,22 @@ import {
   SmokehouseApiError,
 } from '../../services/smokehouseApi';
 import { getFireRiskAlertMonitor } from '../../features/smokehouseAlerts/useFireRiskAlerts';
+import type { RainCondition } from '../../types/smokehouse';
 
 export default function ReadingEntry() {
   const { batch, selectedLayer, setLastReading } = useSmokehouseFlow();
 
   const [temperature, setTemperature] = useState('');
   const [humidity, setHumidity] = useState('');
+  // Optional: null = not entered (the model treats it as unknown).
+  const [rain, setRain] = useState<RainCondition | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   if (!batch) {
     return (
-      <SafeAreaView style={styles.root} edges={['top', 'bottom']}>
+      <SafeAreaView style={styles.root} edges={['top']}>
         <View style={styles.emptyState}>
           <Text style={styles.emptyTitle}>No batch found</Text>
           <SecondaryButton
@@ -48,7 +52,7 @@ export default function ReadingEntry() {
 
   if (!selectedLayer) {
     return (
-      <SafeAreaView style={styles.root} edges={['top', 'bottom']}>
+      <SafeAreaView style={styles.root} edges={['top']}>
         <View style={styles.emptyState}>
           <Text style={styles.emptyTitle}>No layer selected</Text>
           <SecondaryButton
@@ -103,6 +107,7 @@ export default function ReadingEntry() {
         temperature_c: values.temperature_c,
         humidity_pct: values.humidity_pct,
         source: 'manual',
+        ...(rain ? { rain_condition: rain } : {}),
       });
 
       // The new prediction may start, escalate or resolve an alert: check now.
@@ -133,7 +138,7 @@ export default function ReadingEntry() {
   }
 
   return (
-    <SafeAreaView style={styles.root} edges={['top', 'bottom']}>
+    <SafeAreaView style={styles.root} edges={['top']}>
       <Pressable
         accessibilityRole="button"
         onPress={() => router.back()}
@@ -176,6 +181,33 @@ export default function ReadingEntry() {
             keyboardType="decimal-pad"
             error={errors.humidity}
           />
+        </View>
+
+        <View style={styles.card}>
+          <Text style={styles.fieldLabel}>Rain condition (optional)</Text>
+          <Text style={styles.hint}>Outside weather now. Leave as "Not entered" if you are not sure.</Text>
+          <View style={styles.chipRow}>
+            {[null, ...RAIN_CONDITIONS].map((option) => {
+              const selected = rain === option;
+              return (
+                <Pressable
+                  key={option ?? 'none'}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected }}
+                  onPress={() => setRain(option)}
+                  style={[styles.chip, selected && styles.chipSelected]}
+                >
+                  <Text style={[styles.chipText, selected && styles.chipTextSelected]}>
+                    {option ?? 'Not entered'}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          <View style={styles.summaryRow}>
+            <Text style={styles.summaryLabel}>Month (from today's date)</Text>
+            <Text style={styles.summaryValue}>{siteMonthName(new Date())}</Text>
+          </View>
         </View>
 
         {submitError ? (
@@ -251,6 +283,42 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     padding: spacing.md,
     gap: spacing.sm,
+  },
+  fieldLabel: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: colors.textPrimary,
+  },
+  hint: {
+    fontSize: 12,
+    color: colors.textSecondary,
+    lineHeight: 17,
+  },
+  chipRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+  },
+  chip: {
+    minHeight: 40,
+    justifyContent: 'center',
+    paddingHorizontal: spacing.md,
+    borderRadius: radii.pill,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.background,
+  },
+  chipSelected: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  chipText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: colors.textPrimary,
+  },
+  chipTextSelected: {
+    color: colors.textOnPrimary,
   },
   submitErrorBox: {
     backgroundColor: colors.surface,

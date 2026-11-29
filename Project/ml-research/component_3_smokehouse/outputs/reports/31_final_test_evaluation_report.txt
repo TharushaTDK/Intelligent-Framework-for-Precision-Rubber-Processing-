@@ -24,32 +24,32 @@ Observation-key overlap: 0
 
 REGRESSION FINAL TEST
 ---------------------
-Model: Gradient_Boosting / GB_02
-MAE: 3.756103 h
-RMSE: 4.299451 h
-R2: 0.983540
-Negative predictions: 0
+Model: XGBoost / XGB_02
+MAE: 3.826034 h
+RMSE: 4.395115 h
+R2: 0.982799
+Negative predictions: 12
 Predictions above Development target max: 0
 
 CLASSIFICATION FINAL TEST
 -------------------------
-Model: XGBoost / XGB_03
-Accuracy: 0.907836
-Balanced Accuracy: 0.630765
-Macro Precision: 0.477914
-Macro Recall: 0.630765
-Macro F1: 0.517955
-Warning Recall: 0.986111
-Critical Recall: 0.000000
+Model: XGBoost / XGB_04
+Accuracy: 0.918186
+Balanced Accuracy: 0.651857
+Macro Precision: 0.820828
+Macro Recall: 0.651857
+Macro F1: 0.563932
+Warning Recall: 0.982639
+Critical Recall: 0.055556
 Warning >= 0.80 reference: PASS
 Critical >= 0.50 reference: BELOW REFERENCE
 
 CONFUSION MATRIX
 ----------------
                  Predicted_Normal  Predicted_Warning  Predicted_Critical
-Actual_Normal                3400                351                   1
-Actual_Warning                  4                284                   0
-Actual_Critical                 0                 18                   0
+Actual_Normal                3442                310                   0
+Actual_Warning                  5                283                   0
+Actual_Critical                 0                 17                   1
 
 FINAL STATUS
 ------------

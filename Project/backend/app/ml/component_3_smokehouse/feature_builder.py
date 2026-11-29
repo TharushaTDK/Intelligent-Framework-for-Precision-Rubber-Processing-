@@ -21,7 +21,8 @@ INFERENCE_CONTRACT_PATH = (
 )
 
 
-# Exact finalized 17-feature contract.
+# Exact finalized 19-feature contract (Stage-34 deployment: physical size
+# is Smokehouse_Volume_m3; Month and Rain_Level are external context).
 #
 # IMPORTANT:
 # The order must remain identical to the frozen inference contract
@@ -33,7 +34,7 @@ EXPECTED_FEATURES = (
     "Humidity_%",
     "Elapsed_Drying_Hours",
     "Number_of_Sheets",
-    "Layer_Area_m2",
+    "Smokehouse_Volume_m3",
     "Temperature_Rate_per_10min",
     "Humidity_Rate_per_10min",
     "Temperature_Change_30m",
@@ -44,6 +45,8 @@ EXPECTED_FEATURES = (
     "Humidity_RollStd_30m",
     "Temperature_RollStd_60m",
     "Humidity_RollStd_60m",
+    "Month",
+    "Rain_Level",
 )
 
 
@@ -52,7 +55,7 @@ NUMERIC_FEATURES = (
     "Humidity_%",
     "Elapsed_Drying_Hours",
     "Number_of_Sheets",
-    "Layer_Area_m2",
+    "Smokehouse_Volume_m3",
     "Temperature_Rate_per_10min",
     "Humidity_Rate_per_10min",
     "Temperature_Change_30m",
@@ -63,7 +66,25 @@ NUMERIC_FEATURES = (
     "Humidity_RollStd_30m",
     "Temperature_RollStd_60m",
     "Humidity_RollStd_60m",
+    "Month",
+    "Rain_Level",
 )
+
+
+# ============================================================
+# EXTERNAL CONTEXT (identical to ml-research src/external_context.py)
+# ============================================================
+
+# Month of the year is taken in the smokehouse site's local time.
+# Sri Lanka uses UTC+05:30 all year (no daylight saving).
+SITE_TIMEZONE = timezone(timedelta(hours=5, minutes=30))
+
+RAIN_CONDITIONS = ("No Rain", "Light Rain", "Moderate Rain", "Heavy Rain")
+
+# Ordinal rain level used by the models. An unknown (not entered)
+# rain condition stays missing; the pipelines' train-only median
+# imputers fill it.
+RAIN_LEVELS = {name: level for level, name in enumerate(RAIN_CONDITIONS)}
 
 
 # ============================================================
@@ -108,7 +129,7 @@ class FeatureBuildResult:
     Result returned by the runtime feature builder.
 
     features:
-        One-row pandas DataFrame containing the exact 17 inputs
+        One-row pandas DataFrame containing the exact 19 inputs
         expected by the final ML pipelines.
 
     missing_numeric_features:
@@ -207,9 +228,11 @@ def build_feature_row(
     number_of_sheets: int,
     layer_area_m2: float,
     history: Sequence[HistoricalReading],
+    smokehouse_volume_m3: float | None = None,
+    rain_condition: str | None = None,
 ) -> FeatureBuildResult:
     """
-    Construct the exact 17-feature runtime input required by both
+    Construct the exact 19-feature runtime input required by both
     finalized Component 3 ML pipelines.
 
     Inputs
@@ -236,7 +259,19 @@ def build_feature_row(
         Fixed configuration for this batch/layer.
 
     layer_area_m2:
-        Fixed configuration for this batch/layer.
+        Fixed configuration for this batch/layer (validated; the
+        current models use Smokehouse_Volume_m3 as the size input).
+
+    smokehouse_volume_m3:
+        Internal volume from the batch's smokehouse measurement, or
+        None when the batch has no measurement (imputed by the model).
+
+    rain_condition:
+        Optional outdoor rain condition entered by the user
+        (No Rain / Light Rain / Moderate Rain / Heavy Rain). None means
+        unknown and is imputed by the model.
+
+    Month is derived from recorded_at in site local time.
 
     history:
         Previous readings from the SAME batch + layer only.
@@ -290,6 +325,21 @@ def build_feature_row(
     if float(layer_area_m2) <= 0:
         raise FeatureBuildError(
             "layer_area_m2 must be greater than zero."
+        )
+
+    if smokehouse_volume_m3 is not None and not (
+        np.isfinite(float(smokehouse_volume_m3))
+        and float(smokehouse_volume_m3) > 0
+    ):
+        raise FeatureBuildError(
+            "smokehouse_volume_m3 must be a positive number when given."
+        )
+
+    if rain_condition is not None and rain_condition not in RAIN_LEVELS:
+        raise FeatureBuildError(
+            "rain_condition must be one of: "
+            + ", ".join(RAIN_CONDITIONS)
+            + "."
         )
 
     current_time = _to_utc(
@@ -664,7 +714,7 @@ def build_feature_row(
     )
 
     # ========================================================
-    # 6. CREATE EXACT FINAL 17-FEATURE ROW
+    # 6. CREATE EXACT FINAL 19-FEATURE ROW
     # ========================================================
 
     feature_values = {
@@ -692,8 +742,10 @@ def build_feature_row(
             number_of_sheets
         ),
 
-        "Layer_Area_m2": float(
-            layer_area_m2
+        "Smokehouse_Volume_m3": (
+            float(smokehouse_volume_m3)
+            if smokehouse_volume_m3 is not None
+            else np.nan
         ),
 
         "Temperature_Rate_per_10min": (
@@ -735,6 +787,16 @@ def build_feature_row(
         "Humidity_RollStd_60m": (
             humidity_rollstd_60m
         ),
+
+        "Month": float(
+            current_time.astimezone(SITE_TIMEZONE).month
+        ),
+
+        "Rain_Level": (
+            float(RAIN_LEVELS[rain_condition])
+            if rain_condition is not None
+            else np.nan
+        ),
     }
 
     features = pd.DataFrame(
@@ -762,7 +824,7 @@ def build_feature_row(
     ):
         raise RuntimeError(
             "Runtime feature builder did not generate "
-            "exactly one 17-feature row."
+            "exactly one 19-feature row."
         )
 
     # ========================================================

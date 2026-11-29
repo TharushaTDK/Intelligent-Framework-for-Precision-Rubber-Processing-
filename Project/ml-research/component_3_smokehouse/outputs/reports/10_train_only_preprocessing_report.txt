@@ -14,11 +14,11 @@ INPUT SPLITS
 ------------
 Train rows: 16,246
 Validation rows: 4,159
-Selected raw input features: 17
-Numeric features: 15
+Selected raw input features: 19
+Numeric features: 17
 Categorical features: 2
-Train SHA-256: 5d72e288e1686f0ea241dbd213d9566e716cbe4f405f8c3435dc0b8cca5b173c
-Validation SHA-256: bca33622d8a459c293cf7a754854a0a6bc20814ce5920cc0d2ba48559987c03f
+Train SHA-256: cb0e4a6a06dc749891094ecfcc6b499470a08f2735f2854b37fd560a250b187b
+Validation SHA-256: d39b08e398d81fc49c76e96afa99832dcbd77c0f3d86c59aca7338b03a34bffd
 
 SELECTED INPUT FEATURES
 -----------------------
@@ -39,6 +39,8 @@ SELECTED INPUT FEATURES
 - Humidity_RollStd_30m
 - Temperature_RollStd_60m
 - Humidity_RollStd_60m
+- Month
+- Rain_Level
 
 TRAIN-FITTED NUMERIC STATISTICS
 -------------------------------
@@ -58,6 +60,8 @@ Temperature_Rate_per_10min                       0.010000                       
       Humidity_RollStd_30m                       0.229619                            0.271895            0.201435
    Temperature_RollStd_60m                       0.218553                            0.258723            0.177810
       Humidity_RollStd_60m                       0.347692                            0.417299            0.302000
+                     Month                       8.000000                            8.482950            0.499709
+                Rain_Level                       0.000000                            0.211067            0.631620
 
 TRAIN-FITTED CATEGORICAL LEVELS
 -------------------------------
@@ -67,7 +71,7 @@ Smokehouse_ID             SH01 | SH02               2                           
 
 TRANSFORMED FEATURE SPACE
 -------------------------
-Transformed feature count: 20
+Transformed feature count: 22
 - Temperature_C
 - Humidity_%
 - Elapsed_Drying_Hours
@@ -83,6 +87,8 @@ Transformed feature count: 20
 - Humidity_RollStd_30m
 - Temperature_RollStd_60m
 - Humidity_RollStd_60m
+- Month
+- Rain_Level
 - Smokehouse_ID_SH01
 - Smokehouse_ID_SH02
 - Layer_ID_L1
@@ -121,11 +127,11 @@ Stages 11-29 may use TRAIN and VALIDATION only. Component3_Test.csv remains unto
 PASS / FAIL CHECKS
 ------------------
                                                                                            Check Status                                                                                                                                             Details
-                                         Train/Validation SHA-256 match verified Stage-09 splits   PASS Train=5d72e288e1686f0ea241dbd213d9566e716cbe4f405f8c3435dc0b8cca5b173c; Validation=bca33622d8a459c293cf7a754854a0a6bc20814ce5920cc0d2ba48559987c03f
-Feature contract: 20 unique transformed features, volume once (numeric), area absent, all finite   PASS                                                                                                                      Transformed=20; volume count=1
+                                         Train/Validation SHA-256 match verified Stage-09 splits   PASS Train=cb0e4a6a06dc749891094ecfcc6b499470a08f2735f2854b37fd560a250b187b; Validation=d39b08e398d81fc49c76e96afa99832dcbd77c0f3d86c59aca7338b03a34bffd
+Feature contract: 22 unique transformed features, volume once (numeric), area absent, all finite   PASS                                                                                                                      Transformed=22; volume count=1
                                                                  Frozen Stage-09 Train row count   PASS                                                                                                                                         Rows=16,246
                                                             Frozen Stage-09 Validation row count   PASS                                                                                                                                          Rows=4,159
-                                                                 Stage-08 selected feature count   PASS                                                                                                                                         Features=17
+                                                                 Stage-08 selected feature count   PASS                                                                                                                                         Features=19
                                                              Train-only numeric medians verified   PASS                                                                                                                                  Max median error=0
                                                     No missing values after Train transformation   PASS                                                                                                                                           Missing=0
                                                No missing values after Validation transformation   PASS                                                                                                                                           Missing=0

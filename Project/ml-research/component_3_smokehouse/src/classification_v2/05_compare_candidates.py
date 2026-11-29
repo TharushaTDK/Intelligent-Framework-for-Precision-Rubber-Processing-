@@ -65,7 +65,7 @@ def run():
     baseline_fold = load_fold_df("01_baseline_reproduction_fold_metrics.csv")
     with open(common.OUT_DIR / "01_baseline_reproduction_pooled_summary.json") as f:
         baseline_pooled = json.load(f)
-    rows.append(summarize_candidate("Baseline_XGB_03", baseline_fold, baseline_pooled))
+    rows.append(summarize_candidate(common.BASELINE_LABEL, baseline_fold, baseline_pooled))
 
     # --- Cost-sensitive candidates ---
     cs_fold_all = load_fold_df("02_cost_sensitive_fold_metrics.csv")
@@ -90,12 +90,12 @@ def run():
     comparison_df = pd.DataFrame(rows)
 
     # --- A/B/C classification (NOT automatic "highest recall wins") ---
-    baseline_row = comparison_df[comparison_df["Candidate"] == "Baseline_XGB_03"].iloc[0]
+    baseline_row = comparison_df[comparison_df["Candidate"] == common.BASELINE_LABEL].iloc[0]
 
     EPS = 1e-9  # float-noise tolerance (e.g. CSV round-trip precision)
 
     def classify(row):
-        if row["Candidate"] == "Baseline_XGB_03":
+        if row["Candidate"] == common.BASELINE_LABEL:
             return "REFERENCE"
         if row["Candidate"] == "CostSensitive_x1.0":
             return "REFERENCE_EQUIVALENT_SANITY_CHECK"
@@ -173,7 +173,7 @@ def run():
     # Per-fold Critical Recall across candidates
     plt.figure(figsize=(9, 6))
     fold_sources = {
-        "Baseline_XGB_03": baseline_fold,
+        common.BASELINE_LABEL: baseline_fold,
         "CostSensitive_x3.0": cs_fold_all[cs_fold_all["Critical_Multiplier"] == 3.0],
         "Threshold_Tuned_Nested": thr_fold,
         "Two_Stage_XGB": ts_fold,

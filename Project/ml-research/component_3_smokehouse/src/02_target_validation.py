@@ -104,10 +104,11 @@ FIRE_BY_BATCH_PATH = (
 # 3. EXPECTED FROZEN DATASET IDENTITY
 # ============================================================
 
-# Current input dataset (18 columns, including Smokehouse_Volume_m3).
+# Current input dataset (19 columns, including Smokehouse_Volume_m3
+# and the Stage-00 Rain_Condition column).
 EXPECTED_SHA256 = (
-    "5ee06510b578df79311d92492e0aba29"
-    "354e1b43e304560d927b03b745a5aa1c"
+    "bc4100608b25e4151ff9c4a0cce40bae"
+    "32726735f9d509c257b0ad895d352f41"
 )
 
 EXPECTED_COLUMNS = [
@@ -129,6 +130,7 @@ EXPECTED_COLUMNS = [
     "Fire_Risk_Label",
     "Fire_Risk_Assessment_Timestamp",
     "Smokehouse_Volume_m3",
+    "Rain_Condition",
 ]
 
 EXPECTED_FIRE_LABEL_COUNTS = {
@@ -1410,9 +1412,9 @@ with open(
     )
 
     report.write(
-        f"Dataset columns: 18 (including "
-        "Smokehouse_Volume_m3)\n"
-        f"18-column schema match: {schema_matches}\n\n"
+        f"Dataset columns: 19 (including "
+        "Smokehouse_Volume_m3 and Rain_Condition)\n"
+        f"19-column schema match: {schema_matches}\n\n"
     )
 
     report.write(

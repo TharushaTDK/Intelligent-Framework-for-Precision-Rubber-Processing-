@@ -1,7 +1,8 @@
 Check,Status,Details
-Processed dataset SHA-256 matches Stage-04 output,PASS,ebd4d8f5bff0b1bc582fd24b15a7e1c8abf6ce31b4b38131e914ebadcf4d25a1
+Processed dataset SHA-256 matches Stage-04 output,PASS,4cffa16bb136af7191c1ccae2b2e5e028100ac849a35e47d753213bd376a2e2e
 Expected row count,PASS,"Rows=24,463"
-Expected 18-column schema,PASS,Columns=18
+Rain_Condition shared by all layers at each timestamp (outdoor weather),PASS,"Rain spells per smokehouse={'SH01': 49, 'SH02': 47}"
+Expected 19-column schema,PASS,Columns=19
 Volume constant per sequence and per smokehouse (static metadata),PASS,"Values={'SH01': 33.08, 'SH02': 39.6}; max unique per sequence=1"
 Timestamps strictly increasing within every sequence,PASS,Sorted by sequence + Timestamp
 No missing cells in preprocessed input,PASS,Missing=0

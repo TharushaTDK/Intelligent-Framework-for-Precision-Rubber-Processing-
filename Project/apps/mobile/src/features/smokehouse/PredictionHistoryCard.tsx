@@ -43,6 +43,10 @@ export function PredictionHistoryCard({ item }: PredictionHistoryCardProps) {
         </View>
       </View>
 
+      {reading.rain_condition ? (
+        <Text style={styles.metricLabel}>Rain: {reading.rain_condition}</Text>
+      ) : null}
+
       {!prediction ? (
         <Text style={styles.unavailableText}>
           Prediction unavailable for this reading.

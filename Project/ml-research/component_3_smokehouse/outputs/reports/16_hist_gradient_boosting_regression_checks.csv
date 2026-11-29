@@ -1,8 +1,8 @@
 Check,Status,Details
-Expected Train shape,PASS,"Shape=(16246, 20)"
-Expected Validation shape,PASS,"Shape=(4159, 20)"
+Expected Train shape,PASS,"Shape=(16246, 22)"
+Expected Validation shape,PASS,"Shape=(4159, 22)"
 No missing/non-finite model inputs,PASS,Stage-10 matrices verified.
-Previous validation results loaded,PASS,"Current previous best=Gradient_Boosting, MAE=4.149714"
+Previous validation results loaded,PASS,"Current previous best=XGBoost, MAE=4.163632"
 Prediction lengths preserved,PASS,"Train=16,246; Validation=4,159"
 All predictions finite,PASS,No NaN or infinite predictions.
 Configured iterations completed,PASS,n_iter_=300; configured max_iter=300

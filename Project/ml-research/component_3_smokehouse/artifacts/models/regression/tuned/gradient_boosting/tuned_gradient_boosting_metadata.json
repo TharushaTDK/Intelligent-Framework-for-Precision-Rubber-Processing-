@@ -10,18 +10,18 @@
     "subsample": 1.0
   },
   "validation": {
-    "MAE": 4.102381542885221,
-    "RMSE": 5.162021658710703,
-    "R2": 0.9771461557253884,
-    "Negative_Predictions": 12,
+    "MAE": 4.173321850640673,
+    "RMSE": 5.245112834483867,
+    "R2": 0.9764044943017223,
+    "Negative_Predictions": 9,
     "Predictions_Above_126h": 0,
-    "Prediction_Min": -1.4371879290807237,
-    "Prediction_Max": 116.55608710374452
+    "Prediction_Min": -0.9786081729754779,
+    "Prediction_Max": 117.03317077131238
   },
   "fit_scope": "TRAIN_ONLY",
   "validation_scope": "HYPERPARAMETER_SELECTION",
   "test_loaded": false,
-  "x_train_sha256": "03a82d5295c4f4f386010cc59a7f8e7dcb9c79c4f76c5d7f4d9203cf19544d0f",
-  "x_validation_sha256": "de6d68cecedb7c136d558c3ffdf2b91627471e701a045c03a07b2f9724983c5f",
-  "model_sha256": "1ed0f8d25f7148a8be64808176ef69a18e0d71d174397af20b7736cfea7740ed"
+  "x_train_sha256": "7f12cf2c5ff00007c1a419700ab06d728078bb262e84be338612873aea7dcbc0",
+  "x_validation_sha256": "5e93fe60da190cee96f9c9454275dff09106192cc39761b2d3a8d9f36ffe5a12",
+  "model_sha256": "73cc83a5140cfc365eae25a33b721b50789fecc190bf032dc3c35199103761fc"
 }

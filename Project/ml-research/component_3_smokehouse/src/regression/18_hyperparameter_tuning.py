@@ -98,7 +98,7 @@ XGB_METADATA_PATH = XGB_MODEL_DIR / "tuned_xgboost_metadata.json"
 
 EXPECTED_TRAIN_ROWS = 16246
 EXPECTED_VALIDATION_ROWS = 4159
-EXPECTED_FEATURES = 20
+EXPECTED_FEATURES = 22  # 20 + Month + Rain_Level (external context)
 EXPECTED_SHORTLIST = {"Gradient_Boosting", "XGBoost"}
 
 # Internal smoke-test switch used only to test script mechanics.

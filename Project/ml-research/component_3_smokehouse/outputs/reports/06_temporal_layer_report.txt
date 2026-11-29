@@ -6,9 +6,9 @@ OVERALL STATUS: PASS
 INPUT DATASET
 -------------
 Rows: 24,463
-Columns: 18
+Columns: 19
 Sequences: 36
-Processed SHA-256: ebd4d8f5bff0b1bc582fd24b15a7e1c8abf6ce31b4b38131e914ebadcf4d25a1
+Processed SHA-256: 4cffa16bb136af7191c1ccae2b2e5e028100ac849a35e47d753213bd376a2e2e
 
 SAMPLING
 --------
@@ -93,6 +93,13 @@ Smokehouse_ID  Sequences  Smokehouse_Volume_m3  Mean_Total_Drying_Hours  Mean_Te
          SH02         18                 39.60               111.156667           51.216125          51.415288                           0.014606                         -0.336990
 Smokehouse_Volume_m3 is a fixed whole-building property shared by L1, L2 and L3 and is treated as static metadata: no temporal rates, lags, rolling statistics or per-layer volumes are computed for it. Layer differences within a smokehouse cannot be attributed to volume (volume is identical for all three layers). With only two smokehouses, any SH01 vs SH02 difference is confounded with every other smokehouse difference and is not evidence of a volume effect. Values come from an assumed dimensional scenario (UNVERIFIED).
 
+RAIN SPELLS (OUTDOOR CONTEXT)
+-----------------------------
+Smokehouse_ID  Spells  Median_Duration_h  Max_Duration_h  Afternoon_Evening_Start_Share
+         SH01      49              1.167           4.333                         0.5510
+         SH02      47              1.167           4.333                         0.5745
+Rain_Condition is a GENERATED climatological reconstruction (Stage 00), not a field measurement. It is identical for all layers of a smokehouse at a given time.
+
 FIRE-RISK TEMPORAL CONTEXT
 --------------------------
 Fire_Risk_Label  Assessment_Count  Current_Mean_Temperature_C  Current_Mean_Humidity_pct  Mean_Temperature_Change_30m  Mean_Humidity_Change_30m  Mean_Temperature_Change_60m  Mean_Humidity_Change_60m  Median_Elapsed_Hours
@@ -122,17 +129,18 @@ INTERPRETATION / STAGE 07 GUIDANCE
 
 PASS / FAIL CHECKS
 ------------------
-                                                            Check Status                                                          Details
-                Processed dataset SHA-256 matches Stage-04 output   PASS ebd4d8f5bff0b1bc582fd24b15a7e1c8abf6ce31b4b38131e914ebadcf4d25a1
-                                               Expected row count   PASS                                                      Rows=24,463
-                                        Expected 18-column schema   PASS                                                       Columns=18
-Volume constant per sequence and per smokehouse (static metadata)   PASS  Values={'SH01': 33.08, 'SH02': 39.6}; max unique per sequence=1
-             Timestamps strictly increasing within every sequence   PASS                                   Sorted by sequence + Timestamp
-                           No missing cells in preprocessed input   PASS                                                        Missing=0
-                                Expected 36 Batch-Layer sequences   PASS                                                     Sequences=36
-                                     Sampling intervals preserved   PASS                                 10-min=24415; 20-min=12; other=0
-                                Expected 4,098 hourly assessments   PASS                                                Assessments=4,098
-                          10-minute temperature lag coverage >99%   PASS                                                Coverage=99.8038%
-                             10-minute humidity lag coverage >99%   PASS                                                Coverage=99.8038%
+                                                                  Check Status                                                          Details
+                      Processed dataset SHA-256 matches Stage-04 output   PASS 4cffa16bb136af7191c1ccae2b2e5e028100ac849a35e47d753213bd376a2e2e
+                                                     Expected row count   PASS                                                      Rows=24,463
+Rain_Condition shared by all layers at each timestamp (outdoor weather)   PASS              Rain spells per smokehouse={'SH01': 49, 'SH02': 47}
+                                              Expected 19-column schema   PASS                                                       Columns=19
+      Volume constant per sequence and per smokehouse (static metadata)   PASS  Values={'SH01': 33.08, 'SH02': 39.6}; max unique per sequence=1
+                   Timestamps strictly increasing within every sequence   PASS                                   Sorted by sequence + Timestamp
+                                 No missing cells in preprocessed input   PASS                                                        Missing=0
+                                      Expected 36 Batch-Layer sequences   PASS                                                     Sequences=36
+                                           Sampling intervals preserved   PASS                                 10-min=24415; 20-min=12; other=0
+                                      Expected 4,098 hourly assessments   PASS                                                Assessments=4,098
+                                10-minute temperature lag coverage >99%   PASS                                                Coverage=99.8038%
+                                   10-minute humidity lag coverage >99%   PASS                                                Coverage=99.8038%
 
 STAGE 06 STATUS: PASS

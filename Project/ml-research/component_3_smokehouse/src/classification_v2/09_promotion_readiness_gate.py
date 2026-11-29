@@ -60,42 +60,43 @@ BACKEND_CONTRACT_PATH = (
 DATASET_FILES = {
     "raw": (
         common.ROOT / "data" / "raw" / "Component3_Dataset.csv",
-        "5ee06510b578df79311d92492e0aba29354e1b43e304560d927b03b745a5aa1c",
+        "bc4100608b25e4151ff9c4a0cce40bae32726735f9d509c257b0ad895d352f41",
         common.REPORT_DIR / "02_target_validation_report.txt",
     ),
     "validated": (
         common.ROOT / "data" / "validated" / "Component3_Dataset_Validated.csv",
-        "831d310e3ae239cb302f82a1d8555d29c5ed3bd2734d0f54b33d278f416d81b0",
+        "c23a6982f0da74402aa02677c50d07638905b6392ff960e511d9eccd1d14a04e",
         common.REPORT_DIR / "04_preprocessing_report.txt",
     ),
     "preprocessed": (
         common.ROOT / "data" / "processed" / "Component3_Dataset_Preprocessed.csv",
-        "ebd4d8f5bff0b1bc582fd24b15a7e1c8abf6ce31b4b38131e914ebadcf4d25a1",
+        "4cffa16bb136af7191c1ccae2b2e5e028100ac849a35e47d753213bd376a2e2e",
         common.REPORT_DIR / "05_eda_report.txt",
     ),
     "feature_engineered": (
         common.ROOT / "data" / "processed" / "Component3_Dataset_FeatureEngineered.csv",
-        "cfa591dd3e4d0bfffca1580127de089b683713f0a0469254a03b84c0a3281585",
+        "0268b1e6089ddcf4a040fa82b6aa9e03525af469d1344b1a653d8634d5ac5cd2",
         common.REPORT_DIR / "08_feature_analysis_selection_report.txt",
     ),
     "train": (
         common.TRAIN_PATH,
-        "5d72e288e1686f0ea241dbd213d9566e716cbe4f405f8c3435dc0b8cca5b173c",
+        "cb0e4a6a06dc749891094ecfcc6b499470a08f2735f2854b37fd560a250b187b",
         common.REPORT_DIR / "09_batch_aware_split_report.txt",
     ),
     "validation": (
         common.VALIDATION_PATH,
-        "bca33622d8a459c293cf7a754854a0a6bc20814ce5920cc0d2ba48559987c03f",
+        "d39b08e398d81fc49c76e96afa99832dcbd77c0f3d86c59aca7338b03a34bffd",
         common.REPORT_DIR / "09_batch_aware_split_report.txt",
     ),
     "test": (
         common.TEST_PATH,
-        "888a560220a5555155849d06270829d1612eb7cef01cd8fa533c5a6f61bda417",
+        "2eeb59fa0337f21c509a4a3842d6f0577ead4c1c3bb6a47846c61bb10d1389b4",
         common.REPORT_DIR / "09_batch_aware_split_report.txt",
     ),
 }
 
-# Previously recorded ordinal development values (informational reference).
+# Ordinal development values recorded BEFORE Month / Rain_Level were added
+# (informational reference: shows the effect of the external context).
 PREVIOUSLY_RECORDED_ORDINAL = {
     "Balanced_Accuracy": 0.7405,
     "Macro_F1": 0.6748,
@@ -146,7 +147,7 @@ def run():
         add("INTEGRITY", f"Dataset hash recorded by {record_path.name}: {name}", recorded)
 
     baseline_cmp = pd.read_csv(common.OUT_DIR / "01_baseline_reproduction_vs_stage30_reference.csv")
-    add("INTEGRITY", "Baseline XGB_03 reproduces Stage-30 reference",
+    add("INTEGRITY", f"Baseline {common.BASELINE_TRIAL} reproduces Stage-30 reference",
         bool(baseline_cmp["Match_Within_1e-6"].all()))
 
     oof = pd.read_csv(common.OUT_DIR / "07_ordinal_argmax_oof_predictions.csv")
@@ -208,14 +209,14 @@ def run():
         "Balanced_Accuracy": float(stage30_cls["pooled_oof_balanced_accuracy"]),
         "Critical_F2": float(baseline_pooled.get("Critical_F2", np.nan)),
     }
-    print("\n   Informational (not gating): comparison with multiclass XGB_03 (Stage 30)")
-    add("INFO", "Critical Recall > XGB_03", critical_recall > xgb03["Critical_Recall"],
+    print(f"\n   Informational (not gating): comparison with multiclass {common.BASELINE_TRIAL} (Stage 30)")
+    add("INFO", f"Critical Recall > {common.BASELINE_TRIAL}", critical_recall > xgb03["Critical_Recall"],
         f"{critical_recall:.4f} vs {xgb03['Critical_Recall']:.4f}")
-    add("INFO", "Critical F2 > XGB_03", ordinal_pooled["Critical_F2"] > xgb03["Critical_F2"],
+    add("INFO", f"Critical F2 > {common.BASELINE_TRIAL}", ordinal_pooled["Critical_F2"] > xgb03["Critical_F2"],
         f"{ordinal_pooled['Critical_F2']:.4f} vs {xgb03['Critical_F2']:.4f}")
-    add("INFO", "Macro F1 > XGB_03", ordinal_pooled["Supported_Macro_F1"] > xgb03["Macro_F1"],
+    add("INFO", f"Macro F1 > {common.BASELINE_TRIAL}", ordinal_pooled["Supported_Macro_F1"] > xgb03["Macro_F1"],
         f"{ordinal_pooled['Supported_Macro_F1']:.4f} vs {xgb03['Macro_F1']:.4f}")
-    add("INFO", "Balanced Accuracy > XGB_03",
+    add("INFO", f"Balanced Accuracy > {common.BASELINE_TRIAL}",
         ordinal_pooled["Supported_Balanced_Accuracy"] > xgb03["Balanced_Accuracy"],
         f"{ordinal_pooled['Supported_Balanced_Accuracy']:.4f} vs {xgb03['Balanced_Accuracy']:.4f}")
 
@@ -286,7 +287,7 @@ def run():
             "- Guardrails: Warning Recall >= 0.80 and Critical Recall >= 0.50 on pooled "
             "5-fold GroupKFold (Batch_ID) out-of-fold predictions over the 20,405-row "
             "development partition. The reserved test partition was not used.\n"
-            "- Comparisons with XGB_03 and with previously recorded values are informational; "
+            f"- Comparisons with {common.BASELINE_TRIAL} and with previously recorded (pre-Month/Rain) values are informational; "
             "improvement over another model is not sufficient for promotion.\n"
             "- Smokehouse_Volume_m3 comes from assumed, physically unverified dimensions and "
             "duplicates Smokehouse_ID across the two smokehouses; no independent volume effect "

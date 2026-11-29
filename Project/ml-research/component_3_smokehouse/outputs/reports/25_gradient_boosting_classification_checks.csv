@@ -1,5 +1,5 @@
 Check,Status,Details
-Expected Train/Validation shapes,PASS,"Train=(16246, 20); Validation=(4159, 20)"
+Expected Train/Validation shapes,PASS,"Train=(16246, 22); Validation=(4159, 22)"
 Expected three target classes,PASS,"Normal, Warning, Critical"
 Stage-21 Gradient Boosting strategy verified,PASS,fit with TRAIN-derived sample_weight
 Sample-weight row indices align with Train,PASS,"Rows=16,246"

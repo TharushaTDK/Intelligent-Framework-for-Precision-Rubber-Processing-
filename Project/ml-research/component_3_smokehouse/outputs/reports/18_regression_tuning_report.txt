@@ -20,14 +20,14 @@ The search is intentionally bounded because only two whole batches form the deve
 BEST TUNED RESULT PER FAMILY
 ----------------------------
  Tuned_Model_Rank      Model_Family Trial_ID  Validation_MAE  Validation_RMSE  Validation_R2  Train_MAE  MAE_Generalization_Gap  Negative_Predictions  Predictions_Above_126h
-                1 Gradient_Boosting    GB_02        4.102382         5.162022       0.977146   1.315554                2.786827                    12                       0
-                2           XGBoost   XGB_02        4.274154         5.304637       0.975866   1.147950                3.126204                    33                       0
+                1           XGBoost   XGB_02        4.026606         5.112024       0.977587   1.156868                2.869738                    41                       0
+                2 Gradient_Boosting    GB_02        4.173322         5.245113       0.976404   1.300158                2.873164                     9                       0
 
 UNTUNED VS TUNED
 ----------------
      Model_Family  Untuned_MAE  Tuned_MAE  MAE_Improvement_pct  Untuned_RMSE  Tuned_RMSE  RMSE_Improvement_pct  Untuned_R2  Tuned_R2  R2_Change Best_Trial_ID
-Gradient_Boosting     4.149714   4.102382             1.140619      5.204995    5.162022              0.825615    0.976764  0.977146   0.000382         GB_02
-          XGBoost     4.472320   4.274154             4.430945      5.408271    5.304637              1.916218    0.974914  0.975866   0.000952        XGB_02
+Gradient_Boosting     4.178646   4.173322             0.127416      5.258172    5.245113              0.248361    0.976287  0.976404   0.000118         GB_02
+          XGBoost     4.163632   4.026606             3.291034      5.134801    5.112024              0.443567    0.977387  0.977587   0.000200        XGB_02
 
 BEST GRADIENT BOOSTING PARAMETERS
 ---------------------------------
@@ -51,11 +51,11 @@ gamma: 0.0
 
 STAGE-18 VALIDATION LEADER
 --------------------------
-Model family: Gradient_Boosting
-Trial ID: GB_02
-Validation MAE: 4.102382 h
-Validation RMSE: 5.162022 h
-Validation R²: 0.977146
+Model family: XGBoost
+Trial ID: XGB_02
+Validation MAE: 4.026606 h
+Validation RMSE: 5.112024 h
+Validation R²: 0.977587
 
 REPRODUCIBILITY
 ---------------
@@ -77,13 +77,13 @@ PASS / FAIL CHECKS
 ------------------
                                              Check Status                                                       Details
         Stage-17 shortlist matches expected models   PASS                                    Gradient_Boosting, XGBoost
-                  Expected Train/Validation shapes   PASS                      Train=(16246, 20); Validation=(4159, 20)
+                  Expected Train/Validation shapes   PASS                      Train=(16246, 22); Validation=(4159, 22)
                            All model inputs finite   PASS                     No missing/non-finite transformed inputs.
                        Expected tuning trial count   PASS                                        Trials=20; expected=20
                          All tuning metrics finite   PASS                   Train/Validation MAE, RMSE and R² verified.
-Best result retained for both shortlisted families   PASS                                    Gradient_Boosting, XGBoost
-   Gradient Boosting reference reproduces Stage 13   PASS                  Stage13 MAE=4.14971395; GB_01 MAE=4.14971395
-             XGBoost reference reproduces Stage 15   PASS                 Stage15 MAE=4.47231983; XGB_01 MAE=4.47231983
+Best result retained for both shortlisted families   PASS                                    XGBoost, Gradient_Boosting
+   Gradient Boosting reference reproduces Stage 13   PASS                  Stage13 MAE=4.17864613; GB_01 MAE=4.17864613
+             XGBoost reference reproduces Stage 15   PASS                 Stage15 MAE=4.16363215; XGB_01 MAE=4.16363215
            All configurations fitted on Train only   PASS                   Validation used for tuning evaluation only.
                                No Test rows loaded   PASS                   Only Component3_Test.csv existence checked.
                Final regression model not declared   PASS Stage 19 remains responsible for final development selection.

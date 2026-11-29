@@ -276,6 +276,12 @@ class SmokehouseReading(Base):
             "device_id IS NULL OR source = 'iot'",
             name="ck_smokehouse_readings_device_source",
         ),
+        # Migration b8e2d4f6a1c3: optional outdoor rain condition.
+        CheckConstraint(
+            "rain_condition IS NULL OR rain_condition IN "
+            "('No Rain', 'Light Rain', 'Moderate Rain', 'Heavy Rain')",
+            name="ck_smokehouse_readings_rain_condition",
+        ),
     )
 
     id: Mapped[int] = mapped_column(
@@ -313,6 +319,13 @@ class SmokehouseReading(Base):
         String(20),
         nullable=False,
         default="manual",
+    )
+
+    # Outdoor rain condition entered by the user with the reading
+    # (optional external context for the models); NULL = not entered.
+    rain_condition: Mapped[str | None] = mapped_column(
+        String(20),
+        nullable=True,
     )
 
     # Physical source of an 'iot' reading; NULL for manual readings.

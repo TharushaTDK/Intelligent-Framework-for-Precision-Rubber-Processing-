@@ -1,6 +1,6 @@
 Timestamp,Smokehouse_ID,Batch_ID,Layer_ID,Temperature_C,Humidity_%,Elapsed_Drying_Hours,Fire_Risk_Label,Predicted_Fire_Risk_Label
 2026-08-29 17:25:00,SH02,SH02_B04,L1,55.54,35.8,68.0,Critical,Warning
-2026-08-29 17:35:00,SH02,SH02_B04,L1,55.38,36.57,68.17,Critical,Warning
+2026-08-29 17:35:00,SH02,SH02_B04,L1,55.38,36.57,68.17,Critical,Critical
 2026-08-29 17:45:00,SH02,SH02_B04,L1,54.92,37.27,68.33,Critical,Warning
 2026-08-29 17:55:00,SH02,SH02_B04,L1,54.77,36.94,68.5,Critical,Warning
 2026-08-29 18:05:00,SH02,SH02_B04,L1,54.64,36.4,68.67,Critical,Warning

@@ -1,18 +1,44 @@
 PROMOTION-READINESS GATE - ORDINAL XGBOOST CLASSIFIER
 ==============================================================================
 
-[PASS] 1. Baseline reproduces Stage-30 reference
-[PASS] 2. Ordinal XGBoost reproduces prior development evidence
-[PASS] 3. Warning Recall >= 0.80
-[PASS] 4. Critical Recall > XGB_03 baseline
-[PASS] 5. Critical F2 > XGB_03 baseline
-[PASS] 6. Macro F1 > XGB_03 baseline
-[PASS] 7. Balanced Accuracy > XGB_03 baseline
-[PASS] 8. No dataset changed
-[PASS] 9. No batch leakage detected
-[PASS] 10. Probability reconstruction passes numerical checks
+[INTEGRITY] PASS   Dataset hash current: raw (actual=bc4100608b25e4151ff9c4a0cce40bae32726735f9d509c257b0ad895d352f41)
+[INTEGRITY] PASS   Dataset hash recorded by 02_target_validation_report.txt: raw
+[INTEGRITY] PASS   Dataset hash current: validated (actual=c23a6982f0da74402aa02677c50d07638905b6392ff960e511d9eccd1d14a04e)
+[INTEGRITY] PASS   Dataset hash recorded by 04_preprocessing_report.txt: validated
+[INTEGRITY] PASS   Dataset hash current: preprocessed (actual=4cffa16bb136af7191c1ccae2b2e5e028100ac849a35e47d753213bd376a2e2e)
+[INTEGRITY] PASS   Dataset hash recorded by 05_eda_report.txt: preprocessed
+[INTEGRITY] PASS   Dataset hash current: feature_engineered (actual=0268b1e6089ddcf4a040fa82b6aa9e03525af469d1344b1a653d8634d5ac5cd2)
+[INTEGRITY] PASS   Dataset hash recorded by 08_feature_analysis_selection_report.txt: feature_engineered
+[INTEGRITY] PASS   Dataset hash current: train (actual=cb0e4a6a06dc749891094ecfcc6b499470a08f2735f2854b37fd560a250b187b)
+[INTEGRITY] PASS   Dataset hash recorded by 09_batch_aware_split_report.txt: train
+[INTEGRITY] PASS   Dataset hash current: validation (actual=d39b08e398d81fc49c76e96afa99832dcbd77c0f3d86c59aca7338b03a34bffd)
+[INTEGRITY] PASS   Dataset hash recorded by 09_batch_aware_split_report.txt: validation
+[INTEGRITY] PASS   Dataset hash current: test (actual=2eeb59fa0337f21c509a4a3842d6f0577ead4c1c3bb6a47846c61bb10d1389b4)
+[INTEGRITY] PASS   Dataset hash recorded by 09_batch_aware_split_report.txt: test
+[INTEGRITY] PASS   Baseline XGB_04 reproduces Stage-30 reference
+[INTEGRITY] PASS   OOF covers every development row exactly once (20405 OOF rows / 20405 development rows)
+[INTEGRITY] PASS   OOF true labels align with development labels
+[INTEGRITY] PASS   No batch in more than one validation fold (no batch leakage) (10 batches)
+[INTEGRITY] PASS   Probabilities finite and within [0, 1]
+[INTEGRITY] PASS   Probabilities sum to 1 (tolerance 1e-6) (max error 1.04e-07)
+[INTEGRITY] PASS   Stored predictions == argmax(reconstructed probabilities)
+[GUARDRAIL] PASS   Warning Recall >= 0.8 (0.8256)
+[GUARDRAIL] FAIL   Critical Recall >= 0.5 (0.3986)
+[INFO] PASS   Critical Recall > XGB_04 (0.3986 vs 0.3406)
+[INFO] PASS   Critical F2 > XGB_04 (0.4003 vs 0.3599)
+[INFO] PASS   Macro F1 > XGB_04 (0.6743 vs 0.6533)
+[INFO] PASS   Balanced Accuracy > XGB_04 (0.7335 vs 0.7224)
+[INFO] FAIL   Current ordinal metrics match previously recorded values (+/-0.0005)
+[DEPLOYMENT] PASS   Research input contract matches active backend contract (research-only []; backend-only [])
+[STATUS] PASS   RESEARCH_EXECUTION
+[STATUS] Critical Recall 0.3986 < 0.5 OPERATIONAL_PROMOTION_ELIGIBLE
 
-All checkable items (1-10) pass: True
-Item 11 (backend packaging reproduction) verified separately during export.
+RESEARCH_EXECUTION: PASS
+OPERATIONAL_PROMOTION_ELIGIBLE: False - NOT ELIGIBLE FOR OPERATIONAL PROMOTION
+  blocker: Critical Recall 0.3986 < 0.5
 
-NOTE: Accuracy reproduces at 0.966136, not the approximately 0.9645 informally cited in prior chat narrative. All 6 gate-relevant metrics above (Balanced Accuracy, Macro F1, Warning Recall, Critical Recall/Precision/F2) and the full confusion matrix match their previously-reported values to reporting precision -- this is a correction of an imprecise verbal citation, not a non-reproducibility finding. The corrected Accuracy (0.9661) is still higher than XGB_03's (0.9558).
+NOTES
+- Guardrails: Warning Recall >= 0.80 and Critical Recall >= 0.50 on pooled 5-fold GroupKFold (Batch_ID) out-of-fold predictions over the 20,405-row development partition. The reserved test partition was not used.
+- Comparisons with XGB_04 and with previously recorded (pre-Month/Rain) values are informational; improvement over another model is not sufficient for promotion.
+- Smokehouse_Volume_m3 comes from assumed, physically unverified dimensions and duplicates Smokehouse_ID across the two smokehouses; no independent volume effect or generalization to unseen smokehouse sizes is claimed.
+- Eligibility is not deployment authorization. 10_final_ordinal_export.py has no deployment path.

@@ -29,6 +29,7 @@ LAG_PATH = REPORT_DIR / "06_exact_lag_analysis.csv"
 PROGRESS_PATH = REPORT_DIR / "06_progress_layer_summary.csv"
 SEQUENCE_PATH = REPORT_DIR / "06_sequence_temporal_summary.csv"
 FIRE_CONTEXT_PATH = REPORT_DIR / "06_fire_risk_temporal_context.csv"
+RAIN_SPELL_PATH = REPORT_DIR / "06_rain_spell_summary.csv"
 TRANSITION_PATH = REPORT_DIR / "06_fire_risk_transition_matrix.csv"
 
 EXPECTED_ROWS = 24463
@@ -37,14 +38,14 @@ EXPECTED_COLUMNS = [
     "Humidity_%", "Elapsed_Drying_Hours", "Number_of_Sheets", "Layer_Area_m2",
     "Temperature_Change", "Humidity_Change", "Temperature_Trend", "Humidity_Trend",
     "Actual_Total_Drying_Time", "Remaining_Drying_Time", "Fire_Risk_Label",
-    "Fire_Risk_Assessment_Timestamp", "Smokehouse_Volume_m3",
+    "Fire_Risk_Assessment_Timestamp", "Smokehouse_Volume_m3", "Rain_Condition",
 ]
 KEY = ["Smokehouse_ID", "Batch_ID", "Layer_ID"]
 
-# Stage-04 processed output (18 columns).
+# Stage-04 processed output (19 columns, incl. Rain_Condition).
 EXPECTED_PROCESSED_SHA256 = (
-    "ebd4d8f5bff0b1bc582fd24b15a7e1c8"
-    "abf6ce31b4b38131e914ebadcf4d25a1"
+    "4cffa16bb136af7191c1ccae2b2e5e02"
+    "8100ac849a35e47d753213bd376a2e2e"
 )
 VOLUME = "Smokehouse_Volume_m3"
 # Fixed smokehouse-level values from an ASSUMED dimensional scenario
@@ -289,6 +290,56 @@ fire_context["Fire_Risk_Label"] = fire_context["Fire_Risk_Label"].astype(order)
 fire_context = fire_context.sort_values("Fire_Risk_Label")
 fire_context.to_csv(FIRE_CONTEXT_PATH, index=False)
 
+# Rain spells: consecutive rainy readings of one smokehouse (layers share
+# the rain condition, so L1 alone describes the outdoor weather timeline).
+# Rain_Condition is GENERATED (Stage 00); this describes its structure.
+rain_rows = (
+    df[df["Layer_ID"] == "L1"]
+    .sort_values(["Smokehouse_ID", "Timestamp"])
+    .loc[:, ["Smokehouse_ID", "Timestamp", "Rain_Condition"]]
+    .copy()
+)
+rain_rows["Raining"] = rain_rows["Rain_Condition"] != "No Rain"
+rain_rows["Spell"] = (
+    rain_rows.groupby("Smokehouse_ID")["Raining"]
+    .transform(lambda s: (s != s.shift()).cumsum())
+)
+rain_spells = (
+    rain_rows[rain_rows["Raining"]]
+    .groupby(["Smokehouse_ID", "Spell"])
+    .agg(
+        Start=("Timestamp", "min"),
+        End=("Timestamp", "max"),
+        Readings=("Timestamp", "size"),
+        Peak_Condition=(
+            "Rain_Condition",
+            lambda s: max(s, key=["Light Rain", "Moderate Rain", "Heavy Rain"].index),
+        ),
+    )
+    .reset_index()
+)
+rain_spells["Duration_h"] = (
+    (rain_spells["End"] - rain_spells["Start"]).dt.total_seconds() / 3600 + 1 / 6
+).round(3)
+rain_spells["Start_Hour"] = rain_spells["Start"].dt.hour
+rain_spell_summary = (
+    rain_spells.groupby("Smokehouse_ID")
+    .agg(
+        Spells=("Spell", "size"),
+        Median_Duration_h=("Duration_h", "median"),
+        Max_Duration_h=("Duration_h", "max"),
+        Afternoon_Evening_Start_Share=(
+            "Start_Hour", lambda h: ((h >= 13) & (h <= 21)).mean()
+        ),
+    )
+    .round(4)
+    .reset_index()
+)
+rain_spell_summary.to_csv(RAIN_SPELL_PATH, index=False)
+rain_shared_by_layers = bool(
+    df.groupby(["Smokehouse_ID", "Timestamp"])["Rain_Condition"].nunique().max() == 1
+)
+
 # ------------------------------------------------------------
 # Hour-to-hour fire-risk transition matrix
 # ------------------------------------------------------------
@@ -397,7 +448,10 @@ checks = pd.DataFrame([
     ["Processed dataset SHA-256 matches Stage-04 output",
         "PASS" if hash_ok else "FAIL", processed_sha256],
     ["Expected row count", "PASS" if row_ok else "FAIL", f"Rows={len(df):,}"],
-    ["Expected 18-column schema", "PASS" if schema_ok else "FAIL",
+    ["Rain_Condition shared by all layers at each timestamp (outdoor weather)",
+        "PASS" if rain_shared_by_layers else "FAIL",
+        f"Rain spells per smokehouse={rain_spell_summary.set_index('Smokehouse_ID')['Spells'].to_dict()}"],
+    ["Expected 19-column schema", "PASS" if schema_ok else "FAIL",
         f"Columns={input_column_count}"],
     ["Volume constant per sequence and per smokehouse (static metadata)",
         "PASS" if volume_ok else "FAIL",
@@ -506,6 +560,13 @@ with open(REPORT_PATH, "w", encoding="utf-8") as r:
         "smokehouses, any SH01 vs SH02 difference is confounded with every "
         "other smokehouse difference and is not evidence of a volume effect. "
         "Values come from an assumed dimensional scenario (UNVERIFIED).\n\n")
+
+    r.write("RAIN SPELLS (OUTDOOR CONTEXT)\n-----------------------------\n")
+    r.write(rain_spell_summary.to_string(index=False) + "\n")
+    r.write(
+        "Rain_Condition is a GENERATED climatological reconstruction "
+        "(Stage 00), not a field measurement. It is identical for all "
+        "layers of a smokehouse at a given time.\n\n")
 
     r.write("FIRE-RISK TEMPORAL CONTEXT\n--------------------------\n")
     r.write(fire_context.round(6).to_string(index=False) + "\n\n")

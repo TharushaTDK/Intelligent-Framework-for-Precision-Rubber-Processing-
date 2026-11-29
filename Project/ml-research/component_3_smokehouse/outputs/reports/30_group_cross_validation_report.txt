@@ -9,33 +9,33 @@ Final Test contents were NOT loaded.
 
 REGRESSION
 ----------
-Selected family: Gradient_Boosting
-Selected trial: GB_02
-Pooled OOF MAE: 3.128315 h
-Pooled OOF RMSE: 3.955784 h
-Pooled OOF R2: 0.986020
-Negative predictions: 1
+Selected family: XGBoost
+Selected trial: XGB_02
+Pooled OOF MAE: 3.287537 h
+Pooled OOF RMSE: 4.210072 h
+Pooled OOF R2: 0.984165
+Negative predictions: 40
 Predictions above development target max: 0
 
 CLASSIFICATION
 --------------
 Selected family: XGBoost
-Selected trial: XGB_03
+Selected trial: XGB_04
 Balanced sample weights were recomputed from each fold-training target only.
-Pooled OOF Accuracy: 0.955844
-Pooled OOF Balanced Accuracy: 0.724969
-Pooled OOF Macro-F1: 0.645267
-Pooled OOF Warning Recall: 0.856481
-Pooled OOF Critical Recall: 0.355072
+Pooled OOF Accuracy: 0.959422
+Pooled OOF Balanced Accuracy: 0.722407
+Pooled OOF Macro-F1: 0.653342
+Pooled OOF Warning Recall: 0.859568
+Pooled OOF Critical Recall: 0.340580
 Warning Recall >= 0.80 reference: PASS
 Critical Recall >= 0.50 reference: BELOW REFERENCE
 
 POOLED CONFUSION MATRIX
 -----------------------
                  Predicted_Normal  Predicted_Warning  Predicted_Critical
-Actual_Normal               18900                689                  30
-Actual_Warning                 59                555                  34
-Actual_Critical                20                 69                  49
+Actual_Normal               18973                625                  21
+Actual_Warning                 58                557                  33
+Actual_Critical                18                 73                  47
 
 METHODOLOGICAL CHECKS
 ---------------------

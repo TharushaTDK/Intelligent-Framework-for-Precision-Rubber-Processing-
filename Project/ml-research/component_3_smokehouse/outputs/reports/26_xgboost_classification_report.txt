@@ -41,38 +41,38 @@ Weight values reproduce Stage 21: True
 OVERALL RESULTS
 ---------------
   Model      Split  Accuracy  Balanced_Accuracy  Macro_Precision  Macro_Recall  Macro_F1  Weighted_F1
-XGBoost      Train  0.981595           0.993630         0.839054      0.993630  0.901078     0.983529
-XGBoost Validation  0.953835           0.710037         0.727987      0.710037  0.665767     0.959348
+XGBoost      Train  0.980488           0.993246         0.834233      0.993246  0.897213     0.982639
+XGBoost Validation  0.951671           0.703581         0.723082      0.703581  0.659987     0.957584
 
 VALIDATION PER-CLASS RESULTS
 ----------------------------
   Model      Split    Class  Precision   Recall       F1  Support
-XGBoost Validation   Normal   0.993484 0.959476 0.976184     3973
-XGBoost Validation  Warning   0.476190 0.892857 0.621118      168
+XGBoost Validation   Normal   0.992697 0.957966 0.975022     3973
+XGBoost Validation  Warning   0.462264 0.875000 0.604938      168
 XGBoost Validation Critical   0.714286 0.277778 0.400000       18
 
 COMPARISON WITH PREVIOUS REAL CLASSIFIERS
 -----------------------------------------
-Logistic Validation Macro-F1: 0.638684
-Random Forest Validation Macro-F1: 0.584926
-Extra Trees Validation Macro-F1: 0.526096
-Gradient Boosting Validation Macro-F1: 0.604880
-XGBoost Validation Macro-F1: 0.665767
-Macro-F1 change vs Logistic: +0.027083
-Macro-F1 change vs Gradient Boosting: +0.060888
+Logistic Validation Macro-F1: 0.545005
+Random Forest Validation Macro-F1: 0.599648
+Extra Trees Validation Macro-F1: 0.516740
+Gradient Boosting Validation Macro-F1: 0.606280
+XGBoost Validation Macro-F1: 0.659987
+Macro-F1 change vs Logistic: +0.114982
+Macro-F1 change vs Gradient Boosting: +0.053707
 
 SAFETY-SENSITIVE VALIDATION PERFORMANCE
 ---------------------------------------
-Balanced Accuracy: 0.710037
-Warning Recall: 0.892857
+Balanced Accuracy: 0.703581
+Warning Recall: 0.875000
 Critical Recall: 0.277778
-Warning F1: 0.621118
+Warning F1: 0.604938
 Critical F1: 0.400000
 
 GENERALIZATION
 --------------
-Train Macro-F1 - Validation Macro-F1: +0.235310
-Train Balanced Accuracy - Validation Balanced Accuracy: +0.283593
+Train Macro-F1 - Validation Macro-F1: +0.237226
+Train Balanced Accuracy - Validation Balanced Accuracy: +0.289665
 
 FEATURE IMPORTANCE NOTE
 -----------------------
@@ -97,7 +97,7 @@ Stage 27 will formally compare all classification models and shortlist the stron
 PASS / FAIL CHECKS
 ------------------
                                                 Check Status                                              Details
-                     Expected Train/Validation shapes   PASS             Train=(16246, 20); Validation=(4159, 20)
+                     Expected Train/Validation shapes   PASS             Train=(16246, 22); Validation=(4159, 22)
                         Expected three target classes   PASS                            Normal, Warning, Critical
                    Stage-21 XGBoost strategy verified   PASS                 fit with TRAIN-derived sample_weight
            Sample-weight row indices align with Train   PASS                                          Rows=16,246
@@ -109,7 +109,7 @@ Sample-weight values reproduce Stage-21 class weights   PASS                   A
                              No hyperparameter tuning   PASS                     One fixed XGBoost configuration.
                               All probabilities valid   PASS        Probabilities finite, within [0,1], sum to 1.
                            All overall metrics finite   PASS               Train and Validation metrics verified.
-                         Feature importance available   PASS                        Importance sum=1.000000119209
+                         Feature importance available   PASS                        Importance sum=1.000000000000
          Validation predicted-class coverage recorded   PASS                            Critical, Normal, Warning
                                 Final Test not loaded   PASS Only Test file existence checked; contents not read.
 

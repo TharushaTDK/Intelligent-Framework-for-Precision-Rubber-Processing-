@@ -144,7 +144,7 @@ export default function LiveBatch() {
 
   if (!batch) {
     return (
-      <SafeAreaView style={styles.root} edges={['top', 'bottom']}>
+      <SafeAreaView style={styles.root} edges={['top']}>
         <View style={styles.emptyState}>
           <Text style={styles.emptyTitle}>No batch selected</Text>
           <Text style={styles.mutedText}>Open a running batch from the dashboard.</Text>
@@ -185,6 +185,12 @@ export default function LiveBatch() {
     router.push('/smokehouse/reading');
   }
 
+  // The history screen loads this batch + layer automatically.
+  function viewHistory(code: LayerCode) {
+    setSelectedLayer(code);
+    router.push('/smokehouse/history');
+  }
+
   async function completeBatch() {
     if (!batchCode) return;
     setActionError(null);
@@ -217,7 +223,7 @@ export default function LiveBatch() {
   }
 
   return (
-    <SafeAreaView style={styles.root} edges={['top', 'bottom']}>
+    <SafeAreaView style={styles.root} edges={['top']}>
       <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.backButton}>
         <Text style={styles.backLabel}>{'‹ Back'}</Text>
       </Pressable>
@@ -320,6 +326,9 @@ export default function LiveBatch() {
                     })`}
                   />
                   <Row label="Age" value={formatAge(state.data.latest_reading.recorded_at)} />
+                  {state.data.latest_reading.rain_condition ? (
+                    <Row label="Rain" value={state.data.latest_reading.rain_condition} />
+                  ) : null}
                   {state.data.latest_prediction ? (
                     <>
                       <Row
@@ -342,15 +351,27 @@ export default function LiveBatch() {
                 </>
               ) : null}
 
-              {isActive ? (
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => addReading(code)}
-                  style={({ pressed }) => [styles.addButton, pressed && { opacity: 0.85 }]}
-                >
-                  <Text style={styles.addButtonText}>Add manual reading</Text>
-                </Pressable>
-              ) : null}
+              <View style={styles.layerActions}>
+                {state.kind === 'ready' ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`View prediction history of layer ${code}`}
+                    onPress={() => viewHistory(code)}
+                    style={({ pressed }) => [styles.addButton, pressed && { opacity: 0.85 }]}
+                  >
+                    <Text style={styles.addButtonText}>View history</Text>
+                  </Pressable>
+                ) : null}
+                {isActive ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => addReading(code)}
+                    style={({ pressed }) => [styles.addButton, pressed && { opacity: 0.85 }]}
+                  >
+                    <Text style={styles.addButtonText}>Add manual reading</Text>
+                  </Pressable>
+                ) : null}
+              </View>
             </View>
           );
         })}
@@ -514,8 +535,10 @@ const styles = StyleSheet.create({
   guidanceItem: { gap: 2, marginTop: spacing.xs },
   guidanceTitle: { fontSize: 13, fontWeight: '700', color: colors.textPrimary },
   footnote: { fontSize: 11, color: colors.textSecondary, marginTop: spacing.sm },
+  layerActions: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm },
   addButton: {
-    marginTop: spacing.sm,
+    flex: 1,
+    paddingHorizontal: spacing.sm,
     minHeight: 44,
     borderRadius: radii.pill,
     borderWidth: 1,

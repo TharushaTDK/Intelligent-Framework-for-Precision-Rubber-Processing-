@@ -118,7 +118,7 @@ def test_complete_history_runs_both_finalized_models():
     """
     Validate one complete runtime inference using:
 
-    - exact finalized 17-feature contract
+    - exact finalized 19-feature contract (incl. Month, Rain_Level)
     - finalized drying-time model
     - finalized ordinal fire-risk model
     - classifier-derived operator guidance
@@ -135,6 +135,8 @@ def test_complete_history_runs_both_finalized_models():
         batch_started_at=utc_datetime(0, 0),
         number_of_sheets=40,
         layer_area_m2=8.5,
+        smokehouse_volume_m3=33.08,
+        rain_condition="No Rain",
         history=complete_history(),
     )
 
@@ -144,7 +146,7 @@ def test_complete_history_runs_both_finalized_models():
 
     assert result.feature_row.shape == (
         1,
-        17,
+        19,
     )
 
     assert list(
@@ -174,9 +176,11 @@ def test_complete_history_runs_both_finalized_models():
     assert (
         result.remaining_drying_time_hours
         == pytest.approx(
-            94.78255591267066,
-            rel=1e-10,
-            abs=1e-10,
+            # Change detector for the Stage-34 XGBoost XGB_02 artifact
+            # (float32 output, so a float32-level tolerance).
+            94.84556579589844,
+            rel=1e-6,
+            abs=1e-5,
         )
     )
 
@@ -252,6 +256,8 @@ def test_first_reading_with_missing_history_still_predicts():
         batch_started_at=utc_datetime(0, 0),
         number_of_sheets=40,
         layer_area_m2=8.5,
+        smokehouse_volume_m3=33.08,
+        rain_condition="No Rain",
         history=[],
     )
 

@@ -1227,6 +1227,10 @@ def predict_preview(
 
             history=history,
 
+            smokehouse_volume_m3=request.smokehouse_volume_m3,
+
+            rain_condition=request.rain_condition,
+
         )
 
     except SmokehouseValidationError as exc:

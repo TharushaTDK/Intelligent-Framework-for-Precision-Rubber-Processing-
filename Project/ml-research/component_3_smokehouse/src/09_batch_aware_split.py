@@ -183,14 +183,15 @@ SEQUENCE_KEY = [
     "Layer_ID",
 ]
 
-# Verified Stage-07 output (42 columns, includes
-# Smokehouse_Volume_m3). Checked BEFORE any split file is written.
+# Verified Stage-07 output (45 columns, includes
+# Smokehouse_Volume_m3, Rain_Condition, Month and Rain_Level).
+# Checked BEFORE any split file is written.
 EXPECTED_INPUT_SHA256 = (
-    "cfa591dd3e4d0bfffca1580127de089b"
-    "683713f0a0469254a03b84c0a3281585"
+    "0268b1e6089ddcf4a040fa82b6aa9e03"
+    "525af469d1344b1a653d8634d5ac5cd2"
 )
 
-EXPECTED_INPUT_COLUMNS = 42
+EXPECTED_INPUT_COLUMNS = 45
 
 VOLUME_COLUMN = "Smokehouse_Volume_m3"
 AREA_COLUMN = "Layer_Area_m2"
@@ -352,16 +353,16 @@ CLASSIFICATION_FEATURES = (
 
 if len(
     REGRESSION_FEATURES
-) != 17:
+) != 19:
     raise RuntimeError(
-        "Expected 17 Stage-08 regression features."
+        "Expected 19 Stage-08 regression features."
     )
 
 if len(
     CLASSIFICATION_FEATURES
-) != 17:
+) != 19:
     raise RuntimeError(
-        "Expected 17 Stage-08 classification features."
+        "Expected 19 Stage-08 classification features."
     )
 
 
@@ -1497,7 +1498,7 @@ checks = pd.DataFrame(
                     REGRESSION_FEATURES
                 )
                 ==
-                17
+                19
                 else "FAIL"
             ),
             "Details": (
@@ -1515,7 +1516,7 @@ checks = pd.DataFrame(
                     CLASSIFICATION_FEATURES
                 )
                 ==
-                17
+                19
                 else "FAIL"
             ),
             "Details": (

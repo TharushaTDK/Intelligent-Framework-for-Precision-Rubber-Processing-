@@ -10,7 +10,7 @@ import matplotlib.pyplot as plt
 # ============================================================
 #
 # Purpose:
-#   Analyze the 37 Stage-07 candidate features (including
+#   Analyze the 40 Stage-07 candidate features (including
 #   Smokehouse_Volume_m3) and freeze a
 #   compact, deployment-safe feature set before batch splitting.
 #
@@ -140,6 +140,7 @@ CATEGORICAL_CANDIDATES = [
     "Layer_ID",
     "Temperature_Trend",
     "Humidity_Trend",
+    "Rain_Condition",
 ]
 
 BASE_NUMERIC_CANDIDATES = [
@@ -186,6 +187,13 @@ ENGINEERED_NUMERIC_CANDIDATES = [
     "Observation_Count_60m",
 ]
 
+# External context (supervisor recommendation): month of the year
+# from Timestamp and the ordinal rain level from Rain_Condition.
+EXTERNAL_CONTEXT_CANDIDATES = [
+    "Month",
+    "Rain_Level",
+]
+
 TARGET_COLUMNS = [
     "Remaining_Drying_Time",
     "Fire_Risk_Label",
@@ -195,6 +203,7 @@ ALL_CANDIDATES = (
     CATEGORICAL_CANDIDATES
     + BASE_NUMERIC_CANDIDATES
     + ENGINEERED_NUMERIC_CANDIDATES
+    + EXTERNAL_CONTEXT_CANDIDATES
 )
 
 EXPECTED_COLUMNS = (
@@ -206,6 +215,7 @@ EXPECTED_COLUMNS = (
 NUMERIC_CANDIDATES = (
     BASE_NUMERIC_CANDIDATES
     + ENGINEERED_NUMERIC_CANDIDATES
+    + EXTERNAL_CONTEXT_CANDIDATES
 )
 
 SEQUENCE_KEY = [
@@ -214,16 +224,16 @@ SEQUENCE_KEY = [
     "Layer_ID",
 ]
 
-# Verified Stage-07 output (42 columns, 37 candidates).
+# Verified Stage-07 output (45 columns, 40 candidates).
 EXPECTED_INPUT_SHA256 = (
-    "cfa591dd3e4d0bfffca1580127de089b"
-    "683713f0a0469254a03b84c0a3281585"
+    "0268b1e6089ddcf4a040fa82b6aa9e03"
+    "525af469d1344b1a653d8634d5ac5cd2"
 )
 
-EXPECTED_CANDIDATE_COUNT = 37
-EXPECTED_SELECTED_COUNT = 17
+EXPECTED_CANDIDATE_COUNT = 40
+EXPECTED_SELECTED_COUNT = 19
 EXPECTED_SELECTED_CATEGORICAL = 2
-EXPECTED_SELECTED_NUMERIC = 15
+EXPECTED_SELECTED_NUMERIC = 17
 
 VOLUME_COLUMN = "Smokehouse_Volume_m3"
 AREA_COLUMN = "Layer_Area_m2"
@@ -751,7 +761,7 @@ SELECTED_SHARED_FEATURES = [
     # Current state / drying context
     # Smokehouse_Volume_m3 is the selected physical size
     # descriptor. Layer_Area_m2 remains a candidate (analysed,
-    # not selected); selected count is 17.
+    # not selected); selected count is 19 (incl. Month, Rain_Level).
     "Temperature_C",
     "Humidity_%",
     "Elapsed_Drying_Hours",
@@ -773,6 +783,10 @@ SELECTED_SHARED_FEATURES = [
     "Humidity_RollStd_30m",
     "Temperature_RollStd_60m",
     "Humidity_RollStd_60m",
+
+    # External context (supervisor recommendation)
+    "Month",
+    "Rain_Level",
 ]
 
 # At this research stage the same physically justified core
@@ -936,6 +950,38 @@ decision_reason[AREA_COLUMN] = {
         "as selected inputs would add a redundant physical size "
         "descriptor. Area remains in all datasets and in the "
         "candidate/correlation analysis."
+    ),
+}
+
+decision_reason["Month"] = {
+    "Decision": "KEEP",
+    "Reason": (
+        "External context recommended by supervisors: month of the "
+        "year, derived from the reading Timestamp and always available "
+        "at runtime. Limitation: the dataset only covers August and "
+        "September, so the model cannot learn a month effect for other "
+        "months, and month is confounded with batch order."
+    ),
+}
+
+decision_reason["Rain_Level"] = {
+    "Decision": "KEEP",
+    "Reason": (
+        "External context recommended by supervisors: ordinal outdoor "
+        "rain level (0 = No Rain ... 3 = Heavy). Optional at runtime - "
+        "an unknown condition is left missing and filled by the "
+        "train-only median imputer. Source column is a GENERATED "
+        "climatological reconstruction (Stage 00), not a field "
+        "measurement."
+    ),
+}
+
+decision_reason["Rain_Condition"] = {
+    "Decision": "DROP",
+    "Reason": (
+        "Raw rain category is represented by the ordinal Rain_Level, "
+        "which keeps the intensity order and can be left missing when "
+        "the user does not enter a rain condition."
     ),
 }
 
@@ -1277,7 +1323,7 @@ checks = pd.DataFrame(
             "Details": input_sha256,
         },
         {
-            "Check": "17 selected features (2 categorical + 15 numeric), "
+            "Check": "19 selected features (2 categorical + 17 numeric), "
                      "no duplicates",
             "Status": (
                 "PASS"
@@ -1331,7 +1377,7 @@ checks = pd.DataFrame(
             ),
         },
         {
-            "Check": "All 37 Stage-07 candidates present",
+            "Check": "All 40 Stage-07 candidates present",
             "Status": (
                 "PASS"
                 if len(

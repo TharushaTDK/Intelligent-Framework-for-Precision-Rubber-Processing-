@@ -1,10 +1,10 @@
 Check,Status,Details
-Input SHA-256 matches verified Stage-07 output,PASS,cfa591dd3e4d0bfffca1580127de089b683713f0a0469254a03b84c0a3281585
-"17 selected features (2 categorical + 15 numeric), no duplicates",PASS,Selected=17; categorical=2; numeric=15
+Input SHA-256 matches verified Stage-07 output,PASS,0268b1e6089ddcf4a040fa82b6aa9e03525af469d1344b1a653d8634d5ac5cd2
+"19 selected features (2 categorical + 17 numeric), no duplicates",PASS,Selected=19; categorical=2; numeric=17
 "Volume selected once, area not selected, Smokehouse_ID and Layer_ID selected",PASS,Volume in reg/cls=1/1; area selected=False; area still candidate=True
 Regression and classification selections identical,PASS,Shared-feature policy
 Expected row count,PASS,"Rows=24,463"
-All 37 Stage-07 candidates present,PASS,Candidates=37
+All 40 Stage-07 candidates present,PASS,Candidates=40
 Regression selected features exist,PASS,Missing=[]
 Classification selected features exist,PASS,Missing=[]
 Regression selected set has no forbidden leakage fields,PASS,Forbidden=[]

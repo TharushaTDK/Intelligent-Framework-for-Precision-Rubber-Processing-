@@ -3,6 +3,7 @@ Smokehouse_ID,KEEP,True,True,Existing categorical smokehouse identifier retained
 Layer_ID,KEEP,True,True,Deployment-safe physical/context or temporal feature retained by Stage-08 policy.,STRUCTURAL_DOMAIN_RUNTIME_ONLY_NOT_TARGET_PERFORMANCE
 Temperature_Trend,DROP,False,False,Coarse discretized trend is redundant with richer numeric temporal rate/change features.,STRUCTURAL_DOMAIN_RUNTIME_ONLY_NOT_TARGET_PERFORMANCE
 Humidity_Trend,DROP,False,False,Coarse discretized trend is redundant with richer numeric temporal rate/change features.,STRUCTURAL_DOMAIN_RUNTIME_ONLY_NOT_TARGET_PERFORMANCE
+Rain_Condition,DROP,False,False,"Raw rain category is represented by the ordinal Rain_Level, which keeps the intensity order and can be left missing when the user does not enter a rain condition.",STRUCTURAL_DOMAIN_RUNTIME_ONLY_NOT_TARGET_PERFORMANCE
 Temperature_C,KEEP,True,True,Deployment-safe physical/context or temporal feature retained by Stage-08 policy.,STRUCTURAL_DOMAIN_RUNTIME_ONLY_NOT_TARGET_PERFORMANCE
 Humidity_%,KEEP,True,True,Deployment-safe physical/context or temporal feature retained by Stage-08 policy.,STRUCTURAL_DOMAIN_RUNTIME_ONLY_NOT_TARGET_PERFORMANCE
 Elapsed_Drying_Hours,KEEP,True,True,Deployment-safe physical/context or temporal feature retained by Stage-08 policy.,STRUCTURAL_DOMAIN_RUNTIME_ONLY_NOT_TARGET_PERFORMANCE
@@ -36,3 +37,5 @@ Humidity_RollMean_60m,DROP,False,False,Rolling mean is highly redundant with the
 Temperature_RollStd_60m,KEEP,True,True,Deployment-safe physical/context or temporal feature retained by Stage-08 policy.,STRUCTURAL_DOMAIN_RUNTIME_ONLY_NOT_TARGET_PERFORMANCE
 Humidity_RollStd_60m,KEEP,True,True,Deployment-safe physical/context or temporal feature retained by Stage-08 policy.,STRUCTURAL_DOMAIN_RUNTIME_ONLY_NOT_TARGET_PERFORMANCE
 Observation_Count_60m,DROP,False,False,Near-constant availability/warm-up indicator; not retained as a core physical predictor.,STRUCTURAL_DOMAIN_RUNTIME_ONLY_NOT_TARGET_PERFORMANCE
+Month,KEEP,True,True,"External context recommended by supervisors: month of the year, derived from the reading Timestamp and always available at runtime. Limitation: the dataset only covers August and September, so the model cannot learn a month effect for other months, and month is confounded with batch order.",STRUCTURAL_DOMAIN_RUNTIME_ONLY_NOT_TARGET_PERFORMANCE
+Rain_Level,KEEP,True,True,"External context recommended by supervisors: ordinal outdoor rain level (0 = No Rain ... 3 = Heavy). Optional at runtime - an unknown condition is left missing and filled by the train-only median imputer. Source column is a GENERATED climatological reconstruction (Stage 00), not a field measurement.",STRUCTURAL_DOMAIN_RUNTIME_ONLY_NOT_TARGET_PERFORMANCE

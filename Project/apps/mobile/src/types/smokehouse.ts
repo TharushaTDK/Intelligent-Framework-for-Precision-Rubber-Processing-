@@ -170,6 +170,9 @@ export interface SmokehouseBatchStatusUpdate {
 // READING SCHEMAS
 // ============================================================
 
+/** Optional outdoor rain condition entered with a reading. */
+export type RainCondition = 'No Rain' | 'Light Rain' | 'Moderate Rain' | 'Heavy Rain';
+
 export interface SmokehouseReadingCreate {
   batch_code: string;
   layer_code: LayerCode;
@@ -177,6 +180,8 @@ export interface SmokehouseReadingCreate {
   humidity_pct: number;
   recorded_at?: string;
   source?: ReadingSource;
+  /** Optional; leave out when unknown. Month comes from recorded_at. */
+  rain_condition?: RainCondition;
 }
 
 export interface SmokehouseReadingResponse {
@@ -186,6 +191,8 @@ export interface SmokehouseReadingResponse {
   temperature_c: number;
   humidity_pct: number;
   source: ReadingSource;
+  /** null when the user did not enter it (and for ESP32 readings). */
+  rain_condition?: RainCondition | null;
 }
 
 // ============================================================

@@ -33,8 +33,8 @@
     "cross_split_observation_key_overlap": 0
   },
   "features": {
-    "selected_raw_feature_count": 17,
-    "transformed_feature_count": 20,
+    "selected_raw_feature_count": 19,
+    "transformed_feature_count": 22,
     "selected_features": [
       "Smokehouse_ID",
       "Layer_ID",
@@ -52,28 +52,30 @@
       "Temperature_RollStd_30m",
       "Humidity_RollStd_30m",
       "Temperature_RollStd_60m",
-      "Humidity_RollStd_60m"
+      "Humidity_RollStd_60m",
+      "Month",
+      "Rain_Level"
     ]
   },
   "regression": {
-    "selected_family": "Gradient_Boosting",
-    "selected_trial": "GB_02",
-    "MAE": 3.756103085785247,
-    "RMSE": 4.299451102402451,
-    "R2": 0.9835396249444973,
-    "negative_predictions": 0,
+    "selected_family": "XGBoost",
+    "selected_trial": "XGB_02",
+    "MAE": 3.8260340433515254,
+    "RMSE": 4.395114623084375,
+    "R2": 0.9827989835975508,
+    "negative_predictions": 12,
     "predictions_above_development_target_max": 0
   },
   "classification": {
     "selected_family": "XGBoost",
-    "selected_trial": "XGB_03",
-    "Accuracy": 0.9078363725973386,
-    "Balanced_Accuracy": 0.630764826660349,
-    "Macro_Precision": 0.47791356174071403,
-    "Macro_Recall": 0.630764826660349,
-    "Macro_F1": 0.5179549048807933,
-    "Warning_Recall": 0.9861111111111112,
-    "Critical_Recall": 0.0,
+    "selected_trial": "XGB_04",
+    "Accuracy": 0.9181862986692952,
+    "Balanced_Accuracy": 0.6518572810550423,
+    "Macro_Precision": 0.8208279631769765,
+    "Macro_Recall": 0.6518572810550423,
+    "Macro_F1": 0.5639322043185914,
+    "Warning_Recall": 0.9826388888888888,
+    "Critical_Recall": 0.05555555555555555,
     "Warning_Reference_0_80_Pass": true,
     "Critical_Reference_0_50_Pass": false
   },

@@ -1,7 +1,7 @@
 Check,Status,Details
-Frozen dataset SHA-256 matches,PASS,5ee06510b578df79311d92492e0aba29354e1b43e304560d927b03b745a5aa1c
+Frozen dataset SHA-256 matches,PASS,bc4100608b25e4151ff9c4a0cce40bae32726735f9d509c257b0ad895d352f41
 Expected row count is preserved,PASS,"Rows=24,463"
-Expected 18-column schema is preserved,PASS,Columns=18
+Expected 19-column schema is preserved,PASS,Columns=19
 Mandatory identifiers/targets/metadata are complete,PASS,Missing mandatory cells=0
 No exact duplicate rows,PASS,Duplicate-row members=0
 No duplicate observation keys,PASS,Extra duplicate keys=0

@@ -1,6 +1,6 @@
 Check,Status,Details
-Frozen dataset SHA-256 matches,PASS,5ee06510b578df79311d92492e0aba29354e1b43e304560d927b03b745a5aa1c
-18-column schema matches,PASS,Columns=18
+Frozen dataset SHA-256 matches,PASS,bc4100608b25e4151ff9c4a0cce40bae32726735f9d509c257b0ad895d352f41
+18-column schema matches,PASS,Columns=19
 Smokehouse_Volume_m3 constant within every sequence (not used in target validation),PASS,Volume is not read by any target check
 "Fire-risk label counts match expected (23,371 / 936 / 156)",PASS,"{'Normal': 23371, 'Warning': 936, 'Critical': 156}"
 Regression target has no missing values,PASS,Missing=0

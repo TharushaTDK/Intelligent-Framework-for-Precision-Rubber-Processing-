@@ -1,5 +1,41 @@
 # Component 3 — Final Classifier Selection (Promotion Decision)
 
+> ## Update 2026-11-30 — external context (Month, Rain_Level): current results
+>
+> Following supervisor feedback, two external factors were added and **every stage
+> (00–34) was re-run**. Numbers further down this document that differ from the
+> table below are from the previous 17-feature run and are **superseded**.
+>
+> - **Rain_Condition** (No Rain / Light / Moderate / Heavy) was added to the raw
+>   dataset by `src/00_add_rain_condition.py`. It is a **generated**, seeded
+>   climatological reconstruction (Sri Lankan wet-zone south-west monsoon,
+>   Aug–Sep), not a field measurement. Existing columns are byte-identical.
+> - **Month** is derived from `Timestamp` in Stage 07 (no new raw column). The
+>   data cover August and September only.
+> - Stage 08 now selects **19 features** (adds `Month`, `Rain_Level`; the ordinal
+>   rain level can be missing at runtime and is median-imputed). Transformed: 22.
+>
+> | | Previous (17 features) | Current (19 features) |
+> |---|---|---|
+> | Drying-time model (Stage 19) | Gradient Boosting GB_02 | XGBoost XGB_02 |
+> | Drying time, GroupKFold MAE / R² | 3.128 h / 0.9860 | 3.288 h / 0.9842 |
+> | Drying time, repeat-test MAE / R² | 3.756 h / 0.9835 | 3.826 h / 0.9828 |
+> | Research multiclass classifier (Stage 29) | XGB_03 | XGB_04 |
+> | Ordinal fire-risk, GroupKFold Macro-F1 | 0.6748 | 0.6743 |
+> | Ordinal, Warning recall | 0.8117 | 0.8256 |
+> | Ordinal, Critical recall (guardrail ≥ 0.50) | 0.4348 | 0.3986 |
+> | Ordinal, Critical precision | 0.4027 | 0.4074 |
+>
+> **Interpretation.** Adding Month and the generated rain level did not improve
+> the models; differences are small and within batch-level noise. SHAP gives
+> both features low importance. This is expected: rain was generated without a
+> link to the smokehouse readings, and month only spans two values confounded
+> with batch order. The Critical-recall guardrail is still not met. The models
+> were deployed to the backend by the authorized Stage 34
+> (`src/34_deploy_backend_models.py`, model version
+> `component3-v3-external-context`) as experimental decision support only.
+
+
 **This document does not rewrite or replace Stage-29's historical selection report
 (`outputs/reports/29_classification_final_selection_report.txt`). It records the
 subsequent, separate promotion decision made after two rounds of controlled

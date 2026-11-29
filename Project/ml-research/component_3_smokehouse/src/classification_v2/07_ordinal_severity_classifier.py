@@ -206,7 +206,7 @@ def run():
     _, _, xgb_params_multiclass = common.recover_selected_xgb_configuration()
     ordinal_params = make_ordinal_binary_params(xgb_params_multiclass)
 
-    print("\nOrdinal binary-stage parameters (differences from XGB_03 only):")
+    print(f"\nOrdinal binary-stage parameters (differences from {common.BASELINE_TRIAL} only):")
     print(f"  objective  : {ordinal_params['objective']} (was multi:softprob)")
     print(f"  eval_metric: {ordinal_params['eval_metric']} (was mlogloss)")
     print("  Both O1 (Y>=Warning) and O2 (Y>=Critical) use compute_sample_weight('balanced'),"

@@ -64,11 +64,12 @@ PROTECTED_BACKEND_FILES = {
     "ordinal_fire_risk_pipeline.py": BACKEND_ML_DIR / "ordinal_fire_risk_pipeline.py",
 }
 
-# Previously verified hashes of the ACTIVE backend models. A mismatch means
+# Verified hashes of the ACTIVE backend models, written by the authorized
+# Stage-34 deployment (src/34_deploy_backend_models.py). A mismatch means
 # the active artifacts changed outside an authorized process: stop.
 APPROVED_ACTIVE_BACKEND_HASHES = {
-    "drying_time_pipeline.pkl": "5bc446c3802d3d1d8f4eb997253eee1095410c4ed43edac743990dc8f928fdd6",
-    "fire_risk_pipeline.pkl": "61b4304b082672e9b7e0f91620e9854cac1abaabefd345a190e375110983083b",
+    "drying_time_pipeline.pkl": "a60c8e8a193fc097f2576deced7761e192d8977577c44bef94f68357471abbf1",
+    "fire_risk_pipeline.pkl": "7d7f6f945dc5a706e9f8b279c33fd95cd3c48c3b994fcca8b25ecc6ab19fe67d",
 }
 
 GATE_CSV_PATH = common.OUT_DIR / "09_promotion_readiness_gate.csv"

@@ -6,6 +6,7 @@ Smokehouse_ID,0,0.0
 Layer_ID,0,0.0
 Temperature_Trend,0,0.0
 Humidity_Trend,0,0.0
+Rain_Condition,0,0.0
 Temperature_C,0,0.0
 Humidity_%,0,0.0
 Elapsed_Drying_Hours,0,0.0
@@ -39,5 +40,7 @@ Humidity_RollMean_60m,0,0.0
 Temperature_RollStd_60m,0,0.0
 Humidity_RollStd_60m,0,0.0
 Observation_Count_60m,0,0.0
+Month,0,0.0
+Rain_Level,0,0.0
 Remaining_Drying_Time,0,0.0
 Fire_Risk_Label,0,0.0

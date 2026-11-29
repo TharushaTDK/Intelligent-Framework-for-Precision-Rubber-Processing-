@@ -23,34 +23,34 @@ random_state: 42
 RESULTS
 -------
      Split      MAE     RMSE       R2  Negative_Predictions  Predictions_Above_126h  Prediction_Min  Prediction_Max
-     Train 0.538415 0.691791 0.999568                     0                       0        0.190588      125.564759
-Validation 5.262355 6.151742 0.967542                     1                       0       -0.139242      117.447128
+     Train 0.526810 0.676319 0.999587                     0                       0        0.082806      125.627354
+Validation 4.914888 6.006532 0.969057                     1                       0       -0.586847      117.523955
 
 PREVIOUS VALIDATION RESULTS
 ---------------------------
             Model      MAE     RMSE       R2
-Gradient_Boosting 4.149714 5.204995 0.976764
-          XGBoost 4.472320 5.408271 0.974914
-    Random_Forest 5.066943 6.275698 0.966221
-      Extra_Trees 6.451669 7.438466 0.952545
-      Full_Linear 7.853900 8.874091 0.932459
+          XGBoost 4.163632 5.134801 0.977387
+Gradient_Boosting 4.178646 5.258172 0.976287
+    Random_Forest 5.118458 6.358578 0.965323
+      Extra_Trees 6.024324 7.294482 0.954364
+      Full_Linear 7.970603 9.227882 0.926966
 
 COMPARISON WITH CURRENT BEST
 ----------------------------
-Previous best model: Gradient_Boosting
-Previous best Validation MAE: 4.149714 h
-HistGradientBoosting Validation MAE: 5.262355 h
-MAE improvement vs Full Linear: 32.996915%
-MAE improvement vs previous best: -26.812482%
-RMSE improvement vs previous best: -18.189213%
-R² change vs previous best: -0.009222
+Previous best model: XGBoost
+Previous best Validation MAE: 4.163632 h
+HistGradientBoosting Validation MAE: 4.914888 h
+MAE improvement vs Full Linear: 38.337313%
+MAE improvement vs previous best: -18.043275%
+RMSE improvement vs previous best: -16.976921%
+R² change vs previous best: -0.008330
 Beats previous best by Validation MAE: False
 
 GENERALIZATION GAP
 ------------------
-Validation MAE - Train MAE: 4.723940 h
-Validation RMSE - Train RMSE: 5.459952 h
-Train R² - Validation R²: 0.032025
+Validation MAE - Train MAE: 4.388078 h
+Validation RMSE - Train RMSE: 5.330213 h
+Train R² - Validation R²: 0.030530
 
 MODEL EXPLAINABILITY NOTE
 -------------------------
@@ -68,10 +68,10 @@ LEAKAGE PROTECTION
 PASS / FAIL CHECKS
 ------------------
                              Check Status                                                                        Details
-              Expected Train shape   PASS                                                              Shape=(16246, 20)
-         Expected Validation shape   PASS                                                               Shape=(4159, 20)
+              Expected Train shape   PASS                                                              Shape=(16246, 22)
+         Expected Validation shape   PASS                                                               Shape=(4159, 22)
 No missing/non-finite model inputs   PASS                                                    Stage-10 matrices verified.
-Previous validation results loaded   PASS                          Current previous best=Gradient_Boosting, MAE=4.149714
+Previous validation results loaded   PASS                                    Current previous best=XGBoost, MAE=4.163632
       Prediction lengths preserved   PASS                                                 Train=16,246; Validation=4,159
             All predictions finite   PASS                                                No NaN or infinite predictions.
    Configured iterations completed   PASS                                           n_iter_=300; configured max_iter=300
