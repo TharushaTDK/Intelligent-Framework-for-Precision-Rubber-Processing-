@@ -49,8 +49,8 @@
   "artifact": {
     "source_path": "D:\\SLIIT\\Research\\Projet Github\\Intelligent-Framework-for-Precision-Rubber-Processing-\\Project\\ml-research\\component_3_smokehouse\\artifacts\\models\\regression\\tuned\\gradient_boosting\\tuned_gradient_boosting_regressor.joblib",
     "final_path": "D:\\SLIIT\\Research\\Projet Github\\Intelligent-Framework-for-Precision-Rubber-Processing-\\Project\\ml-research\\component_3_smokehouse\\artifacts\\models\\regression\\final\\selected_regression_model.joblib",
-    "source_sha256": "b7f74b428cbba8c5de05405e86327bac8eec6849221e0ae2a279099b74019d64",
-    "final_sha256": "b7f74b428cbba8c5de05405e86327bac8eec6849221e0ae2a279099b74019d64",
+    "source_sha256": "1ed0f8d25f7148a8be64808176ef69a18e0d71d174397af20b7736cfea7740ed",
+    "final_sha256": "1ed0f8d25f7148a8be64808176ef69a18e0d71d174397af20b7736cfea7740ed",
     "copy_identical": true
   },
   "test_loaded": false,

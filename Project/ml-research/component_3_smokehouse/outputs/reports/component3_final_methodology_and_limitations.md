@@ -4,7 +4,7 @@
 Group J26-DS-340 — "Intelligent Framework for Precision Rubber Processing and Supply Chain Optimization"
 
 **Status of this document:** New documentation artifact only. It does not overwrite any thesis
-text, and it does not alter the frozen V1 research results described below. It consolidates the
+text, and it does not alter the frozen research results described below. It consolidates the
 scientifically correct interpretation established across two read-only methodology audits
 (`component3_full_methodology_audit.md`, `component3_stage09_split_robustness_audit.md`) into a
 single citable summary.
@@ -20,9 +20,18 @@ single citable summary.
 - **24,463 rows**, spanning **12 complete drying batches** across **2 smokehouses** (`SH01`,
   `SH02`; 6 batches each), 3 physical layers per batch (`L1`/`L2`/`L3`), sampled at a nominal
   10-minute interval (with 12 genuine 20-minute packet-loss gaps preserved as-is).
-- Frozen raw identity: 17 columns, SHA-256
-  `229139d2b4413fe15a8d322023b3b42574f9dccd5df6a91550bc72f05faaa5cb`, independently re-verified
-  during both audits and unchanged throughout this repair.
+- Raw dataset identity: 18 columns, SHA-256
+  `5ee06510b578df79311d92492e0aba29354e1b43e304560d927b03b745a5aa1c`, matching the hash recorded
+  by the Stage 02 target-validation report.
+- `Smokehouse_Volume_m3` is a fixed per-smokehouse value (SH01 = 33.08 m³, SH02 = 39.60 m³)
+  derived from **assumed** smokehouse dimensions; the dimensions have **not** been physically
+  measured or verified. Because the dataset contains only two smokehouses, the volume column
+  carries the same information as `Smokehouse_ID`, so no independent physical volume effect
+  and no generalization to other smokehouse sizes can be claimed.
+- Feature engineering produces 42 columns; Stage 08 selects 17 raw model inputs
+  (`Smokehouse_ID`, `Layer_ID` and 15 numeric features), which become 20 transformed features.
+  `Smokehouse_Volume_m3` is the selected size descriptor; `Layer_Area_m2` is not a selected
+  model input.
 
 ## 2. Evaluation Design
 
@@ -32,9 +41,11 @@ single citable summary.
 - **Stage 30** evaluates with **5-fold `GroupKFold`** over the 10 development batches (Train +
   Validation combined), refitting preprocessing independently inside every fold and never loading
   the final-test file.
-- **Stage 31** evaluates once on the frozen two-batch holdout (`SH01_B03`, `SH02_B04`), using
-  preprocessing and model configurations refit on the full Development set only, opened after
-  fitting was complete.
+- **Stage 31** evaluates the existing two-batch held-out test partition (`SH01_B03`,
+  `SH02_B04`), using preprocessing and model configurations refit on the full Development set
+  only, read after fitting was complete. This partition had already been evaluated earlier in
+  the research process, so Stage 31 is a **repeat evaluation**, not a first-time blind holdout
+  or an independent external validation.
 - Across two independent audits, **no confirmed model-training leakage** was found: no test row,
   test label, or test-derived statistic was ever used to fit a preprocessor, model, or
   hyperparameter at any stage (04 through 33 inspected directly at the code level).
@@ -63,11 +74,12 @@ dataset, not solely of the manual split choice.
 
 ## 4. Critical-Class Limitation
 
-The classifier showed unstable Critical-class generalization across unseen batches. Group-based
+The multiclass classifier (XGBoost XGB_03) showed unstable Critical-class generalization across
+unseen batches. Group-based
 cross-validation (Stage 30) produced an overall pooled Critical recall of approximately **0.355**,
 with fold-level Critical recall varying substantially between held-out batch groups — from **0.0**
 (6 Critical rows held out) to **0.90** (30 Critical rows held out) across the 5 folds. On the
-locked final holdout (Stage 31), all **18 Critical rows** originated from **one** Critical-containing
+held-out test partition (Stage 31, repeat evaluation), all **18 Critical rows** originated from **one** Critical-containing
 batch (`SH02_B04`) and were classified as Warning, resulting in a Critical recall of **0.000**.
 Because the final Critical cases represent only one independent batch context, this result should
 be interpreted as a **high-uncertainty, batch-specific estimate** rather than a universal measure
@@ -75,9 +87,16 @@ of Critical-detection capability. The broader, multi-batch Stage-30 evidence —
 Stage-31 number — is the primary basis for characterizing this classifier's Critical-class
 behavior; Stage 31 is reported as one additional, fragile, corroborating data point.
 
+The separate Ordinal XGBoost Classifier (two binary XGBoost models, `P(Y ≥ Warning)` and
+`P(Y ≥ Critical)`, with ordered probability reconstruction and an argmax decision) reaches a
+pooled 5-fold GroupKFold Critical recall of **0.4348** and Warning recall of **0.8117** on the
+20,405-row development partition. **Neither classifier meets the Critical recall ≥ 0.50
+guardrail** (Warning recall ≥ 0.80 is met by both), and neither is eligible for operational
+promotion as a Critical-fire alarm.
+
 ## 5. Warning Performance
 
-| Metric | Stage 30 (pooled OOF, GroupKFold) | Stage 31 (locked final test) |
+| Metric | Stage 30 (pooled OOF, GroupKFold) | Stage 31 (held-out test, repeat evaluation) |
 |---|---:|---:|
 | Warning Recall | ≈ 0.8565 | ≈ 0.9861 |
 
@@ -89,7 +108,7 @@ altered by this repair.
 Both results are on the synthetic/simulated development data described in §1 and must not be
 presented as validated field accuracy.
 
-| Metric | Stage 30 (pooled OOF, GroupKFold) | Stage 31 (locked final test) |
+| Metric | Stage 30 (pooled OOF, GroupKFold) | Stage 31 (held-out test, repeat evaluation) |
 |---|---:|---:|
 | MAE | 3.1283 h | 3.756103 h |
 | RMSE | 3.9558 h | 4.299451 h |
@@ -111,12 +130,18 @@ requires data collected and held out before inspection.
 
 ## 8. Safety Interpretation
 
-The exported classifier (`backend/app/ml/component_3_smokehouse/fire_risk_pipeline.pkl`) is a
+The classifier artifact currently present in the backend
+(`backend/app/ml/component_3_smokehouse/fire_risk_pipeline.pkl`, an `OrdinalFireRiskPipeline`) is a
 **research/prototype decision-support artifact**. It is **not** a certified standalone fire alarm
-and must not be deployed or described as one. This is consistent with the existing safety language
+and must not be deployed or described as one. That artifact expects the `Layer_Area_m2` input
+contract, not the current research contract (`Smokehouse_Volume_m3`), and the current
+promotion-readiness gate reports it as **not eligible for operational promotion**
+(Critical recall 0.4348 < 0.50). This is consistent with the existing safety language
 already present in `component3_inference_contract.json`
-(`"safety_limitation": "Locked final-test Critical recall was 0.0... must NOT be treated as a
-proven standalone Critical fire alarm."`), which this document reaffirms rather than supersedes.
+(`"safety_limitation": "Critical-class generalization remains limited and batch-sensitive: 2 of 6
+Critical-containing development batches produced zero Critical Recall under every method
+tested..."`), which this document reaffirms rather than supersedes. The Stage 33 and ordinal
+export scripts have been hardened so that they cannot write to the backend.
 
 ---
 

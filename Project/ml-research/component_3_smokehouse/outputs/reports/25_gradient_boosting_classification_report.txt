@@ -41,11 +41,11 @@ Gradient_Boosting Validation Critical   0.444444 0.222222 0.296296       18
 
 COMPARISON WITH PREVIOUS REAL CLASSIFIERS
 -----------------------------------------
-Logistic Validation Macro-F1: 0.609163
+Logistic Validation Macro-F1: 0.638684
 Random Forest Validation Macro-F1: 0.584926
 Extra Trees Validation Macro-F1: 0.526096
 Gradient Boosting Validation Macro-F1: 0.604880
-Macro-F1 change vs Logistic: -0.004283
+Macro-F1 change vs Logistic: -0.033804
 
 SAFETY-SENSITIVE VALIDATION PERFORMANCE
 ---------------------------------------

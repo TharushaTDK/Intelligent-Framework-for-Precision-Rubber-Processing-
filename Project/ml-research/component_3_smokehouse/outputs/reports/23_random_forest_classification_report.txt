@@ -41,12 +41,12 @@ Random_Forest Validation Critical   1.000000 0.166667 0.285714       18
 
 COMPARISON WITH LOGISTIC REGRESSION
 -----------------------------------
-Logistic Validation Macro-F1: 0.609163
+Logistic Validation Macro-F1: 0.638684
 Random Forest Validation Macro-F1: 0.584926
-Macro-F1 change: -0.024237
-Balanced Accuracy change: -0.154679
+Macro-F1 change: -0.053759
+Balanced Accuracy change: -0.173281
 Warning Recall change: -0.553571
-Critical Recall change: +0.055556
+Critical Recall change: +0.000000
 
 SAFETY-SENSITIVE VALIDATION PERFORMANCE
 ---------------------------------------

@@ -34,10 +34,10 @@
     "Critical_F1": 0.6
   },
   "comparison_vs_logistic": {
-    "Macro_F1_change": -0.08306672014078997,
-    "Balanced_Accuracy_change": -0.1678126294285368,
+    "Macro_F1_change": -0.11258829472035903,
+    "Balanced_Accuracy_change": -0.1864150476030667,
     "Warning_Recall_change": -0.9285714285714286,
-    "Critical_Recall_change": 0.3888888888888889
+    "Critical_Recall_change": 0.33333333333333337
   },
   "comparison_vs_random_forest": {
     "Macro_F1_change": -0.05882963837753252,
@@ -54,8 +54,8 @@
     "Normal",
     "Warning"
   ],
-  "x_train_sha256": "2380a386f68d6bdf2be112c8ac0fac5c7365e19be8a8e74cbdd8dc94c8c0ab80",
-  "x_validation_sha256": "2de960e1ea7d3fbbfe4ac59c955829eb3d3d043cabd6b0ada8382c7eb5749e3c",
-  "model_sha256": "9a2ce1e2058d4577245b44d5c4d00773950039242ba2ea2273f515294e19d290",
+  "x_train_sha256": "03a82d5295c4f4f386010cc59a7f8e7dcb9c79c4f76c5d7f4d9203cf19544d0f",
+  "x_validation_sha256": "de6d68cecedb7c136d558c3ffdf2b91627471e701a045c03a07b2f9724983c5f",
+  "model_sha256": "a3d020d944a61aad84b710a0eee591e3383ffd56a1027fd664dfd6fb8b9b5644",
   "test_loaded": false
 }

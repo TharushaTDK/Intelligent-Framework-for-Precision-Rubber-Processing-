@@ -6,7 +6,7 @@ Balanced weights reproduce Stage 21,PASS,"{'Normal': 0.34611615322340106, 'Warni
 Model fitted on Train only,PASS,Validation used for evaluation only.
 No resampling or SMOTE,PASS,class_weight='balanced' only.
 No hyperparameter tuning,PASS,One fixed Logistic Regression configuration.
-Model converged before max_iter,PASS,Iterations=380; max_iter=5000
+Model converged before max_iter,PASS,Iterations=439; max_iter=5000
 All probabilities valid,PASS,"Probabilities finite, within [0,1], sum to 1."
 All overall metrics finite,PASS,Train and Validation metrics verified.
 All three classes predicted on Validation,PASS,"Critical, Normal, Warning"

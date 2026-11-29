@@ -124,10 +124,19 @@ MISSING_BEFORE_AFTER_PATH = (
 # 3. FINAL DATASET IDENTITY
 # ============================================================
 
+# Current input dataset (18 columns, including Smokehouse_Volume_m3).
 EXPECTED_SHA256 = (
-    "229139d2b4413fe15a8d322023b3b425"
-    "74f9dccd5df6a91550bc72f05faaa5cb"
+    "5ee06510b578df79311d92492e0aba29"
+    "354e1b43e304560d927b03b745a5aa1c"
 )
+
+VOLUME_COLUMN = "Smokehouse_Volume_m3"
+
+# Experimental scenario volumes (ASSUMED dimensions, UNVERIFIED).
+EXPECTED_VOLUMES_M3 = {
+    "SH01": 33.08,
+    "SH02": 39.60,
+}
 
 EXPECTED_ROWS = 24463
 
@@ -149,6 +158,7 @@ EXPECTED_COLUMNS = [
     "Remaining_Drying_Time",
     "Fire_Risk_Label",
     "Fire_Risk_Assessment_Timestamp",
+    "Smokehouse_Volume_m3",
 ]
 
 SEQUENCE_KEY = [
@@ -240,6 +250,7 @@ numeric_columns = [
     "Humidity_Change",
     "Actual_Total_Drying_Time",
     "Remaining_Drying_Time",
+    VOLUME_COLUMN,
 ]
 
 for column in numeric_columns:
@@ -297,7 +308,8 @@ rows_with_sensor_missing_before = int(
 # Trend) reconstruction occurs. It therefore still contains the
 # legitimate pre-imputation missing sensor values and is a pure
 # traceability artifact: it is never read by Stage 07+ and must not
-# be used as a model input.
+# be used as a model input. It contains all 18 dataset columns,
+# including Smokehouse_Volume_m3.
 
 validated_df = df[
     EXPECTED_COLUMNS
@@ -320,6 +332,40 @@ with open(
 validated_missing_cells = int(
     validated_df.isna().sum().sum()
 )
+
+# Re-read the written snapshot and confirm it matches the
+# validated working copy (rows, schema, missingness, volume).
+_validated_check = pd.read_csv(
+    VALIDATED_DATA_PATH
+)
+
+validated_snapshot_ok = (
+    len(_validated_check) == EXPECTED_ROWS
+    and list(_validated_check.columns) == EXPECTED_COLUMNS
+    and int(_validated_check.isna().sum().sum()) == validated_missing_cells
+    and _validated_check.groupby("Smokehouse_ID")[VOLUME_COLUMN]
+    .nunique()
+    .eq(1)
+    .all()
+    and all(
+        abs(
+            float(
+                _validated_check.loc[
+                    _validated_check["Smokehouse_ID"] == smokehouse,
+                    VOLUME_COLUMN,
+                ].iloc[0]
+            )
+            - expected
+        ) < 1e-9
+        for smokehouse, expected in EXPECTED_VOLUMES_M3.items()
+    )
+)
+
+if not validated_snapshot_ok:
+    raise RuntimeError(
+        "Validated snapshot failed its structural re-read check. "
+        "Stage 04 will not continue."
+    )
 
 print(
     "\n--- VALIDATED (PRE-IMPUTATION) SNAPSHOT ---"
@@ -864,6 +910,7 @@ preserved_columns = [
     "Remaining_Drying_Time",
     "Fire_Risk_Label",
     "Fire_Risk_Assessment_Timestamp",
+    VOLUME_COLUMN,
 ]
 
 critical_field_changes = 0
@@ -894,6 +941,7 @@ for column in preserved_columns:
         "Layer_Area_m2",
         "Actual_Total_Drying_Time",
         "Remaining_Drying_Time",
+        VOLUME_COLUMN,
     ]:
         original_series = pd.to_numeric(
             raw_compare[
@@ -1052,10 +1100,35 @@ fire_distribution = (
 # 14. SAVE PREPROCESSED DATASET
 # ============================================================
 
-# Retain the same 17-column research schema.
+# Retain the 18-column research schema
+# (17 original columns + Smokehouse_Volume_m3, unchanged).
 df = df[
     EXPECTED_COLUMNS
 ].copy()
+
+volume_unique_by_smokehouse = (
+    df.groupby("Smokehouse_ID")[VOLUME_COLUMN]
+    .nunique(dropna=False)
+    .to_dict()
+)
+
+volume_value_by_smokehouse = (
+    df.groupby("Smokehouse_ID")[VOLUME_COLUMN]
+    .first()
+    .to_dict()
+)
+
+volume_checks_pass = (
+    int(df[VOLUME_COLUMN].isna().sum()) == 0
+    and bool(np.isfinite(df[VOLUME_COLUMN].to_numpy(dtype=float)).all())
+    and bool((df[VOLUME_COLUMN] > 0).all())
+    and all(count == 1 for count in volume_unique_by_smokehouse.values())
+    and all(
+        abs(volume_value_by_smokehouse.get(smokehouse, float("nan"))
+            - expected) < 1e-9
+        for smokehouse, expected in EXPECTED_VOLUMES_M3.items()
+    )
+)
 
 df.to_csv(
     PROCESSED_DATA_PATH,
@@ -1087,6 +1160,32 @@ checks = [
         "Details": raw_sha256,
     },
     {
+        "Check": "Validated 18-column pre-imputation snapshot saved",
+        "Status": (
+            "PASS"
+            if validated_snapshot_ok
+            else "FAIL"
+        ),
+        "Details": (
+            f"Rows={len(validated_df):,}; "
+            f"Columns={len(validated_df.columns)}; "
+            f"Missing cells={validated_missing_cells}; "
+            f"SHA-256={validated_sha256}"
+        ),
+    },
+    {
+        "Check": "Smokehouse_Volume_m3 preserved, one value per smokehouse",
+        "Status": (
+            "PASS"
+            if volume_checks_pass
+            else "FAIL"
+        ),
+        "Details": (
+            f"Values={volume_value_by_smokehouse}; "
+            f"unique={volume_unique_by_smokehouse}"
+        ),
+    },
+    {
         "Check": "Row count preserved",
         "Status": (
             "PASS"
@@ -1098,7 +1197,7 @@ checks = [
         ),
     },
     {
-        "Check": "17-column schema preserved",
+        "Check": "18-column schema preserved",
         "Status": (
             "PASS"
             if list(df.columns) == EXPECTED_COLUMNS
@@ -1478,8 +1577,9 @@ with open(
         "A structurally validated snapshot is saved after raw-identity "
         "verification, type parsing, chronological sorting, and initial "
         "missingness recording, but BEFORE LOCF sensor imputation or "
-        "derived-field reconstruction. It is a traceability artifact only "
-        "and is not consumed by Stage 07+.\n"
+        "derived-field reconstruction. It contains all 18 dataset "
+        "columns, including Smokehouse_Volume_m3. It is a traceability "
+        "artifact only and is not consumed by Stage 07+.\n"
     )
 
     report.write(
@@ -1501,6 +1601,16 @@ with open(
 
     report.write(
         f"Validated SHA-256: {validated_sha256}\n\n"
+    )
+
+    report.write(
+        "SMOKEHOUSE VOLUME\n"
+        "-----------------\n"
+        f"Values by smokehouse (m3): {volume_value_by_smokehouse}\n"
+        f"Unique values per smokehouse: {volume_unique_by_smokehouse}\n"
+        "Volume is carried through Stage 04 unchanged: not imputed, "
+        "not forward-filled, not normalized and not standardized. "
+        "Source: assumed gable-roof dimensions (UNVERIFIED).\n\n"
     )
 
     report.write(

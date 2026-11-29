@@ -1,9 +1,16 @@
 import type {
+  AlertsOverview,
+  DeviceCredential,
+  DeviceList,
+  DeviceStatus,
+  BatchAlertHistory,
+  BatchRecommendations,
   LayerCode,
   SmokehouseBatchCreate,
   SmokehouseBatchListResponse,
   SmokehouseBatchResponse,
   SmokehouseBatchStatusUpdate,
+  SmokehouseDashboardResponse,
   SmokehouseLatestStatusResponse,
   SmokehouseLayerHistoryResponse,
   SmokehouseReadingCreate,
@@ -111,6 +118,89 @@ export function createSmokehouseReading(
 }
 
 // ============================================================
+// ESP32 DEVICE MANAGEMENT
+// ============================================================
+
+export function listDevices(): Promise<DeviceList> {
+  return request<DeviceList>(`${SMOKEHOUSE_PREFIX}/devices`);
+}
+
+export function getDevice(deviceUid: string): Promise<DeviceStatus> {
+  return request<DeviceStatus>(`${SMOKEHOUSE_PREFIX}/devices/${encodeURIComponent(deviceUid)}`);
+}
+
+/** Register (or re-enrol / move) the ESP32 for a smokehouse; returns a NEW credential once. */
+export function enrollDevice(payload: {
+  smokehouse_id: string;
+  device_uid: string;
+  hardware_model?: string;
+  firmware_version?: string;
+}): Promise<DeviceCredential> {
+  return request<DeviceCredential>(`${SMOKEHOUSE_PREFIX}/devices`, { method: 'POST', body: JSON.stringify(payload) });
+}
+
+/** Switch connection method: new credential for that path; the old one stops working. */
+export function rotateDeviceCredential(deviceUid: string, method: 'usb' | 'wifi'): Promise<DeviceCredential> {
+  return request<DeviceCredential>(`${SMOKEHOUSE_PREFIX}/devices/${encodeURIComponent(deviceUid)}/credential`, {
+    method: 'POST',
+    body: JSON.stringify({ method }),
+  });
+}
+
+export function assignDevice(
+  deviceUid: string,
+  batchCode: string,
+): Promise<{ device_uid: string; batch_code: string; monitoring_status: string }> {
+  return request(`${SMOKEHOUSE_PREFIX}/devices/${encodeURIComponent(deviceUid)}/assign`, {
+    method: 'POST',
+    body: JSON.stringify({ batch_code: batchCode }),
+  });
+}
+
+export function releaseDevice(deviceUid: string): Promise<DeviceStatus> {
+  return request<DeviceStatus>(`${SMOKEHOUSE_PREFIX}/devices/${encodeURIComponent(deviceUid)}/release`, { method: 'POST' });
+}
+
+export function revokeDevice(deviceUid: string): Promise<DeviceStatus> {
+  return request<DeviceStatus>(`${SMOKEHOUSE_PREFIX}/devices/${encodeURIComponent(deviceUid)}/revoke`, { method: 'POST' });
+}
+
+/**
+ * Sends one telemetry message as the ESP32 (bearer = its device token).
+ * Returns the HTTP status and parsed body without throwing, so the relay
+ * can apply the device response policy. Network failure -> status 0.
+ */
+export async function postDeviceTelemetry(
+  token: string,
+  payload: unknown,
+): Promise<{ status: number; body: unknown }> {
+  try {
+    const response = await fetch(`${SMOKEHOUSE_API_BASE_URL}${SMOKEHOUSE_PREFIX}/device/telemetry`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify(payload),
+    });
+    let body: unknown = null;
+    try {
+      body = await response.json();
+    } catch {
+      body = null;
+    }
+    return { status: response.status, body };
+  } catch {
+    return { status: 0, body: null };
+  }
+}
+
+// ============================================================
+// DASHBOARD — ALL BATCHES WITH THEIR LATEST STORED STATE
+// ============================================================
+
+export function listDashboardBatches(): Promise<SmokehouseDashboardResponse> {
+  return request<SmokehouseDashboardResponse>(`${SMOKEHOUSE_PREFIX}/batches`);
+}
+
+// ============================================================
 // BATCHES FOR A SMOKEHOUSE
 // ============================================================
 
@@ -179,4 +269,20 @@ export function getSmokehouseLayerHistory(
       batchCode,
     )}/layers/${encodeURIComponent(layerCode)}/history`,
   );
+}
+
+// ============================================================
+// AUTOMATIC FIRE-RISK ALERTS (read-only, derived on the server)
+// ============================================================
+
+export function getSmokehouseAlerts(): Promise<AlertsOverview> {
+  return request<AlertsOverview>(`${SMOKEHOUSE_PREFIX}/alerts`);
+}
+
+export function getBatchAlertHistory(batchCode: string): Promise<BatchAlertHistory> {
+  return request<BatchAlertHistory>(`${SMOKEHOUSE_PREFIX}/batches/${encodeURIComponent(batchCode)}/alerts`);
+}
+
+export function getBatchRecommendations(batchCode: string): Promise<BatchRecommendations> {
+  return request<BatchRecommendations>(`${SMOKEHOUSE_PREFIX}/batches/${encodeURIComponent(batchCode)}/recommendations`);
 }

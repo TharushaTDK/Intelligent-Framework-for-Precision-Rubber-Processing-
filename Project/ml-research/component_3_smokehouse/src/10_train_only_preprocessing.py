@@ -216,6 +216,22 @@ MISSINGNESS_PATH = (
 EXPECTED_TRAIN_ROWS = 16246
 EXPECTED_VALIDATION_ROWS = 4159
 
+# Verified Stage-09 split outputs (42 columns,
+# include Smokehouse_Volume_m3). Checked before any output write.
+EXPECTED_TRAIN_SHA256 = (
+    "5d72e288e1686f0ea241dbd213d9566e"
+    "716cbe4f405f8c3435dc0b8cca5b173c"
+)
+
+EXPECTED_VALIDATION_SHA256 = (
+    "bca33622d8a459c293cf7a754854a0a6"
+    "bc20814ce5920cc0d2ba48559987c03f"
+)
+
+VOLUME_COLUMN = "Smokehouse_Volume_m3"
+AREA_COLUMN = "Layer_Area_m2"
+EXPECTED_TRANSFORMED_FEATURES = 20
+
 EXPECTED_TRAIN_BATCHES = {
     "SH01_B01",
     "SH01_B04",
@@ -626,6 +642,46 @@ transformed_feature_names = (
     .get_feature_names_out()
     .tolist()
 )
+
+
+# ------------------------------------------------------------
+# 14B. FEATURE CONTRACT GATE (BEFORE ANY OUTPUT IS WRITTEN)
+# ------------------------------------------------------------
+
+split_hashes_match = (
+    train_sha256 == EXPECTED_TRAIN_SHA256
+    and validation_sha256 == EXPECTED_VALIDATION_SHA256
+)
+
+v2_contract_ok = (
+    len(transformed_feature_names) == EXPECTED_TRANSFORMED_FEATURES
+    and len(set(transformed_feature_names))
+    == len(transformed_feature_names)
+    and transformed_feature_names.count(VOLUME_COLUMN) == 1
+    and not any(
+        AREA_COLUMN in name
+        for name in transformed_feature_names
+    )
+    and VOLUME_COLUMN in NUMERIC_FEATURES
+    and VOLUME_COLUMN not in CATEGORICAL_FEATURES
+    and X_train_transformed.shape[0] == EXPECTED_TRAIN_ROWS
+    and X_validation_transformed.shape[0] == EXPECTED_VALIDATION_ROWS
+    and bool(np.isfinite(X_train_transformed).all())
+    and bool(np.isfinite(X_validation_transformed).all())
+)
+
+if not split_hashes_match:
+    raise RuntimeError(
+        "Stage-09 split SHA-256 values do not match the verified "
+        "Stage-09 splits. Stage 10 will not write any output."
+    )
+
+if not v2_contract_ok:
+    raise RuntimeError(
+        "Transformed-feature contract failed "
+        f"(features={transformed_feature_names}). "
+        "Stage 10 will not write any output."
+    )
 
 
 # ============================================================
@@ -1101,6 +1157,11 @@ metadata = {
     "validation_sha256": (
         validation_sha256
     ),
+    "dataset_note": (
+        "Smokehouse_Volume_m3 is the selected physical size "
+        "descriptor (Layer_Area_m2 not selected, Stage 08). Volume values "
+        "come from an assumed dimensional scenario (UNVERIFIED)."
+    ),
 }
 
 with open(
@@ -1214,6 +1275,36 @@ unknown_validation_category_total = int(
 
 checks = pd.DataFrame(
     [
+        {
+            "Check": (
+                "Train/Validation SHA-256 match verified Stage-09 splits"
+            ),
+            "Status": (
+                "PASS"
+                if split_hashes_match
+                else "FAIL"
+            ),
+            "Details": (
+                f"Train={train_sha256}; "
+                f"Validation={validation_sha256}"
+            ),
+        },
+        {
+            "Check": (
+                "Feature contract: 20 unique transformed features, "
+                "volume once (numeric), area absent, all finite"
+            ),
+            "Status": (
+                "PASS"
+                if v2_contract_ok
+                else "FAIL"
+            ),
+            "Details": (
+                f"Transformed={len(transformed_feature_names)}; "
+                f"volume count="
+                f"{transformed_feature_names.count(VOLUME_COLUMN)}"
+            ),
+        },
         {
             "Check": (
                 "Frozen Stage-09 Train row count"

@@ -5,7 +5,7 @@ Order,Feature
 4,Humidity_%
 5,Elapsed_Drying_Hours
 6,Number_of_Sheets
-7,Layer_Area_m2
+7,Smokehouse_Volume_m3
 8,Temperature_Rate_per_10min
 9,Humidity_Rate_per_10min
 10,Temperature_Change_30m

@@ -104,10 +104,38 @@ FIRE_BY_BATCH_PATH = (
 # 3. EXPECTED FROZEN DATASET IDENTITY
 # ============================================================
 
+# Current input dataset (18 columns, including Smokehouse_Volume_m3).
 EXPECTED_SHA256 = (
-    "229139d2b4413fe15a8d322023b3b425"
-    "74f9dccd5df6a91550bc72f05faaa5cb"
+    "5ee06510b578df79311d92492e0aba29"
+    "354e1b43e304560d927b03b745a5aa1c"
 )
+
+EXPECTED_COLUMNS = [
+    "Smokehouse_ID",
+    "Timestamp",
+    "Batch_ID",
+    "Layer_ID",
+    "Temperature_C",
+    "Humidity_%",
+    "Elapsed_Drying_Hours",
+    "Number_of_Sheets",
+    "Layer_Area_m2",
+    "Temperature_Change",
+    "Humidity_Change",
+    "Temperature_Trend",
+    "Humidity_Trend",
+    "Actual_Total_Drying_Time",
+    "Remaining_Drying_Time",
+    "Fire_Risk_Label",
+    "Fire_Risk_Assessment_Timestamp",
+    "Smokehouse_Volume_m3",
+]
+
+EXPECTED_FIRE_LABEL_COUNTS = {
+    "Normal": 23371,
+    "Warning": 936,
+    "Critical": 156,
+}
 
 EXPECTED_FIRE_LABELS = {
     "Normal",
@@ -151,6 +179,38 @@ with open(DATA_PATH, "rb") as file:
 hash_matches = (
     dataset_sha256
     == EXPECTED_SHA256
+)
+
+schema_matches = (
+    list(df.columns)
+    == EXPECTED_COLUMNS
+)
+
+
+# ============================================================
+# 5B. SMOKEHOUSE VOLUME / LABEL-COUNT CHECKS
+# ============================================================
+
+# Volume must play no role in target validation: it is a
+# constant per smokehouse and is not read by any target check.
+volume_constant_per_sequence = bool(
+    (
+        df.groupby(
+            ["Smokehouse_ID", "Batch_ID", "Layer_ID"]
+        )["Smokehouse_Volume_m3"].nunique()
+        == 1
+    ).all()
+)
+
+fire_label_counts = (
+    df["Fire_Risk_Label"]
+    .value_counts()
+    .to_dict()
+)
+
+fire_label_counts_match = (
+    fire_label_counts
+    == EXPECTED_FIRE_LABEL_COUNTS
 )
 
 
@@ -862,6 +922,35 @@ checks = [
         "Details": dataset_sha256,
     },
     {
+        "Check": "18-column schema matches",
+        "Status": (
+            "PASS"
+            if schema_matches
+            else "FAIL"
+        ),
+        "Details": f"Columns={len(df.columns)}",
+    },
+    {
+        "Check": "Smokehouse_Volume_m3 constant within every sequence "
+                 "(not used in target validation)",
+        "Status": (
+            "PASS"
+            if volume_constant_per_sequence
+            else "FAIL"
+        ),
+        "Details": "Volume is not read by any target check",
+    },
+    {
+        "Check": "Fire-risk label counts match expected "
+                 "(23,371 / 936 / 156)",
+        "Status": (
+            "PASS"
+            if fire_label_counts_match
+            else "FAIL"
+        ),
+        "Details": str(fire_label_counts),
+    },
+    {
         "Check": "Regression target has no missing values",
         "Status": (
             "PASS"
@@ -1317,7 +1406,13 @@ with open(
 
     report.write(
         f"Expected frozen hash match: "
-        f"{hash_matches}\n\n"
+        f"{hash_matches}\n"
+    )
+
+    report.write(
+        f"Dataset columns: 18 (including "
+        "Smokehouse_Volume_m3)\n"
+        f"18-column schema match: {schema_matches}\n\n"
     )
 
     report.write(

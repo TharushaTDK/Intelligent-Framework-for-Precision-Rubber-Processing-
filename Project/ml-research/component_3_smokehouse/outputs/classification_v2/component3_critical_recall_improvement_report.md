@@ -1,7 +1,8 @@
-# Component 3 — Critical-Class Recall Improvement Experiment (V2, Classification Only)
+# Component 3 — Critical-Class Recall Improvement Experiment (classification_v2 Experiments, Classification Only)
 
-**Status: EXPERIMENTAL EVIDENCE ONLY. XGB_03 has NOT been replaced. Nothing described in
-this document has been deployed, exported, or used to rerun Stage 31/32/33.**
+**Status: EXPERIMENTAL EVIDENCE ONLY. Nothing described in this document was deployed or
+exported by this experiment round, or used to rerun Stage 31/32/33. For the current classifier
+status see `outputs/final_classification/final_classifier_selection.md`.**
 
 Scope: classification-only (`Fire_Risk_Label`). The regression side (GradientBoostingRegressor
 GB_02, `drying_time_pipeline.pkl`) was never touched — not loaded, not refit, not re-evaluated —
@@ -14,7 +15,7 @@ anywhere in this experiment. All work used **Development data only** (Train + Va
 
 `git status` at the start of this task showed the same 34 pre-existing modified files and
 untracked directories already present from earlier sessions (not attributable to this task).
-Protected-artifact hashes were recorded before any V2 code was written and re-verified identical
+Protected-artifact hashes were recorded before any classification_v2 code was written and re-verified identical
 after all experiments (see **Protected Artifact Check** below) — all 14 matched before/after.
 
 ---
@@ -27,17 +28,17 @@ Read in full: `src/10_train_only_preprocessing.py`, `src/classification/20_class
 `outputs/reports/*` artifacts and `21_class_imbalance_strategy.json` / `21_class_weights.csv`.
 
 1. **Class-weighting method already used:** `sklearn.utils.class_weight.compute_sample_weight(class_weight="balanced", y=...)`, computed independently inside every training fold from that fold's own labels (Stage 30, confirmed by direct code read). Balanced weight values from Stage 21: Normal ≈0.346, Warning ≈11.28, Critical ≈45.13 (computed from the Stage-09 Train split's row distribution, *not* reused by Stage 30 — Stage 30 recomputes per fold, which this experiment's harness also does).
-2. **Balanced sample weights are active:** Yes, for every XGBoost fit used in V1 production (`29_classification_final_selection_report.txt`, `30_group_cross_validation.py` lines 1301-1312).
+2. **Balanced sample weights are active:** Yes, for every XGBoost fit used in the Stage 20-33 research pipeline (`29_classification_final_selection_report.txt`, `30_group_cross_validation.py` lines 1301-1312).
 3. **Threshold tuning previously performed:** No. `29_classification_final_selection_report.txt` selects among whole-model trials using standard `.predict()` (argmax); no probability-threshold logic exists anywhere in Stages 20-33.
 4. **Argmax used for final prediction:** Yes — confirmed in Stage 30 (`classification_model.predict(X_fold_validation)`, XGBoost's default `.predict()` for `multi:softprob` returns the argmax class).
 5. **Stage-30 baseline reproducibility:** **Confirmed exact.** See Phase 3.
 6. **SMOTE:** explicitly considered and rejected at Stage 21 ("Grouped temporal dataset with only 8 Train batches ... Synthetic row generation could violate temporal/process structure"). Not revisited in this round, per your instruction.
 
-**17 classification input features** (from `08_classification_selected_features.csv`): `Smokehouse_ID`, `Layer_ID` (categorical, one-hot encoded) + 15 numeric features (`Temperature_C`, `Humidity_%`, `Elapsed_Drying_Hours`, `Number_of_Sheets`, `Layer_Area_m2`, `Temperature_Rate_per_10min`, `Humidity_Rate_per_10min`, `Temperature_Change_30m`, `Humidity_Change_30m`, `Temperature_Change_60m`, `Humidity_Change_60m`, `Temperature_RollStd_30m`, `Humidity_RollStd_30m`, `Temperature_RollStd_60m`, `Humidity_RollStd_60m`), median-imputed + standard-scaled. **Unchanged in every experiment below**, per your instruction not to touch features this round.
+**17 classification input features** (from `08_classification_selected_features.csv`): `Smokehouse_ID`, `Layer_ID` (categorical, one-hot encoded) + 15 numeric features (`Temperature_C`, `Humidity_%`, `Elapsed_Drying_Hours`, `Number_of_Sheets`, `Smokehouse_Volume_m3`, `Temperature_Rate_per_10min`, `Humidity_Rate_per_10min`, `Temperature_Change_30m`, `Humidity_Change_30m`, `Temperature_Change_60m`, `Humidity_Change_60m`, `Temperature_RollStd_30m`, `Humidity_RollStd_30m`, `Temperature_RollStd_60m`, `Humidity_RollStd_60m`), median-imputed + standard-scaled. **Unchanged in every experiment below**, per your instruction not to touch features this round.
 
 ---
 
-## Phase 2 — Isolated V2 Experiment Area
+## Phase 2 — Isolated classification_v2 Experiment Area
 
 ```
 src/classification_v2/
@@ -60,11 +61,11 @@ No existing Stage 20-33 script, report, model artifact, split file, or backend f
 
 ## Phase 3 — Baseline Reproduction
 
-The V2 harness independently re-implements the Stage-30 methodology (5-fold `GroupKFold` on
+The classification_v2 harness independently re-implements the Stage-30 methodology (5-fold `GroupKFold` on
 `Batch_ID`, fold-local preprocessing, fold-local balanced sample weights, the exact recovered
 XGB_03 hyperparameters) and was run against the frozen Development split.
 
-| Metric | Stage-30 Reference | V2 Reproduced | Abs. Difference |
+| Metric | Stage-30 Reference | classification_v2 Reproduced | Abs. Difference |
 |---|---:|---:|---:|
 | Accuracy | 0.9558441558 | 0.9558441558 | 0.00e+00 |
 | Balanced Accuracy | 0.7249685993 | 0.7249685993 | 0.00e+00 |
@@ -74,7 +75,7 @@ XGB_03 hyperparameters) and was run against the frozen Development split.
 
 **Exact bit-for-bit match on all five reference metrics**, and the pooled confusion matrix is
 identical to `30_classification_group_cv_confusion_matrix.csv`. The harness is confirmed faithful
-to the V1 methodology; all subsequent experiments build on this same harness.
+to the Stage-30 methodology; all subsequent experiments build on this same harness.
 
 Extended baseline metrics (not previously reported at this granularity): Critical Precision
 0.4336, Critical F1 ≈0.3929, Critical F2 0.3684, Normal Recall ≈0.9732. Predicted Critical count
@@ -290,7 +291,7 @@ triggered.
 ## Research Impact Questions
 
 1. Did the raw dataset change? **No.**
-2. Did preprocessing change? **No** (Stage 04/10 untouched; V2 reimplements, does not modify, Stage-10-equivalent preprocessing fold-locally).
+2. Did preprocessing change? **No** (Stage 04/10 untouched; classification_v2 reimplements, does not modify, Stage-10-equivalent preprocessing fold-locally).
 3. Did feature engineering change? **No.**
 4. Did Train/Validation/Test split change? **No.**
 5. Did the regression model change? **No** — never loaded, fit, or evaluated in this task.
@@ -299,7 +300,7 @@ triggered.
 8. Did Stage-31 results change? **No.**
 9. Did Stage-32 SHAP change? **No.**
 10. Did Stage-33 exported pipelines change? **No.**
-11. Was Test data used for candidate tuning? **No** — `Component3_Test.csv` was never opened by any V2 script (existence-checked only via `common.py`).
+11. Was Test data used for candidate tuning? **No** — `Component3_Test.csv` was never opened by any classification_v2 script (existence-checked only via `common.py`).
 12. Best Critical Recall candidate: **Threshold-Tuned (Nested)**, 0.5652.
 13. Best Critical F2 candidate: **Threshold-Tuned (Nested)**, 0.4262.
 14. Best overall trade-off: **No candidate clearly wins**; CS ×3.0 is the mildest positive-leaning trade-off but is batch-unstable; Two-Stage XGB trades recall for precision/Macro-F1 with the smallest downside elsewhere.

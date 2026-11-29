@@ -34,5 +34,5 @@
   "fit_scope": "TRAIN_ONLY",
   "validation_role": "BOUNDED_HYPERPARAMETER_SELECTION",
   "test_loaded": false,
-  "model_sha256": "2d01d24e6f9db96ed22233982e662059b36ba720f28ddf61c4302eb1216a4235"
+  "model_sha256": "78cdd406c4dd0a5601367cb7340e295367b094c033a0cacc774576df872d1277"
 }

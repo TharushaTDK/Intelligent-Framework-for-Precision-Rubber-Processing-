@@ -5,7 +5,7 @@ Rank,Feature,Importance
 4,Humidity_%,0.07054082
 5,Temperature_Change_60m,0.06188624
 6,Humidity_Change_60m,0.050073337
-7,Layer_Area_m2,0.046742745
+7,Smokehouse_Volume_m3,0.046742745
 8,Humidity_Change_30m,0.046374608
 9,Layer_ID_L3,0.04519052
 10,Elapsed_Drying_Hours,0.036205303

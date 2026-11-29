@@ -1,7 +1,9 @@
 Check,Status,Details
-Frozen raw SHA-256 matches,PASS,229139d2b4413fe15a8d322023b3b42574f9dccd5df6a91550bc72f05faaa5cb
+Frozen raw SHA-256 matches,PASS,5ee06510b578df79311d92492e0aba29354e1b43e304560d927b03b745a5aa1c
+Validated 18-column pre-imputation snapshot saved,PASS,"Rows=24,463; Columns=18; Missing cells=96; SHA-256=831d310e3ae239cb302f82a1d8555d29c5ed3bd2734d0f54b33d278f416d81b0"
+"Smokehouse_Volume_m3 preserved, one value per smokehouse",PASS,"Values={'SH01': 33.08, 'SH02': 39.6}; unique={'SH01': 1, 'SH02': 1}"
 Row count preserved,PASS,"Rows=24,463"
-17-column schema preserved,PASS,Columns=17
+18-column schema preserved,PASS,Columns=18
 All sensor missing values were causally imputed,PASS,Temperature imputations=16; Humidity imputations=16
 Imputation used only recent past readings,PASS,Maximum source age=10.0 min
 All preprocessing-stage missing values are resolved,PASS,Remaining missing cells=0

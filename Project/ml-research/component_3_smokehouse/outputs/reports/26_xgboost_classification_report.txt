@@ -53,12 +53,12 @@ XGBoost Validation Critical   0.714286 0.277778 0.400000       18
 
 COMPARISON WITH PREVIOUS REAL CLASSIFIERS
 -----------------------------------------
-Logistic Validation Macro-F1: 0.609163
+Logistic Validation Macro-F1: 0.638684
 Random Forest Validation Macro-F1: 0.584926
 Extra Trees Validation Macro-F1: 0.526096
 Gradient Boosting Validation Macro-F1: 0.604880
 XGBoost Validation Macro-F1: 0.665767
-Macro-F1 change vs Logistic: +0.056605
+Macro-F1 change vs Logistic: +0.027083
 Macro-F1 change vs Gradient Boosting: +0.060888
 
 SAFETY-SENSITIVE VALIDATION PERFORMANCE

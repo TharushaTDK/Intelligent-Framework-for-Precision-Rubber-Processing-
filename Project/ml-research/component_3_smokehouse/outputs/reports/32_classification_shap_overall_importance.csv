@@ -15,7 +15,7 @@ Temperature_Rate_per_10min,0.0348647,Temperature_Rate_per_10min
 Humidity_Rate_per_10min,0.034095727,Humidity_Rate_per_10min
 Layer_ID_L3,0.028399045,Layer_ID
 Humidity_RollStd_30m,0.021742012,Humidity_RollStd_30m
-Layer_Area_m2,0.01850924,Layer_Area_m2
+Smokehouse_Volume_m3,0.01850924,Smokehouse_Volume_m3
 Smokehouse_ID_SH01,0.001146742,Smokehouse_ID
 Smokehouse_ID_SH02,0.0,Smokehouse_ID
 Layer_ID_L2,0.0,Layer_ID

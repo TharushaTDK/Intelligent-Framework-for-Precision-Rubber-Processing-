@@ -1,38 +1,50 @@
 """
 CLASSIFICATION V2 - FINALIZATION PHASE 16/17/22
-FINAL ORDINAL XGBOOST TRAINING AND EXPORT
+FINAL ORDINAL XGBOOST EXPORT - DEPLOYMENT DISABLED (FAIL CLOSED)
 ====================================================================
 
-ONLY runs after the promotion-readiness gate (09_promotion_readiness_gate.py)
-passed all 10 checkable criteria.
+SAFETY DESIGN
 
-Fits the final Ordinal XGBoost Classifier (shared preprocessor + O1 + O2)
-on the full allowed Development partition (Train + Validation, 20,405 rows)
-using EXACTLY the frozen research methodology (same preprocessing recipe,
-same XGBoost hyperparameters, same balanced-weighting rule, same probability
-reconstruction/monotonicity-correction/argmax decision rule already validated
-in 07_ordinal_severity_classifier.py). No new fitting behavior is introduced.
+This script previously refit the Ordinal XGBoost Classifier on the full
+Development partition and wrote it with joblib.dump() directly over the
+ACTIVE backend artifact
 
-Does NOT use Component3_Test.csv for fitting (existence-checked only).
-
-Packages the result as an OrdinalFireRiskPipeline instance (see
-backend/app/ml/component_3_smokehouse/ordinal_fire_risk_pipeline.py) and
-writes it to the active production path:
   backend/app/ml/component_3_smokehouse/fire_risk_pipeline.pkl
-(The prior XGB_03 artifact was already archived, with verified matching
-SHA256, to backend/app/ml/component_3_smokehouse/archive/ before this
-script ran.)
+
+That automatic deployment path has been REMOVED. The script now:
+
+  - performs NO file writes of any kind (no joblib.dump, no CSV/JSON/TXT
+    writes, no copies, no renames, no directory creation);
+  - never touches backend models, backend metadata or the backend
+    inference contract;
+  - runs a read-only deployment-readiness preflight and ALWAYS ends by
+    raising DeploymentDisabledError. There is no override, force flag or
+    alternate destination.
+
+Research validation (07/09) is never treated as approval to deploy. Any
+future replacement of the active backend classifier requires a separate,
+explicitly authorized deployment process that re-validates model
+identity, the input contract, the promotion gate and every artifact hash
+before replacing the model, metadata and inference contract together.
+
+The in-memory refit recipe is kept below (fit_final_ordinal_in_memory)
+as the frozen methodology reference for that future process; this script
+does not call it and never serializes its result.
+
+Does NOT read Component3_Test.csv.
 """
 
 from pathlib import Path
 import sys
+import json
 import hashlib
 
-import numpy as np
-import pandas as pd
-from sklearn.utils.class_weight import compute_sample_weight
-from xgboost import XGBClassifier
-import joblib
+# Never write bytecode into the backend package or anywhere else.
+sys.dont_write_bytecode = True
+
+import numpy as np  # noqa: E402
+from sklearn.utils.class_weight import compute_sample_weight  # noqa: E402
+from xgboost import XGBClassifier  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common  # noqa: E402
@@ -40,11 +52,38 @@ import common  # noqa: E402
 BACKEND_ML_DIR = (
     Path(__file__).resolve().parents[4] / "backend" / "app" / "ml" / "component_3_smokehouse"
 )
-sys.path.insert(0, str(BACKEND_ML_DIR))
-import ordinal_fire_risk_pipeline as ofrp  # noqa: E402
 
-FINAL_DIR = common.ROOT / "outputs" / "final_classification"
-FINAL_DIR.mkdir(parents=True, exist_ok=True)
+# PROTECTED, READ-ONLY. Hashed for verification only; never written.
+PROTECTED_BACKEND_FILES = {
+    "drying_time_pipeline.pkl": BACKEND_ML_DIR / "drying_time_pipeline.pkl",
+    "fire_risk_pipeline.pkl": BACKEND_ML_DIR / "fire_risk_pipeline.pkl",
+    "component3_model_metadata.json": BACKEND_ML_DIR / "component3_model_metadata.json",
+    "component3_inference_contract.json": BACKEND_ML_DIR / "component3_inference_contract.json",
+    "feature_builder.py": BACKEND_ML_DIR / "feature_builder.py",
+    "model_loader.py": BACKEND_ML_DIR / "model_loader.py",
+    "ordinal_fire_risk_pipeline.py": BACKEND_ML_DIR / "ordinal_fire_risk_pipeline.py",
+}
+
+# Previously verified hashes of the ACTIVE backend models. A mismatch means
+# the active artifacts changed outside an authorized process: stop.
+APPROVED_ACTIVE_BACKEND_HASHES = {
+    "drying_time_pipeline.pkl": "5bc446c3802d3d1d8f4eb997253eee1095410c4ed43edac743990dc8f928fdd6",
+    "fire_risk_pipeline.pkl": "61b4304b082672e9b7e0f91620e9854cac1abaabefd345a190e375110983083b",
+}
+
+GATE_CSV_PATH = common.OUT_DIR / "09_promotion_readiness_gate.csv"
+
+
+class DeploymentDisabledError(RuntimeError):
+    """Raised on every run: this script cannot deploy anything."""
+
+
+def sha256_file(path):
+    digest = hashlib.sha256()
+    with open(path, "rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
 
 
 def make_ordinal_binary_params(base_xgb_params):
@@ -55,117 +94,111 @@ def make_ordinal_binary_params(base_xgb_params):
     return params
 
 
-def run():
-    print("=" * 78)
-    print("FINAL ORDINAL XGBOOST TRAINING AND EXPORT")
-    print("=" * 78)
-
-    data = common.load_development()
+def fit_final_ordinal_in_memory(data):
+    """
+    Frozen refit methodology (identical to 07_ordinal_severity_classifier.py):
+    shared preprocessor + O1 (Y>=Warning) + O2 (Y>=Critical), balanced
+    weights from the binary targets. Returns in-memory objects only.
+    NOT called by this script; never serialized here.
+    """
     development = data["development"]
     selected_features = data["selected_features"]
-    numeric_features = data["numeric_features"]
-    categorical_features = data["categorical_features"]
-
-    if selected_features != ofrp.SELECTED_FEATURES:
-        raise RuntimeError(
-            "Feature-list mismatch between Stage-08 selected features and "
-            "the packaged OrdinalFireRiskPipeline.SELECTED_FEATURES. "
-            "STOP - do not export."
-        )
-
-    print(f"\nDevelopment rows: {len(development):,} (Test NOT loaded for fitting)")
-    print(f"Selected features ({len(selected_features)}): {selected_features}")
-
     _, _, xgb_params_multiclass = common.recover_selected_xgb_configuration()
     ordinal_params = make_ordinal_binary_params(xgb_params_multiclass)
 
     X_raw = development[selected_features].copy()
     y_cls = development["Fire_Risk_Int"].to_numpy(dtype=int)
 
-    print("\nFitting shared preprocessor on full Development...")
-    preprocessor = common.make_preprocessor(numeric_features, categorical_features)
+    preprocessor = common.make_preprocessor(data["numeric_features"], data["categorical_features"])
     preprocessor.fit(X_raw)
     X_transformed = preprocessor.transform(X_raw)
 
-    print("Fitting O1 (P(Y>=Warning)) on full Development...")
     y_ge_warning = (y_cls >= common.CLASS_TO_INT["Warning"]).astype(int)
-    w1 = compute_sample_weight(class_weight="balanced", y=y_ge_warning)
     model_o1 = XGBClassifier(**ordinal_params)
-    model_o1.fit(X_transformed, y_ge_warning, sample_weight=w1)
+    model_o1.fit(X_transformed, y_ge_warning,
+                 sample_weight=compute_sample_weight(class_weight="balanced", y=y_ge_warning))
 
-    print("Fitting O2 (P(Y>=Critical)) on full Development...")
     y_ge_critical = (y_cls >= common.CLASS_TO_INT["Critical"]).astype(int)
-    w2 = compute_sample_weight(class_weight="balanced", y=y_ge_critical)
     model_o2 = XGBClassifier(**ordinal_params)
-    model_o2.fit(X_transformed, y_ge_critical, sample_weight=w2)
+    model_o2.fit(X_transformed, y_ge_critical,
+                 sample_weight=compute_sample_weight(class_weight="balanced", y=y_ge_critical))
 
-    print("\nAssembling OrdinalFireRiskPipeline...")
-    pipeline = ofrp.OrdinalFireRiskPipeline(
-        preprocessor=preprocessor,
-        model_o1=model_o1,
-        model_o2=model_o2,
-        selected_features=selected_features,
+    return preprocessor, model_o1, model_o2
+
+
+def read_gate_eligibility():
+    """Returns (eligible: bool, detail: str) from the 09 gate output.
+    Missing/unreadable gate output counts as NOT eligible (fail closed)."""
+    import pandas as pd
+    if not GATE_CSV_PATH.exists():
+        return False, "promotion gate output missing"
+    gate = pd.read_csv(GATE_CSV_PATH)
+    if "Criterion" not in gate.columns or "Result" not in gate.columns:
+        return False, "promotion gate output has unexpected format"
+    row = gate[gate["Criterion"] == "OPERATIONAL_PROMOTION_ELIGIBLE"]
+    if row.empty:
+        return False, "promotion gate does not record OPERATIONAL_PROMOTION_ELIGIBLE"
+    value = str(row.iloc[0]["Result"]).strip().lower() == "true"
+    return value, f"gate OPERATIONAL_PROMOTION_ELIGIBLE={row.iloc[0]['Result']}"
+
+
+def run():
+    print("=" * 78)
+    print("FINAL ORDINAL EXPORT - DEPLOYMENT DISABLED (read-only readiness check)")
+    print("=" * 78)
+
+    blockers = []
+
+    # 1. Active backend artifacts must be exactly the approved files.
+    print("\n1. Protected backend files (read-only hashes):")
+    for name, path in PROTECTED_BACKEND_FILES.items():
+        actual = sha256_file(path) if path.exists() else None
+        print(f"   {name:<36} {actual}")
+        approved = APPROVED_ACTIVE_BACKEND_HASHES.get(name)
+        if approved is not None and actual != approved:
+            raise RuntimeError(
+                f"Active backend artifact {name} hash {actual} differs from the approved "
+                f"hash {approved}. STOP - investigate; nothing was written."
+            )
+
+    # 2. Promotion gate (research) eligibility.
+    eligible, gate_detail = read_gate_eligibility()
+    print(f"\n2. Promotion gate: {gate_detail}")
+    if not eligible:
+        blockers.append(f"Promotion gate: NOT eligible ({gate_detail}).")
+
+    # 3. Input-contract compatibility with the active backend (read-only).
+    cls_features = (
+        __import__("pandas").read_csv(common.CLS_FEATURE_LIST_PATH)["Feature"].astype(str).tolist()
+    )
+    contract_path = PROTECTED_BACKEND_FILES["component3_inference_contract.json"]
+    with open(contract_path, "r", encoding="utf-8") as handle:
+        backend_features = json.load(handle).get("input_contract", {}).get("ordered_features")
+    print("\n3. Input contract:")
+    print(f"   research (Stage 08): {cls_features}")
+    print(f"   backend contract   : {backend_features}")
+    if backend_features != cls_features:
+        research_only = [f for f in cls_features if f not in (backend_features or [])]
+        backend_only = [f for f in (backend_features or []) if f not in cls_features]
+        blockers.append(
+            "Input contract mismatch with active backend: research-only "
+            f"{research_only}, backend-only {backend_only}. No renaming or "
+            "substitution is performed."
+        )
+
+    # 4. There is no deployment path in this script.
+    blockers.append(
+        "Deployment disabled in this script: replacing the active backend "
+        "classifier requires a separate, explicitly authorized deployment process."
     )
 
-    # ---- In-memory reference predictions on full Development ----
-    proba_memory = pipeline.predict_proba(X_raw)
-    pred_memory = pipeline.predict(X_raw)
-    pred_int_memory = pipeline.predict_int(X_raw)
+    print("\nDeployment blockers:")
+    for blocker in blockers:
+        print(f"  - {blocker}")
 
-    sums = proba_memory.sum(axis=1)
-    max_sum_error = float(np.max(np.abs(sums - 1.0)))
-    nonneg_ok = bool(np.all(proba_memory >= -1e-9))
-    print(f"\nIn-memory refit sanity check: max|sum(P)-1|={max_sum_error:.2e}, "
-          f"all P>=0: {nonneg_ok}")
-    if max_sum_error >= 1e-6 or not nonneg_ok:
-        raise RuntimeError("In-memory final refit failed probability integrity checks. STOP.")
-
-    memory_df = pd.DataFrame({
-        "Original_Row_Index": np.arange(len(development)),
-        "Batch_ID": development["Batch_ID"].to_numpy(),
-        "y_true_int": y_cls,
-        "y_pred_label": pred_memory,
-        "y_pred_int": pred_int_memory,
-        "P_Normal": proba_memory[:, 0],
-        "P_Warning": proba_memory[:, 1],
-        "P_Critical": proba_memory[:, 2],
-    })
-    memory_df.to_csv(FINAL_DIR / "final_ordinal_development_refit_predictions.csv", index=False)
-
-    # Full-development (training-set) accuracy is NOT a generalization metric -
-    # it is recorded only as the reference for the reload-reproduction test.
-    train_accuracy = float(np.mean(pred_int_memory == y_cls))
-    print(f"Full-Development (in-sample, NOT a generalization metric) accuracy: {train_accuracy:.6f}")
-
-    # -------------------- EXPORT --------------------
-    ACTIVE_PATH = BACKEND_ML_DIR / "fire_risk_pipeline.pkl"
-    print(f"\nExporting final pipeline to: {ACTIVE_PATH}")
-    joblib.dump(pipeline, ACTIVE_PATH)
-
-    with open(ACTIVE_PATH, "rb") as f:
-        new_sha256 = hashlib.sha256(f.read()).hexdigest()
-    print(f"New fire_risk_pipeline.pkl SHA-256: {new_sha256}")
-
-    with open(FINAL_DIR / "final_ordinal_export_manifest.txt", "w", encoding="utf-8") as f:
-        f.write("FINAL ORDINAL XGBOOST EXPORT MANIFEST\n")
-        f.write("=" * 78 + "\n\n")
-        f.write(f"Development rows used for final fit: {len(development):,}\n")
-        f.write(f"Selected features: {selected_features}\n")
-        f.write(f"Active artifact path: {ACTIVE_PATH}\n")
-        f.write(f"Active artifact SHA-256: {new_sha256}\n")
-        f.write(f"Max probability sum error: {max_sum_error:.2e}\n")
-        f.write(f"Full-Development (in-sample) accuracy: {train_accuracy:.6f}\n")
-        f.write("Test split NOT used for fitting (existence-checked only).\n")
-
-    print(f"\nOutputs saved to: {FINAL_DIR}")
-    print(f"Manifest: {FINAL_DIR / 'final_ordinal_export_manifest.txt'}")
-
-    return {
-        "pipeline": pipeline,
-        "new_sha256": new_sha256,
-        "memory_df": memory_df,
-        "active_path": ACTIVE_PATH,
-    }
+    raise DeploymentDisabledError(
+        "No export performed; nothing was written.\n  - " + "\n  - ".join(blockers)
+    )
 
 
 if __name__ == "__main__":

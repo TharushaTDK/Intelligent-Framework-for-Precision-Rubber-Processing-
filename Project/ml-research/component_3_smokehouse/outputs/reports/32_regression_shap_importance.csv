@@ -6,7 +6,7 @@ Temperature_C,0.9584320105137818,Temperature_C
 Humidity_Change_60m,0.42973564840859396,Humidity_Change_60m
 Smokehouse_ID_SH01,0.22809317398877973,Smokehouse_ID
 Smokehouse_ID_SH02,0.18990435883874324,Smokehouse_ID
-Layer_Area_m2,0.1621529812054006,Layer_Area_m2
+Smokehouse_Volume_m3,0.1621529812054006,Smokehouse_Volume_m3
 Layer_ID_L1,0.1346950643344912,Layer_ID
 Temperature_Change_60m,0.031063792556585524,Temperature_Change_60m
 Humidity_RollStd_60m,0.027904799989488114,Humidity_RollStd_60m

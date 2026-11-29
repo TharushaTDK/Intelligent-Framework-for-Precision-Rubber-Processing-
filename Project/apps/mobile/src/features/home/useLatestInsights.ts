@@ -8,6 +8,7 @@ import { PLANT_ADVISORY_API_BASE_URL } from '../../services/plantAdvisoryApi';
 import { getSmokehouseLatestStatus, listSmokehouseBatches } from '../../services/smokehouseApi';
 import type { AdvisoryRecordResponse } from '../../types/plantAdvisory';
 import type { LayerCode, SmokehousePredictionResponse } from '../../types/smokehouse';
+import { formatRemainingDrying } from '../smokehouse/dryingTime';
 
 /**
  * Read-only summary of the most recent result from each component,
@@ -191,7 +192,7 @@ async function loadSmokehouse(): Promise<Insight> {
     status: 'ready',
     value: latest.fire_risk_label,
     caption: 'Fire risk',
-    detail: `~${latest.remaining_drying_time_hours.toFixed(1)} h drying left · ${batch.smokehouse_id}`,
+    detail: `~${formatRemainingDrying(latest.remaining_drying_time_hours).text} drying left · ${batch.smokehouse_id}`,
     when: formatRelativeTime(latest.predicted_at),
     tone: fireTone(latest.fire_risk_label),
   };

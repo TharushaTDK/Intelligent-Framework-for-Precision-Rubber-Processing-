@@ -11,6 +11,7 @@ Humidity_%,0,0.0
 Elapsed_Drying_Hours,0,0.0
 Number_of_Sheets,0,0.0
 Layer_Area_m2,0,0.0
+Smokehouse_Volume_m3,0,0.0
 Temperature_Change,0,0.0
 Humidity_Change,0,0.0
 Time_Since_Previous_Reading_Min,36,0.14716101868127376

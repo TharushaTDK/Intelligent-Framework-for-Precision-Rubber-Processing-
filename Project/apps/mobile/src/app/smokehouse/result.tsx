@@ -8,6 +8,7 @@ import { SecondaryButton } from '../../components/SecondaryButton';
 import { colors, radii, spacing, typography } from '../../constants/theme';
 import { useSmokehouseFlow } from '../../features/smokehouse/SmokehouseFlowContext';
 import type { FireRiskLabel } from '../../types/smokehouse';
+import { formatRemainingDrying } from '../../features/smokehouse/dryingTime';
 
 function fireRiskColor(label: FireRiskLabel): string {
   if (label === 'Normal') return colors.success;
@@ -93,10 +94,15 @@ export default function PredictionResult() {
         <View style={styles.sectionCard}>
           <Text style={styles.sectionTitle}>DRYING PREDICTION</Text>
           <Text style={styles.dryingValue}>
-            {prediction.remaining_drying_time_hours.toFixed(2)}{' '}
+            {Math.max(0, prediction.remaining_drying_time_hours).toFixed(2)}{' '}
             <Text style={styles.dryingUnit}>hours</Text>
           </Text>
           <Text style={styles.dryingCaption}>Remaining Drying Time</Text>
+          {formatRemainingDrying(prediction.remaining_drying_time_hours).note ? (
+            <Text style={styles.dryingCaption}>
+              {formatRemainingDrying(prediction.remaining_drying_time_hours).note}
+            </Text>
+          ) : null}
         </View>
 
         <View style={styles.sectionCard}>

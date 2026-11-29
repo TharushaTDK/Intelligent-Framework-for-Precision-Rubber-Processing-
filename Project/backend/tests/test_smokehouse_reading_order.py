@@ -15,6 +15,7 @@ TEST_SMOKEHOUSE_ID = "PYTEST_ORDER_SH01"
 client = TestClient(app)
 
 
+
 # ============================================================
 # CLEANUP
 # ============================================================
@@ -90,7 +91,7 @@ def create_reading(
     recorded_at: str,
     temperature_c: float = 40.0,
     humidity_pct: float = 80.0,
-    source: str = "iot",
+    source: str = "manual",
 ):
     return client.post(
         "/api/v1/smokehouse/readings",

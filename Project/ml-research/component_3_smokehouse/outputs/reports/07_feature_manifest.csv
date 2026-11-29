@@ -11,6 +11,7 @@ Humidity_%,Candidate_Feature,numeric,Yes,Current layer relative humidity.
 Elapsed_Drying_Hours,Candidate_Feature,numeric,Yes,Elapsed drying time known at runtime.
 Number_of_Sheets,Candidate_Feature,numeric,Yes,Batch sheet load.
 Layer_Area_m2,Candidate_Feature,numeric,Yes,Physical layer area.
+Smokehouse_Volume_m3,Candidate_Feature,numeric,Yes,"Full enclosed internal smokehouse volume (unit: m3). Smokehouse-level property, constant across batches and layers; intended to be configured as smokehouse metadata. Current source: assumed dimensional scenario, not physically verified. No lags/rates/rolling statistics are derived from it."
 Temperature_Change,Candidate_Feature,numeric,Yes,Source short-term temperature change value.
 Humidity_Change,Candidate_Feature,numeric,Yes,Source short-term humidity change value.
 Time_Since_Previous_Reading_Min,Candidate_Feature,numeric,Yes,Actual minutes since previous available observation in the same sequence.

@@ -20,7 +20,7 @@ REGRESSION GLOBAL SHAP IMPORTANCE
     Humidity_Change_60m            0.429736
      Smokehouse_ID_SH01            0.228093
      Smokehouse_ID_SH02            0.189904
-          Layer_Area_m2            0.162153
+   Smokehouse_Volume_m3            0.162153
             Layer_ID_L1            0.134695
  Temperature_Change_60m            0.031064
    Humidity_RollStd_60m            0.027905
@@ -95,7 +95,7 @@ Temperature_Rate_per_10min                               0.056591               
    Humidity_Rate_per_10min                               0.026282                                0.086452
    Temperature_RollStd_30m                               0.009552                                0.048259
                Layer_ID_L1                               0.009114                                0.114054
-             Layer_Area_m2                               0.007247                                0.030373
+      Smokehouse_Volume_m3                               0.007247                                0.030373
 
 INTERPRETATION RULES
 --------------------
@@ -103,6 +103,9 @@ INTERPRETATION RULES
 - Positive/negative SHAP direction is model-output specific and should not be interpreted as causality.
 - Classification SHAP is reported separately for Normal, Warning and Critical outputs.
 - The actual-Critical diagnostic is post-hoc and must not be used to alter Stage-31 test results.
+- Classification SHAP values for XGBoost are on the raw margin (log-odds) scale of each class output; they are not probability changes.
+- The explained rows are the existing held-out test partition (SH01_B03, SH02_B04), evaluated earlier in the research process (Stage 31 is a repeat evaluation). The classifier predicted Warning for every actual Critical test row, so test Critical recall is 0.0 and the Critical-recall guardrail (>= 0.50) fails.
+- Smokehouse_Volume_m3 (SH01 33.08 m3, SH02 39.60 m3) comes from assumed, physically unverified dimensions. With only two smokehouses it carries the same information as the Smokehouse_ID one-hot columns, so its attribution is shared with them and does not establish a physical effect of volume on drying time or fire risk. Independently measured smokehouses of different sizes would be needed to test that.
 
 FINAL STATUS
 ------------

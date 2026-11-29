@@ -1652,6 +1652,22 @@ for _, row in best_by_family_df.iterrows():
         / f"{trial.lower()}_metadata.json"
     )
 
+    # Existing-files-only policy: the selected trial's artifact and
+    # metadata must already exist. The only approved exception is the
+    # Logistic Regression family winner LR_01 (approved replacement of
+    # the former lr_02 artifact). Any other new artifact name stops.
+    approved_new_artifact = (
+        family == "Logistic_Regression"
+        and trial == "LR_01"
+    )
+    if not approved_new_artifact and not (
+        model_path.exists() and metadata_path.exists()
+    ):
+        raise RuntimeError(
+            f"Best {family} trial {trial} has no existing artifact "
+            f"({model_path.name}). Refusing to create a new model file."
+        )
+
     if family == "Logistic_Regression":
 
         model = LogisticRegression(

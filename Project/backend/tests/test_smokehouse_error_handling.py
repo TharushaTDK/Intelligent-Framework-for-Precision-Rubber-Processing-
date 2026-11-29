@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import pytest
 from fastapi.testclient import TestClient
 
 import backend.app.api.routes.smokehouse as smokehouse_routes
@@ -11,6 +12,7 @@ from backend.app.services.smokehouse_service import (
 
 
 client = TestClient(app)
+
 
 
 # ============================================================

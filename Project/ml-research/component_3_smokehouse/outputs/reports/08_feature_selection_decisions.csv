@@ -1,5 +1,5 @@
 Feature,Stage08_Decision,Regression_Selected,Classification_Selected,Reason,Selection_Basis
-Smokehouse_ID,KEEP,True,True,Deployment-safe physical/context or temporal feature retained by Stage-08 policy.,STRUCTURAL_DOMAIN_RUNTIME_ONLY_NOT_TARGET_PERFORMANCE
+Smokehouse_ID,KEEP,True,True,Existing categorical smokehouse identifier retained to maintain the current model structure. Note: Smokehouse_ID and volume encode the same two-group distinction in this dataset.,STRUCTURAL_DOMAIN_RUNTIME_ONLY_NOT_TARGET_PERFORMANCE
 Layer_ID,KEEP,True,True,Deployment-safe physical/context or temporal feature retained by Stage-08 policy.,STRUCTURAL_DOMAIN_RUNTIME_ONLY_NOT_TARGET_PERFORMANCE
 Temperature_Trend,DROP,False,False,Coarse discretized trend is redundant with richer numeric temporal rate/change features.,STRUCTURAL_DOMAIN_RUNTIME_ONLY_NOT_TARGET_PERFORMANCE
 Humidity_Trend,DROP,False,False,Coarse discretized trend is redundant with richer numeric temporal rate/change features.,STRUCTURAL_DOMAIN_RUNTIME_ONLY_NOT_TARGET_PERFORMANCE
@@ -7,7 +7,8 @@ Temperature_C,KEEP,True,True,Deployment-safe physical/context or temporal featur
 Humidity_%,KEEP,True,True,Deployment-safe physical/context or temporal feature retained by Stage-08 policy.,STRUCTURAL_DOMAIN_RUNTIME_ONLY_NOT_TARGET_PERFORMANCE
 Elapsed_Drying_Hours,KEEP,True,True,Deployment-safe physical/context or temporal feature retained by Stage-08 policy.,STRUCTURAL_DOMAIN_RUNTIME_ONLY_NOT_TARGET_PERFORMANCE
 Number_of_Sheets,KEEP,True,True,Deployment-safe physical/context or temporal feature retained by Stage-08 policy.,STRUCTURAL_DOMAIN_RUNTIME_ONLY_NOT_TARGET_PERFORMANCE
-Layer_Area_m2,KEEP,True,True,Deployment-safe physical/context or temporal feature retained by Stage-08 policy.,STRUCTURAL_DOMAIN_RUNTIME_ONLY_NOT_TARGET_PERFORMANCE
+Layer_Area_m2,DROP,False,False,Area and volume have a perfect one-to-one relationship in the current two-smokehouse dataset (r = 1.0); retaining both as selected inputs would add a redundant physical size descriptor. Area remains in all datasets and in the candidate/correlation analysis.,STRUCTURAL_DOMAIN_RUNTIME_ONLY_NOT_TARGET_PERFORMANCE
+Smokehouse_Volume_m3,KEEP,True,True,"Smokehouse-level internal volume (m3) is the selected physical size descriptor, chosen for deployment compatibility as smokehouse metadata - not because its independent predictive contribution has been established. Values come from an assumed dimensional scenario (UNVERIFIED). Volume is fully determined by Smokehouse_ID in this two-smokehouse dataset, so redundancy with Smokehouse_ID remains.",STRUCTURAL_DOMAIN_RUNTIME_ONLY_NOT_TARGET_PERFORMANCE
 Temperature_Change,DROP,False,False,Source adjacent-change field is superseded by timestamp-aware rates and exact 30/60-minute changes.,STRUCTURAL_DOMAIN_RUNTIME_ONLY_NOT_TARGET_PERFORMANCE
 Humidity_Change,DROP,False,False,Source adjacent-change field is superseded by timestamp-aware rates and exact 30/60-minute changes.,STRUCTURAL_DOMAIN_RUNTIME_ONLY_NOT_TARGET_PERFORMANCE
 Time_Since_Previous_Reading_Min,DROP,False,False,Near-constant availability/warm-up indicator; not retained as a core physical predictor.,STRUCTURAL_DOMAIN_RUNTIME_ONLY_NOT_TARGET_PERFORMANCE

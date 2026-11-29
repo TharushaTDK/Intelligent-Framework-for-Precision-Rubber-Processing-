@@ -55,17 +55,17 @@
     },
     {
       "family": "Logistic_Regression",
-      "trial": "LR_02",
-      "validation_macro_f1": 0.6284280762165442,
-      "validation_balanced_accuracy": 0.708028864145149,
-      "warning_recall": 0.9642857142857143,
-      "critical_recall": 0.2222222222222222,
-      "warning_f1": 0.5557461406518011,
-      "critical_f1": 0.36363636363636365,
-      "macro_f1_gap": 0.10637045041700022,
-      "macro_f1_change_vs_untuned": 0.019265460031671622,
+      "trial": "LR_01",
+      "validation_macro_f1": 0.6386841907644416,
+      "validation_balanced_accuracy": 0.6857438503549754,
+      "warning_recall": 0.9285714285714286,
+      "critical_recall": 0.16666666666666666,
+      "warning_f1": 0.6527196652719666,
+      "critical_f1": 0.2857142857142857,
+      "macro_f1_gap": 0.12396745344399951,
+      "macro_f1_change_vs_untuned": 0.0,
       "parameters": {
-        "C": 0.05,
+        "C": 1.0,
         "class_weight": "balanced",
         "max_iter": 5000,
         "random_state": 42,
@@ -110,19 +110,19 @@
       "trial": "XGB_08",
       "model_path": "D:\\SLIIT\\Research\\Projet Github\\Intelligent-Framework-for-Precision-Rubber-Processing-\\Project\\ml-research\\component_3_smokehouse\\artifacts\\models\\classification\\tuned\\xgboost\\xgb_08_classifier.joblib",
       "metadata_path": "D:\\SLIIT\\Research\\Projet Github\\Intelligent-Framework-for-Precision-Rubber-Processing-\\Project\\ml-research\\component_3_smokehouse\\artifacts\\models\\classification\\tuned\\xgboost\\xgb_08_metadata.json",
-      "model_sha256": "2d01d24e6f9db96ed22233982e662059b36ba720f28ddf61c4302eb1216a4235"
+      "model_sha256": "78cdd406c4dd0a5601367cb7340e295367b094c033a0cacc774576df872d1277"
     },
     "Logistic_Regression": {
-      "trial": "LR_02",
-      "model_path": "D:\\SLIIT\\Research\\Projet Github\\Intelligent-Framework-for-Precision-Rubber-Processing-\\Project\\ml-research\\component_3_smokehouse\\artifacts\\models\\classification\\tuned\\logistic_regression\\lr_02_classifier.joblib",
-      "metadata_path": "D:\\SLIIT\\Research\\Projet Github\\Intelligent-Framework-for-Precision-Rubber-Processing-\\Project\\ml-research\\component_3_smokehouse\\artifacts\\models\\classification\\tuned\\logistic_regression\\lr_02_metadata.json",
-      "model_sha256": "5adbb86b8ffd367b894986622fad8c85344ec06d651d75908f9dea1cb04aee63"
+      "trial": "LR_01",
+      "model_path": "D:\\SLIIT\\Research\\Projet Github\\Intelligent-Framework-for-Precision-Rubber-Processing-\\Project\\ml-research\\component_3_smokehouse\\artifacts\\models\\classification\\tuned\\logistic_regression\\lr_01_classifier.joblib",
+      "metadata_path": "D:\\SLIIT\\Research\\Projet Github\\Intelligent-Framework-for-Precision-Rubber-Processing-\\Project\\ml-research\\component_3_smokehouse\\artifacts\\models\\classification\\tuned\\logistic_regression\\lr_01_metadata.json",
+      "model_sha256": "ec5c051b6c479e0d5698ab0f9adf0e2cdb398366bc15c0a17c8b249f1c655dce"
     },
     "Gradient_Boosting": {
       "trial": "GB_02",
       "model_path": "D:\\SLIIT\\Research\\Projet Github\\Intelligent-Framework-for-Precision-Rubber-Processing-\\Project\\ml-research\\component_3_smokehouse\\artifacts\\models\\classification\\tuned\\gradient_boosting\\gb_02_classifier.joblib",
       "metadata_path": "D:\\SLIIT\\Research\\Projet Github\\Intelligent-Framework-for-Precision-Rubber-Processing-\\Project\\ml-research\\component_3_smokehouse\\artifacts\\models\\classification\\tuned\\gradient_boosting\\gb_02_metadata.json",
-      "model_sha256": "b82557fd08fe53b161532a86d6147cc1fc38c2ede4c8125fe61f6a71fdc5b739"
+      "model_sha256": "f878dd1a3c982a61665b9dd1e6b167024535cade1461061336f5042416712002"
     }
   },
   "next_stage": "29_final_classification_selection"

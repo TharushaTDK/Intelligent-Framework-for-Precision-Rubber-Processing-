@@ -6,18 +6,24 @@ OVERALL STATUS: PASS
 RAW DATASET PRESERVATION
 ------------------------
 Raw dataset: Component3_Dataset.csv
-Raw SHA-256: 229139d2b4413fe15a8d322023b3b42574f9dccd5df6a91550bc72f05faaa5cb
+Raw SHA-256: 5ee06510b578df79311d92492e0aba29354e1b43e304560d927b03b745a5aa1c
 Raw rows: 24,463
-Raw columns: 17
+Raw columns: 18
 
 VALIDATED (PRE-IMPUTATION) SNAPSHOT
 ------------------------------------
-A structurally validated snapshot is saved after raw-identity verification, type parsing, chronological sorting, and initial missingness recording, but BEFORE LOCF sensor imputation or derived-field reconstruction. It is a traceability artifact only and is not consumed by Stage 07+.
+A structurally validated snapshot is saved after raw-identity verification, type parsing, chronological sorting, and initial missingness recording, but BEFORE LOCF sensor imputation or derived-field reconstruction. It contains all 18 dataset columns, including Smokehouse_Volume_m3. It is a traceability artifact only and is not consumed by Stage 07+.
 Path: D:\SLIIT\Research\Projet Github\Intelligent-Framework-for-Precision-Rubber-Processing-\Project\ml-research\component_3_smokehouse\data\validated\Component3_Dataset_Validated.csv
 Validated rows: 24,463
-Validated columns: 17
+Validated columns: 18
 Validated missing cells (pre-imputation, expected > 0): 96
-Validated SHA-256: 229139d2b4413fe15a8d322023b3b42574f9dccd5df6a91550bc72f05faaa5cb
+Validated SHA-256: 831d310e3ae239cb302f82a1d8555d29c5ed3bd2734d0f54b33d278f416d81b0
+
+SMOKEHOUSE VOLUME
+-----------------
+Values by smokehouse (m3): {'SH01': 33.08, 'SH02': 39.6}
+Unique values per smokehouse: {'SH01': 1, 'SH02': 1}
+Volume is carried through Stage 04 unchanged: not imputed, not forward-filled, not normalized and not standardized. Source: assumed gable-roof dimensions (UNVERIFIED).
 
 MISSING-SENSOR STRATEGY
 -----------------------
@@ -57,25 +63,27 @@ OUTPUT DATASET
 --------------
 Path: D:\SLIIT\Research\Projet Github\Intelligent-Framework-for-Precision-Rubber-Processing-\Project\ml-research\component_3_smokehouse\data\processed\Component3_Dataset_Preprocessed.csv
 Rows: 24,463
-Columns: 17
-Processed SHA-256: 957c9c150b4b9a8bd303576473a46feb67ea5415b8a8b7c6dc5304bdb28f59eb
+Columns: 18
+Processed SHA-256: ebd4d8f5bff0b1bc582fd24b15a7e1c8abf6ce31b4b38131e914ebadcf4d25a1
 
 PASS / FAIL CHECKS
 ------------------
-                                                Check Status                                                          Details
-                           Frozen raw SHA-256 matches   PASS 229139d2b4413fe15a8d322023b3b42574f9dccd5df6a91550bc72f05faaa5cb
-                                  Row count preserved   PASS                                                      Rows=24,463
-                           17-column schema preserved   PASS                                                       Columns=17
-      All sensor missing values were causally imputed   PASS              Temperature imputations=16; Humidity imputations=16
-            Imputation used only recent past readings   PASS                                      Maximum source age=10.0 min
-  All preprocessing-stage missing values are resolved   PASS                                        Remaining missing cells=0
-Originally observed temperature values were preserved   PASS                                        Changed observed values=0
-   Originally observed humidity values were preserved   PASS                                        Changed observed values=0
-     Identifiers, targets and metadata were preserved   PASS                                                  Changed cells=0
-                         No duplicate rows introduced   PASS                                              Duplicate members=0
-             No duplicate observation keys introduced   PASS                                           Extra duplicate keys=0
-             Original packet-loss gaps were preserved   PASS                                 10-min=24415; 20-min=12; other=0
-                   Regression target remains complete   PASS                                                        Missing=0
-               Classification target remains complete   PASS                                                        Missing=0
+                                                   Check Status                                                                                                             Details
+                              Frozen raw SHA-256 matches   PASS                                                    5ee06510b578df79311d92492e0aba29354e1b43e304560d927b03b745a5aa1c
+       Validated 18-column pre-imputation snapshot saved   PASS Rows=24,463; Columns=18; Missing cells=96; SHA-256=831d310e3ae239cb302f82a1d8555d29c5ed3bd2734d0f54b33d278f416d81b0
+Smokehouse_Volume_m3 preserved, one value per smokehouse   PASS                                                 Values={'SH01': 33.08, 'SH02': 39.6}; unique={'SH01': 1, 'SH02': 1}
+                                     Row count preserved   PASS                                                                                                         Rows=24,463
+                              18-column schema preserved   PASS                                                                                                          Columns=18
+         All sensor missing values were causally imputed   PASS                                                                 Temperature imputations=16; Humidity imputations=16
+               Imputation used only recent past readings   PASS                                                                                         Maximum source age=10.0 min
+     All preprocessing-stage missing values are resolved   PASS                                                                                           Remaining missing cells=0
+   Originally observed temperature values were preserved   PASS                                                                                           Changed observed values=0
+      Originally observed humidity values were preserved   PASS                                                                                           Changed observed values=0
+        Identifiers, targets and metadata were preserved   PASS                                                                                                     Changed cells=0
+                            No duplicate rows introduced   PASS                                                                                                 Duplicate members=0
+                No duplicate observation keys introduced   PASS                                                                                              Extra duplicate keys=0
+                Original packet-loss gaps were preserved   PASS                                                                                    10-min=24415; 20-min=12; other=0
+                      Regression target remains complete   PASS                                                                                                           Missing=0
+                  Classification target remains complete   PASS                                                                                                           Missing=0
 
 STAGE 04 STATUS: PASS

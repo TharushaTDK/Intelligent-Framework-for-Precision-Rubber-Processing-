@@ -1,5 +1,8 @@
 Check,Status,Details
-Frozen dataset SHA-256 matches,PASS,229139d2b4413fe15a8d322023b3b42574f9dccd5df6a91550bc72f05faaa5cb
+Frozen dataset SHA-256 matches,PASS,5ee06510b578df79311d92492e0aba29354e1b43e304560d927b03b745a5aa1c
+18-column schema matches,PASS,Columns=18
+Smokehouse_Volume_m3 constant within every sequence (not used in target validation),PASS,Volume is not read by any target check
+"Fire-risk label counts match expected (23,371 / 936 / 156)",PASS,"{'Normal': 23371, 'Warning': 936, 'Critical': 156}"
 Regression target has no missing values,PASS,Missing=0
 Remaining drying time is never negative,PASS,Negative rows=0
 Remaining-time construction formula is valid,PASS,Rows above tolerance=0; Max abs error=0.010000 h

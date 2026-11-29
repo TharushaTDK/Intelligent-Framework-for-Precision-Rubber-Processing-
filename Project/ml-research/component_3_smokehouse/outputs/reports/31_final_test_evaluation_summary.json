@@ -1,6 +1,7 @@
 {
   "stage": 31,
   "evaluation_scope": "LOCKED_FINAL_TEST",
+  "evaluation_note": "Repeat evaluation of the existing held-out test partition (SH01_B03, SH02_B04). The partition was evaluated earlier in the research process, so these results are not a first-time blind holdout or independent external validation. Test results are not used for model selection, tuning or threshold changes.",
   "method": {
     "development_refit": "Train + Validation combined",
     "preprocessing_fit": "Development only",
@@ -41,7 +42,7 @@
       "Humidity_%",
       "Elapsed_Drying_Hours",
       "Number_of_Sheets",
-      "Layer_Area_m2",
+      "Smokehouse_Volume_m3",
       "Temperature_Rate_per_10min",
       "Humidity_Rate_per_10min",
       "Temperature_Change_30m",

@@ -7,16 +7,23 @@ It records the end state of the ML development lifecycle after classifier finali
 
 **Prediction 1 — Remaining_Drying_Time:**
 **Gradient Boosting GB_02** (unchanged throughout this task). Stage-30 development GroupKFold:
-MAE 3.1283h, RMSE 3.9558h, R² 0.9860. Historical Stage-31 locked test: MAE 3.756103h, RMSE
-4.299451h, R² 0.9835396. Artifact: `backend/app/ml/component_3_smokehouse/drying_time_pipeline.pkl`
-(SHA-256 `5bc446c3802d3d1d8f4eb997253eee1095410c4ed43edac743990dc8f928fdd6`, unchanged).
+MAE 3.1283h, RMSE 3.9558h, R² 0.9860. Stage-31 held-out test (repeat evaluation of a partition
+already examined earlier in the research): MAE 3.756103h, RMSE 4.299451h, R² 0.9835396.
+Research input contract: 17 raw features including `Smokehouse_Volume_m3` (20 transformed).
+Backend artifact: `backend/app/ml/component_3_smokehouse/drying_time_pipeline.pkl`
+(SHA-256 `5bc446c3802d3d1d8f4eb997253eee1095410c4ed43edac743990dc8f928fdd6`, unchanged), which
+expects the `Layer_Area_m2` input contract and has not been replaced with a model on the current
+research contract.
 
 **Prediction 2 — Fire_Risk_Label:**
-**Ordinal XGBoost Classifier with Argmax Decision Rule** (newly promoted this task). Development
-GroupKFold: Accuracy 0.9661, Balanced Accuracy 0.7405, Macro F1 0.6748, Warning Recall 0.8117,
+**Ordinal XGBoost Classifier with Argmax Decision Rule** (the classifier artifact currently in the
+backend; **not eligible for operational promotion** under the current promotion-readiness gate
+because Critical Recall 0.4348 < 0.50). Development GroupKFold on the current dataset:
+Accuracy 0.9661, Balanced Accuracy 0.7405, Macro F1 0.6748, Warning Recall 0.8117,
 Critical Recall 0.4348, Critical Precision 0.4027, Critical F1 0.4181, Critical F2 0.4280.
-Artifact: `backend/app/ml/component_3_smokehouse/fire_risk_pipeline.pkl` (SHA-256
-`61b4304b082672e9b7e0f91620e9854cac1abaabefd345a190e375110983083b`).
+Backend artifact: `backend/app/ml/component_3_smokehouse/fire_risk_pipeline.pkl` (SHA-256
+`61b4304b082672e9b7e0f91620e9854cac1abaabefd345a190e375110983083b`), which expects the
+`Layer_Area_m2` input contract.
 
 ## Why Ordinal XGBoost Was Selected Over XGB_03
 
@@ -33,29 +40,32 @@ tested across two complete experimentation rounds (cost-sensitive weighting, thr
 two-stage classification, dedicated Critical detector, ordinal classification), strongly
 indicating a structural data-scarcity limitation rather than a model-architecture deficiency.
 
-**Dataset is synthetic/simulated.** Independent field validation has not been completed. This
-promotion is based entirely on leakage-safe, development-only, group-aware (Batch_ID) GroupKFold
-evidence — never on the historical Stage-31 Test holdout, which was observed once already during
-the original XGB_03 research process and cannot be presented as an untouched test for a newly
-promoted model.
+**Dataset is synthetic/simulated.** Independent field validation has not been completed. The
+comparison above is based entirely on leakage-safe, development-only, group-aware (Batch_ID)
+GroupKFold evidence — never on the Stage-31 held-out test partition, which was already examined
+during the XGB_03 research process and cannot be presented as an untouched test.
+
+**Improvement over XGB_03 is not sufficient for operational promotion.** Both classifiers fail
+the Critical Recall ≥ 0.50 guardrail (XGB_03: 0.3551 GroupKFold, 0.0000 on the Stage-31 test;
+Ordinal: 0.4348 GroupKFold).
 
 ## Final ML Lineage
 
 ```
-Frozen Raw (24,463 rows, SHA 229139d2b4...)
+Raw (24,463 rows, 18 columns incl. Smokehouse_Volume_m3, SHA 5ee06510b5...)
   |
   v
-Validated (24,463 rows, SHA 229139d2b4... - identical, pre-imputation snapshot)
+Validated (24,463 rows, 18 columns, SHA 831d310e3a... - Stage-04 pre-imputation snapshot)
   |
   v
-Preprocessed (24,463 rows, SHA 957c9c150b...)
+Preprocessed (24,463 rows, SHA ebd4d8f5bf...)
   |
   v
-Feature Engineered (24,463 rows, SHA 4990acb69d...)
+Feature Engineered (24,463 rows, 42 columns, SHA cfa591dd3e...)
   |
   v
 Existing Batch-Aware Split (Stage 09, unchanged)
-  Train 16,246  |  Validation 4,159  |  Test 4,058 (locked, never used for Ordinal selection)
+  Train 16,246  |  Validation 4,159  |  Test 4,058 (held out; never used for Ordinal selection)
   |
   v
 Development = Train + Validation = 20,405 rows, 10 batches
@@ -66,8 +76,8 @@ Development = Train + Validation = 20,405 rows, 10 batches
 REGRESSION BRANCH (frozen)                                    CLASSIFICATION BRANCH
   Stage 11-19: model comparison -> GB_02 selected                Stage 20-29: XGB_03 baseline selected
   Stage 30: GroupKFold validation                                Stage 30: GroupKFold validation (historical)
-  Stage 31: locked final test (historical, preserved)            Stage 31: locked final test (historical, preserved)
-  Stage 33: export -> drying_time_pipeline.pkl                    |
+  Stage 31: held-out test (repeat evaluation)                    Stage 31: held-out test (repeat evaluation)
+  Stage 33: hardened, research-only (not run)                     |
   |                                                                v
   v                                                    Controlled improvement research (2 rounds):
 Final regression pipeline (UNCHANGED)                    cost-sensitive / threshold / two-stage /
@@ -77,30 +87,34 @@ Final regression pipeline (UNCHANGED)                    cost-sensitive / thresh
                                                      Ordinal XGBoost Classifier (Argmax)
                                                                   |
                                                                   v
-                                                     Promotion-readiness gate (11/11 PASS)
+                                                     Promotion-readiness gate:
+                                                     RESEARCH_EXECUTION = PASS
+                                                     OPERATIONAL_PROMOTION_ELIGIBLE = False
+                                                     (Critical Recall 0.4348 < 0.50; input
+                                                     contract differs from the backend)
                                                                   |
                                                                   v
-                                                     Final Development refit (20,405 rows)
-                                                                  |
-                                                                  v
-                                                     Export -> fire_risk_pipeline.pkl (ACTIVE)
-                                                     XGB_03 archived with verified matching hash
+                                                     No export: 10_final_ordinal_export.py
+                                                     is hardened and performs no writes
 ```
 
 **Test never appears as a model-selection input for the Ordinal classifier** — it is checked
-for SHA-256 integrity only (`2ff12dc0ff30b673b6ad26cafc03cda8d9d665425c2eb2381f793991fbed8c80`,
-unchanged) and never loaded into memory by any `classification_v2` script.
+for SHA-256 integrity only (`888a560220a5555155849d06270829d1612eb7cef01cd8fa533c5a6f61bda417`)
+and never loaded into memory by any `classification_v2` script.
 
 ## Verification Performed
 
-- Dataset/split/regression hashes re-verified identical before and after this task (14 artifacts,
-  all matched; see `component3_final_ml_artifact_manifest.csv`).
-- Baseline (XGB_03) and Ordinal GroupKFold evidence both independently re-reproduced this session
-  (exact match to prior reference values, within floating-point/reporting tolerance).
-- Promotion-readiness gate: 11/11 PASS, including a fresh-process reload test (0 label
-  mismatches across all 20,405 Development rows, max probability difference 2.98e-08).
+- All seven dataset hashes (raw, validated, preprocessed, feature-engineered, train, validation,
+  test) are verified by the promotion-readiness gate and each is cross-checked against the
+  data-preparation report that recorded it (Stages 02, 04, 05, 08, 09).
+- Baseline (XGB_03) and Ordinal GroupKFold evidence both re-run on the current dataset; the
+  baseline reproduces the Stage-30 reference exactly and the ordinal predictions were
+  independently re-derived with 0 mismatches.
+- Promotion-readiness gate: integrity checks all PASS (hashes, out-of-fold coverage of all
+  20,405 development rows, no batch in more than one fold, probability integrity);
+  Warning Recall ≥ 0.80 PASS; **Critical Recall ≥ 0.50 FAIL**; operational promotion NOT eligible.
 - Probability integrity: all reconstructed probabilities non-negative, rows sum to 1 within
-  1.2e-07, argmax matches stored predictions exactly, 580/20,405 (2.84%) raw monotonicity
+  1.02e-07, argmax matches stored predictions exactly, 580/20,405 (2.84%) raw monotonicity
   violations corrected deterministically and documented (not hidden).
 - Explainability computed separately for O1 and O2 (SHAP, TreeExplainer) — consistent with the
   historical Stage-32 physical story (temperature drives Normal/Warning; humidity variability,
@@ -109,7 +123,10 @@ unchanged) and never loaded into memory by any `classification_v2` script.
 ## Remaining Limitations
 
 - Synthetic/simulated dataset — not field-validated.
-- Only 6 of 10 development batches (and only 1 of 2 historical Test batches) contain any
+- `Smokehouse_Volume_m3` (SH01 33.08 m³, SH02 39.60 m³) comes from assumed, physically
+  unverified dimensions and duplicates `Smokehouse_ID` across the two smokehouses; no independent
+  volume effect or generalization to other smokehouse sizes is claimed.
+- Only 6 of 10 development batches (and only 1 of 2 Test batches) contain any
   Critical example; 2 of 6 remain undetectable under every method tried.
 - No further modeling experimentation on this same frozen dataset is expected to meaningfully
   change this picture (five distinct architectures tested across two rounds, consistent ceiling).
@@ -118,8 +135,11 @@ unchanged) and never loaded into memory by any `classification_v2` script.
 
 ## Status
 
-**ML development lifecycle on the current frozen dataset is CLOSED.** Regression finalized
-(unchanged). Classification finalized (Ordinal XGBoost promoted). No further model experiments,
-dataset changes, or threshold/architecture tuning should be performed on this dataset without a
-new, separately-scoped research round. FastAPI/backend integration has not been started and
-awaits user + external reviewer approval.
+**ML research on the current dataset is complete.** Regression selected (GB_02). Classification
+research complete (XGB_03 and Ordinal XGBoost both evaluated); **neither classifier is eligible
+for operational promotion** because both fail the Critical Recall ≥ 0.50 guardrail. No further
+model experiments, dataset changes, or threshold/architecture tuning should be performed on this
+dataset without a new, separately-scoped research round. The backend still uses the
+`Layer_Area_m2` input contract; integrating the current research contract
+(`Smokehouse_Volume_m3`) has not been performed and requires verified smokehouse dimensions,
+coordinated backend changes and separate, explicit deployment authorization.

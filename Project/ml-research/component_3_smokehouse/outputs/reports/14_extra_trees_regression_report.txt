@@ -53,7 +53,7 @@ TOP 10 FEATURE IMPORTANCES
     4     Number_of_Sheets    0.009093
     5   Smokehouse_ID_SH01    0.003650
     6   Smokehouse_ID_SH02    0.003302
-    7        Layer_Area_m2    0.003275
+    7 Smokehouse_Volume_m3    0.003275
     8          Layer_ID_L3    0.002326
     9          Layer_ID_L1    0.000558
    10  Humidity_Change_60m    0.000391
@@ -61,6 +61,7 @@ TOP 10 FEATURE IMPORTANCES
 INTERPRETATION CAUTION
 ----------------------
 Impurity-based Extra Trees importance is a preliminary interpretation only. Correlated predictors can share importance. Final explainability is reserved for Stage 32 using SHAP.
+Smokehouse_Volume_m3 is the selected size descriptor. With only two smokehouses, volume is completely determined by Smokehouse_ID, so volume importance cannot establish a general physical effect on drying time. Volume values come from an assumed dimensional scenario (UNVERIFIED).
 
 LEAKAGE PROTECTION
 ------------------

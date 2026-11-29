@@ -1,4 +1,8 @@
 Check,Status,Details
+Input SHA-256 matches verified Stage-07 output,PASS,cfa591dd3e4d0bfffca1580127de089b683713f0a0469254a03b84c0a3281585
+"Stage-08 selection consistent with size-descriptor decision (volume selected, area not selected)",PASS,Selected=17; volume=True; area=False
+"Expected split sizes preserved (16,246 / 4,159 / 4,058)",PASS,"Train=16,246; Validation=4,159; Test=4,058"
+"Smokehouse_Volume_m3 preserved in every split (SH01=33.08, SH02=39.60)",PASS,One value per smokehouse in each split
 All original rows assigned exactly once,PASS,"Original=24,463; Train+Val+Test=24,463; Observation overlap=0"
 No batch-group overlap,PASS,Train-Val=0; Train-Test=0; Val-Test=0
 Expected 8/2/2 whole-batch split,PASS,Train=8; Validation=2; Test=2

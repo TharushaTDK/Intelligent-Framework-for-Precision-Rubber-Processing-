@@ -7,7 +7,7 @@
     "classification": true
   },
   "data_explained": {
-    "source": "Locked Stage-31 Final Test",
+    "source": "Existing held-out test partition (Stage-31 repeat evaluation; partition evaluated earlier in the research process)",
     "rows": 4058,
     "batches": [
       "SH01_B03",
@@ -51,7 +51,7 @@
         "Mean_Absolute_SHAP": 0.18990435883874324
       },
       {
-        "Transformed_Feature": "Layer_Area_m2",
+        "Transformed_Feature": "Smokehouse_Volume_m3",
         "Mean_Absolute_SHAP": 0.1621529812054006
       },
       {
@@ -89,7 +89,7 @@
         "Mean_Absolute_SHAP": 0.41799753282752294
       },
       {
-        "Raw_Feature": "Layer_Area_m2",
+        "Raw_Feature": "Smokehouse_Volume_m3",
         "Mean_Absolute_SHAP": 0.1621529812054006
       },
       {
@@ -238,5 +238,7 @@
       ]
     }
   },
-  "research_note": "SHAP explanations are post-hoc model explanations. They do not establish causality and were not used to retune or reselect the models."
+  "research_note": "SHAP explanations are post-hoc model explanations. They do not establish causality and were not used to retune or reselect the models.",
+  "classification_shap_scale_note": "XGBoost multiclass TreeExplainer contributions are on the raw margin (log-odds) scale of each class output, not probability changes.",
+  "volume_note": "Smokehouse_Volume_m3 (SH01 33.08 m3, SH02 39.60 m3) comes from assumed, physically unverified dimensions and distinguishes the same two smokehouses as Smokehouse_ID, so its attribution is shared with the smokehouse identity features and does not establish a physical volume effect."
 }

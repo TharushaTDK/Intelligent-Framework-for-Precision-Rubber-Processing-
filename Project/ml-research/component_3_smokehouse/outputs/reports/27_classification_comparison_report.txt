@@ -16,7 +16,7 @@ REAL CLASSIFIER RANKING
 -----------------------
  Real_Model_Rank               Model  Validation_Macro_F1  Validation_Balanced_Accuracy  Warning_Recall  Critical_Recall  Warning_F1  Critical_F1  Macro_F1_Gap
                1             XGBoost             0.665767                      0.710037        0.892857         0.277778    0.621118     0.400000      0.235310
-               2 Logistic_Regression             0.609163                      0.667141        0.928571         0.111111    0.650000     0.200000      0.156805
+               2 Logistic_Regression             0.638684                      0.685744        0.928571         0.166667    0.652720     0.285714      0.123967
                3   Gradient_Boosting             0.604880                      0.684836        0.886905         0.222222    0.548803     0.296296      0.285304
                4       Random_Forest             0.584926                      0.512463        0.375000         0.166667    0.484615     0.285714      0.407358
                5         Extra_Trees             0.526096                      0.499329        0.000000         0.500000    0.000000     0.600000      0.473904
@@ -35,7 +35,7 @@ SHORTLIST
 ---------
  Shortlist_Rank               Model  Validation_Macro_F1  Validation_Balanced_Accuracy  Warning_Recall  Critical_Recall  Macro_F1_Gap
               1             XGBoost             0.665767                      0.710037        0.892857         0.277778      0.235310
-              2 Logistic_Regression             0.609163                      0.667141        0.928571         0.111111      0.156805
+              2 Logistic_Regression             0.638684                      0.685744        0.928571         0.166667      0.123967
               3   Gradient_Boosting             0.604880                      0.684836        0.886905         0.222222      0.285304
 
 INTERPRETATION

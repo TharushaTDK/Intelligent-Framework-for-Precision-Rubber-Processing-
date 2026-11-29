@@ -1,11 +1,17 @@
 import { Stack } from 'expo-router';
+import { View } from 'react-native';
 
+import { SmokehouseBottomNav } from '../../features/smokehouse/SmokehouseBottomNav';
 import { SmokehouseFlowProvider } from '../../features/smokehouse/SmokehouseFlowContext';
 
 export default function SmokehouseLayout() {
   return (
     <SmokehouseFlowProvider>
-      <Stack screenOptions={{ headerShown: false }} />
+      <View style={{ flex: 1 }}>
+        <Stack screenOptions={{ headerShown: false }} />
+        {/* Home / New Batch / Running / Devices; hidden on detail screens. */}
+        <SmokehouseBottomNav />
+      </View>
     </SmokehouseFlowProvider>
   );
 }

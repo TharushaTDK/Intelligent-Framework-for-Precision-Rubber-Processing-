@@ -20,6 +20,7 @@ from backend.app.services.smokehouse_service import (
 TEST_BATCH_CODE = "PYTEST_API_BATCH_001"
 TEST_SMOKEHOUSE_ID = "PYTEST_SH01"
 client = TestClient(app)
+
 # ============================================================
 # DATABASE CLEANUP
 # ============================================================

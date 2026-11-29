@@ -23,7 +23,7 @@
     "R2": 0.9767640609957194
   },
   "improvement_vs_full_linear": {
-    "MAE_percent": 47.163651703925986,
+    "MAE_percent": 47.16365170392597,
     "RMSE_percent": 41.346166236806944,
     "R2_change": 0.044305050636471055
   },

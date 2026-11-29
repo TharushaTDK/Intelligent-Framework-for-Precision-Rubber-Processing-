@@ -57,7 +57,7 @@ TOP 10 FEATURE IMPORTANCES
     2              Humidity_%    0.284288
     3           Temperature_C    0.041434
     4        Number_of_Sheets    0.022827
-    5           Layer_Area_m2    0.006682
+    5    Smokehouse_Volume_m3    0.006682
     6             Layer_ID_L1    0.005428
     7      Smokehouse_ID_SH01    0.004186
     8     Humidity_Change_60m    0.004024

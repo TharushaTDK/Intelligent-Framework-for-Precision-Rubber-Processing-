@@ -21,6 +21,7 @@ import {
   getSmokehouseLatestStatus,
   SmokehouseApiError,
 } from '../../services/smokehouseApi';
+import { getFireRiskAlertMonitor } from '../../features/smokehouseAlerts/useFireRiskAlerts';
 
 export default function ReadingEntry() {
   const { batch, selectedLayer, setLastReading } = useSmokehouseFlow();
@@ -103,6 +104,9 @@ export default function ReadingEntry() {
         humidity_pct: values.humidity_pct,
         source: 'manual',
       });
+
+      // The new prediction may start, escalate or resolve an alert: check now.
+      void getFireRiskAlertMonitor().refreshNow();
 
       let verification;
       try {

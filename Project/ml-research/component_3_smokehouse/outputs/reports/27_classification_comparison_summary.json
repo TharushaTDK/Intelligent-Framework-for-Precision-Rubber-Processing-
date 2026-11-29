@@ -17,11 +17,11 @@
     {
       "rank": 2,
       "model": "Logistic_Regression",
-      "validation_macro_f1": 0.6091626161848726,
-      "validation_balanced_accuracy": 0.6671414321804455,
+      "validation_macro_f1": 0.6386841907644416,
+      "validation_balanced_accuracy": 0.6857438503549754,
       "warning_recall": 0.9285714285714286,
-      "critical_recall": 0.1111111111111111,
-      "macro_f1_gap": 0.1568046139289121
+      "critical_recall": 0.1666666666666666,
+      "macro_f1_gap": 0.12396745344399951
     },
     {
       "rank": 3,

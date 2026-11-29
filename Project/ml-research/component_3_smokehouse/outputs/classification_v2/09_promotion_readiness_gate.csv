@@ -1,11 +1,32 @@
-Criterion,Result
-1. Baseline reproduces Stage-30 reference,True
-2. Ordinal XGBoost reproduces prior development evidence,True
-3. Warning Recall >= 0.80,True
-4. Critical Recall > XGB_03 baseline,True
-5. Critical F2 > XGB_03 baseline,True
-6. Macro F1 > XGB_03 baseline,True
-7. Balanced Accuracy > XGB_03 baseline,True
-8. No dataset changed,True
-9. No batch leakage detected,True
-10. Probability reconstruction passes numerical checks,True
+Group,Criterion,Result,Detail
+INTEGRITY,Dataset hash current: raw,True,actual=5ee06510b578df79311d92492e0aba29354e1b43e304560d927b03b745a5aa1c
+INTEGRITY,Dataset hash recorded by 02_target_validation_report.txt: raw,True,
+INTEGRITY,Dataset hash current: validated,True,actual=831d310e3ae239cb302f82a1d8555d29c5ed3bd2734d0f54b33d278f416d81b0
+INTEGRITY,Dataset hash recorded by 04_preprocessing_report.txt: validated,True,
+INTEGRITY,Dataset hash current: preprocessed,True,actual=ebd4d8f5bff0b1bc582fd24b15a7e1c8abf6ce31b4b38131e914ebadcf4d25a1
+INTEGRITY,Dataset hash recorded by 05_eda_report.txt: preprocessed,True,
+INTEGRITY,Dataset hash current: feature_engineered,True,actual=cfa591dd3e4d0bfffca1580127de089b683713f0a0469254a03b84c0a3281585
+INTEGRITY,Dataset hash recorded by 08_feature_analysis_selection_report.txt: feature_engineered,True,
+INTEGRITY,Dataset hash current: train,True,actual=5d72e288e1686f0ea241dbd213d9566e716cbe4f405f8c3435dc0b8cca5b173c
+INTEGRITY,Dataset hash recorded by 09_batch_aware_split_report.txt: train,True,
+INTEGRITY,Dataset hash current: validation,True,actual=bca33622d8a459c293cf7a754854a0a6bc20814ce5920cc0d2ba48559987c03f
+INTEGRITY,Dataset hash recorded by 09_batch_aware_split_report.txt: validation,True,
+INTEGRITY,Dataset hash current: test,True,actual=888a560220a5555155849d06270829d1612eb7cef01cd8fa533c5a6f61bda417
+INTEGRITY,Dataset hash recorded by 09_batch_aware_split_report.txt: test,True,
+INTEGRITY,Baseline XGB_03 reproduces Stage-30 reference,True,
+INTEGRITY,OOF covers every development row exactly once,True,20405 OOF rows / 20405 development rows
+INTEGRITY,OOF true labels align with development labels,True,
+INTEGRITY,No batch in more than one validation fold (no batch leakage),True,10 batches
+INTEGRITY,"Probabilities finite and within [0, 1]",True,
+INTEGRITY,Probabilities sum to 1 (tolerance 1e-6),True,max error 1.02e-07
+INTEGRITY,Stored predictions == argmax(reconstructed probabilities),True,
+GUARDRAIL,Warning Recall >= 0.8,True,0.8117
+GUARDRAIL,Critical Recall >= 0.5,False,0.4348
+INFO,Critical Recall > XGB_03,True,0.4348 vs 0.3551
+INFO,Critical F2 > XGB_03,True,0.4280 vs 0.3684
+INFO,Macro F1 > XGB_03,True,0.6748 vs 0.6453
+INFO,Balanced Accuracy > XGB_03,True,0.7405 vs 0.7250
+INFO,Current ordinal metrics match previously recorded values (+/-0.0005),True,
+DEPLOYMENT,Research input contract matches active backend contract,False,research-only ['Smokehouse_Volume_m3']; backend-only ['Layer_Area_m2']
+STATUS,RESEARCH_EXECUTION,True,PASS
+STATUS,OPERATIONAL_PROMOTION_ELIGIBLE,False,"Critical Recall 0.4348 < 0.5; input contract mismatch (research-only ['Smokehouse_Volume_m3'], backend-only ['Layer_Area_m2'])"

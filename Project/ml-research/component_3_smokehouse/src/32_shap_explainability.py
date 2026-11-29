@@ -1908,7 +1908,9 @@ summary = {
     },
     "data_explained": {
         "source":
-            "Locked Stage-31 Final Test",
+            "Existing held-out test partition (Stage-31 repeat "
+            "evaluation; partition evaluated earlier in the research "
+            "process)",
         "rows":
             len(test_df),
         "batches":
@@ -1975,6 +1977,20 @@ summary = {
             "SHAP explanations are post-hoc model explanations. "
             "They do not establish causality and were not used "
             "to retune or reselect the models."
+    ),
+    "classification_shap_scale_note":
+        (
+            "XGBoost multiclass TreeExplainer contributions are on "
+            "the raw margin (log-odds) scale of each class output, "
+            "not probability changes."
+    ),
+    "volume_note":
+        (
+            "Smokehouse_Volume_m3 (SH01 33.08 m3, SH02 39.60 m3) comes "
+            "from assumed, physically unverified dimensions and "
+            "distinguishes the same two smokehouses as Smokehouse_ID, "
+            "so its attribution is shared with the smokehouse identity "
+            "features and does not establish a physical volume effect."
     ),
 }
 
@@ -2139,7 +2155,32 @@ with open(
     )
     report.write(
         "- The actual-Critical diagnostic is post-hoc and "
-        "must not be used to alter Stage-31 test results.\n\n"
+        "must not be used to alter Stage-31 test results.\n"
+    )
+
+    report.write(
+        "- Classification SHAP values for XGBoost are on the raw "
+        "margin (log-odds) scale of each class output; they are not "
+        "probability changes.\n"
+    )
+
+    report.write(
+        "- The explained rows are the existing held-out test "
+        "partition (SH01_B03, SH02_B04), evaluated earlier in the "
+        "research process (Stage 31 is a repeat evaluation). The "
+        "classifier predicted Warning for every actual Critical test "
+        "row, so test Critical recall is 0.0 and the Critical-recall "
+        "guardrail (>= 0.50) fails.\n"
+    )
+
+    report.write(
+        "- Smokehouse_Volume_m3 (SH01 33.08 m3, SH02 39.60 m3) comes "
+        "from assumed, physically unverified dimensions. With only two "
+        "smokehouses it carries the same information as the "
+        "Smokehouse_ID one-hot columns, so its attribution is shared "
+        "with them and does not establish a physical effect of volume "
+        "on drying time or fire risk. Independently measured "
+        "smokehouses of different sizes would be needed to test that.\n\n"
     )
 
     report.write(
