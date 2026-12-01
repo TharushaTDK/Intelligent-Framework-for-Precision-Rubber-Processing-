@@ -252,10 +252,14 @@ export function ValueSlider({ value, min, max, step, onChange, format, color = c
   const latest = useRef(onChange);
   latest.current = onChange;
 
+  // round to the step's own decimals, 0.1 L needs 1 and 0.0005 g/cm3 needs 4
+  const decimals = (String(step).split('.')[1] ?? '').length;
+  const tidy = (v: number) => Number(Math.min(Math.max(v, min), max).toFixed(decimals));
+
   const snap = (x: number) => {
     const share = Math.min(Math.max(x / width.current, 0), 1);
     const raw = min + share * (max - min);
-    return Math.round(Math.round(raw / step) * step * 100) / 100;
+    return tidy(min + Math.round((raw - min) / step) * step);
   };
 
   const responder = useRef(
@@ -271,7 +275,7 @@ export function ValueSlider({ value, min, max, step, onChange, format, color = c
   ).current;
 
   const share = (value - min) / (max - min);
-  const nudge = (dir: number) => onChange(Math.min(Math.max(Math.round((value + dir * step) * 100) / 100, min), max));
+  const nudge = (dir: number) => onChange(tidy(value + dir * step));
 
   return (
     <View style={styles.slider}>
