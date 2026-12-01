@@ -27,7 +27,7 @@ export const tints = {
 // same limits as the backend STAGES, so the live stage matches the saved one
 export const STAGES: { key: StageKey; label: string; upTo: number; description: string }[] = [
   { key: 'liquid', label: 'Liquid', upTo: 0.25, description: 'The acid is mixing in, the latex is still liquid. Keep the pan covered and still.' },
-  { key: 'thickening', label: 'Thickening', upTo: 0.6, description: 'The latex is starting to thicken. Do not stir or move the pan.' },
+  { key: 'thickening', label: 'Thickening', upTo: 0.6, description: 'The latex is starting to thicken. Do not mix or move the pan.' },
   { key: 'setting', label: 'Setting', upTo: 1, description: 'The coagulum is forming and getting firmer. Leave it undisturbed.' },
   { key: 'firm', label: 'Ready to check', upTo: Infinity, description: 'The expected time is reached. Check that the coagulum is firm before sheeting.' },
 ];

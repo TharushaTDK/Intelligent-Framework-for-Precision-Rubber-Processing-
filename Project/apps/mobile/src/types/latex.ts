@@ -23,6 +23,13 @@ export interface LocationDrcResponse {
   drc: number;
   drc_source: string;
   observation_timestamp: string;
+  // air temperature from the same weather, the time model uses it
+  temperature_c: number | null;
+}
+
+// density meter reading of the latex and water mixture, before the acid
+export interface CoagulationTimeRequest {
+  diluted_latex_density_g_cm3: number;
 }
 
 export interface WaterAcidResult {
@@ -56,6 +63,8 @@ export interface CoagulationRecommendationResponse {
   latex_volume_L: number;
   drc: number;
   drc_source: string;
+  diluted_latex_density_g_cm3: number | null;
+  latex_temperature_C: number | null;
   outputs: CoagulationOutput[];
   water_acid: WaterAcidResult | null;
   coagulation_time_hours: number | null;
@@ -96,6 +105,9 @@ export interface CoagulationPreviewRequest {
   drc: number;
   latex_volume_L: number;
   outputs: CoagulationOutput[];
+  // needed only when the time is asked for
+  diluted_latex_density_g_cm3?: number;
+  latex_temperature_C?: number;
 }
 
 export interface CoagulationPreviewResponse {
