@@ -12,7 +12,7 @@ ROOT=Path(__file__).resolve().parents[1]
 MODELS=ROOT/"outputs"/"models"; REP=ROOT/"outputs"/"reports"; SPLITS=ROOT/"data"/"splits"
 ART=ROOT/"artifacts"
 FEATURES=["drc","latex_volume_L"]
-FEATURES_TIME=FEATURES+["water_amount_L","prepared_1pct_formic_acid_solution_mL"]
+FEATURES_TIME=FEATURES+["water_amount_L","prepared_1pct_formic_acid_solution_mL","diluted_latex_density_g_cm3","latex_temperature_C"]
 TASKS={
   "model_1_water_acid_best.joblib":{"description":"Water and prepared 1% formic acid solution recommendation",
       "features":FEATURES,"targets":["water_amount_L","prepared_1pct_formic_acid_solution_mL"],"selection":"water_acid_selected_model.json"},

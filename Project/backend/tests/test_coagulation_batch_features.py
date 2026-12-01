@@ -60,16 +60,16 @@ def saved_stock():
 @pytest.fixture(autouse=True)
 def estate_drc(monkeypatch):
     def fake(db, location_id: int) -> EstateDrc:
-        return EstateDrc(estate_id=TEST_ESTATE_ID, drc=TEST_DRC, source="component_1")
+        return EstateDrc(estate_id=TEST_ESTATE_ID, drc=TEST_DRC, source="component_1", temperature_c=28.5)
 
     monkeypatch.setattr(coagulation_drc_provider, "get_location_drc", fake)
 
 
 def create(outputs=("water_acid", "coagulation_time"), volume=1.6):
-    res = client.post(
-        f"{BASE}/recommendations",
-        json={"location_id": 1, "latex_volume_L": volume, "outputs": list(outputs)},
-    )
+    body = {"location_id": 1, "latex_volume_L": volume, "outputs": list(outputs)}
+    if "coagulation_time" in outputs:
+        body["diluted_latex_density_g_cm3"] = 0.9871
+    res = client.post(f"{BASE}/recommendations", json=body)
     assert res.status_code == 201
     with SessionLocal() as db:
         row = db.get(CoagulationRecommendation, res.json()["id"])
@@ -124,7 +124,8 @@ def test_stage_firm_when_due_and_completed():
 def test_steps_use_this_batch_amounts():
     rec = create()
     steps = rec["steps"]
-    assert [s["number"] for s in steps] == list(range(1, 8))
+    assert [s["number"] for s in steps] == list(range(1, 9))
+    assert steps[2]["title"] == "Measure the density"
     water = f"{rec['water_acid']['water_amount_L']:.1f} L"
     acid = f"{rec['water_acid']['prepared_1pct_formic_acid_solution_mL']:.0f} mL"
     text = " ".join(s["detail"] for s in steps)

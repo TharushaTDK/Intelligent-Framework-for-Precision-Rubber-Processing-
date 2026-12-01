@@ -3,7 +3,7 @@ from pathlib import Path
 import pandas as pd, joblib
 ROOT=Path(__file__).resolve().parents[1]; TRAIN=ROOT/"data"/"splits"/"Component2_Train.csv"; MODELS=ROOT/"outputs"/"models"; REP=ROOT/"outputs"/"reports"
 FEATURES=["drc","latex_volume_L"]
-FEATURES_TIME=FEATURES+["water_amount_L","prepared_1pct_formic_acid_solution_mL"]
+FEATURES_TIME=FEATURES+["water_amount_L","prepared_1pct_formic_acid_solution_mL","diluted_latex_density_g_cm3","latex_temperature_C"]
 TASKS=[("model_1_water_acid_best.joblib",FEATURES),("model_2_coagulation_time_best.joblib",FEATURES_TIME)]
 def main():
     try: import shap

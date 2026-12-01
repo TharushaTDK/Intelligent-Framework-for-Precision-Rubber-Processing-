@@ -42,6 +42,11 @@ class CoagulationRecommendation(Base):
     prepared_1pct_formic_acid_solution_ml: Mapped[float] = mapped_column(Float, nullable=False)
     coagulation_time_hours: Mapped[float | None] = mapped_column(Float, nullable=True)
 
+    # density meter reading after the water is added, the time model needs it
+    diluted_latex_density_g_cm3: Mapped[float | None] = mapped_column(Float, nullable=True)
+    # air temperature from Component 1 weather, or typed in when there is no weather
+    latex_temperature_c: Mapped[float | None] = mapped_column(Float, nullable=True)
+
     outside_training_range: Mapped[bool] = mapped_column(Boolean, nullable=False)
 
     water_acid_model_version: Mapped[str] = mapped_column(String(64), nullable=False)

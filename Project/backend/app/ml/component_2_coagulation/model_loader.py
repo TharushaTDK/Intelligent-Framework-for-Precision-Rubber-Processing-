@@ -17,10 +17,10 @@ CONTRACT_PATH = MODEL_DIR / "component2_inference_contract.json"
 
 # trusted hashes of the runtime models re-exported by src/33_export_backend_runtime.py
 EXPECTED_WATER_ACID_SHA256 = (
-    "b7071fd6d2002c640a5fd2af8366aa54facc7160a2683d24851e36291454daa2"
+    "891fe1afc0f5c6be6231a4b9893d7d7ddd5ba4c151965384b71369e0be79c542"
 )
 EXPECTED_COAGULATION_TIME_SHA256 = (
-    "f74d244663b0938c90b78a46c2d008c7b66eb9cf5ea4d3d6b39f48d831a0f6c1"
+    "fa50c97df8c5578e8a3a03fb65cc7ac66bc620e3efd5825cccef5da41cce8ab2"
 )
 
 

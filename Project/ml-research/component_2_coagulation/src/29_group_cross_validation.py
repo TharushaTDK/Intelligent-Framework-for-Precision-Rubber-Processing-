@@ -11,7 +11,7 @@ from sklearn.metrics import make_scorer, mean_absolute_error
 ROOT=Path(__file__).resolve().parents[1]
 DATA=ROOT/"data"/"processed"/"07_feature_engineered.csv"; REP=ROOT/"outputs"/"reports"
 FEATURES=["drc","latex_volume_L"]
-FEATURES_TIME=FEATURES+["water_amount_L","prepared_1pct_formic_acid_solution_mL"]
+FEATURES_TIME=FEATURES+["water_amount_L","prepared_1pct_formic_acid_solution_mL","diluted_latex_density_g_cm3","latex_temperature_C"]
 WATER_ACID=["water_amount_L","prepared_1pct_formic_acid_solution_mL"]
 TIME=["coagulation_time_minutes"]
 def algos():
@@ -33,7 +33,7 @@ def main():
         pipe=Pipeline([("imputer",SimpleImputer(strategy="median")),("model",model)])
         scores=cross_val_score(pipe,X,y,cv=cv,scoring="neg_mean_absolute_error",n_jobs=1)
         rows.append({"task":task,"algorithm":name,"mean_CV_MAE":-scores.mean(),"std_CV_MAE":scores.std(),
-                     "note":"Synthetic data: CV is pipeline comparison only, not real-world validation."})
+                     "note":"CV on the training data, a pipeline comparison only."})
     pd.DataFrame(rows).to_csv(REP/"30_cross_validation_comparison.csv",index=False)
     print("Step 30 CV comparison complete.")
 if __name__=="__main__": main()

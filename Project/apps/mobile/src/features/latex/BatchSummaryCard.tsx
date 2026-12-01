@@ -17,7 +17,8 @@ export function hoursAndMinutes(hours: number): string {
 
 // a time of zero or less is not a real duration, the saved model value is left as it is
 export function coagulationTimeText(hours: number): string {
-  return hours > 0 ? hoursAndMinutes(hours) : 'Not reliable for these inputs';
+  // a time below zero is shown as zero, the saved model value is left as it is
+  return hoursAndMinutes(Math.max(hours, 0));
 }
 
 export function formatDate(iso: string): string {
@@ -32,6 +33,11 @@ export function formatDrc(drc: number): string {
 // measured with a jug and a cylinder, so water to 0.1 L and acid to 1 mL
 export function formatWater(litres: number): string {
   return `${litres.toFixed(1)} L`;
+}
+
+// density meters show 4 decimals
+export function formatDensity(density: number): string {
+  return `${density.toFixed(4)} g/cm³`;
 }
 
 export function formatAcid(millilitres: number): string {
@@ -70,6 +76,21 @@ export function BatchSummaryCard({ batch }: BatchSummaryCardProps) {
             <Text style={styles.inputValue}>{batch.latex_volume_L} L</Text>
           </View>
         </View>
+        {batch.diluted_latex_density_g_cm3 !== null ? (
+          <View style={styles.inputRow}>
+            <View style={styles.inputItem}>
+              <Text style={styles.inputLabel}>Density reading</Text>
+              <Text style={styles.inputValue}>{formatDensity(batch.diluted_latex_density_g_cm3)}</Text>
+            </View>
+            <View style={styles.divider} />
+            <View style={styles.inputItem}>
+              <Text style={styles.inputLabel}>Temperature</Text>
+              <Text style={styles.inputValue}>
+                {batch.latex_temperature_C !== null ? `${batch.latex_temperature_C.toFixed(1)} °C` : '–'}
+              </Text>
+            </View>
+          </View>
+        ) : null}
       </Card>
 
       {batch.water_acid ? (

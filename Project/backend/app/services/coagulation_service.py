@@ -50,10 +50,8 @@ class CoagulationDrcUnavailableError(CoagulationServiceError):
     pass
 
 
-OUT_OF_RANGE_NOTE = (
-    "DRC or latex volume is outside the range the models were trained on, "
-    "so this result is less reliable."
-)
+NEED_DENSITY = "Enter the density meter reading after adding the water to get the coagulation time."
+NEED_TEMPERATURE = "No weather temperature for this batch, enter the temperature with the density reading."
 
 class _AlertSettings(BaseSettings):
     # set COAGULATION_ALERT_INTERVAL_MINUTES in .env to a small value only for quick local testing
@@ -79,7 +77,7 @@ ACID_AVERAGE_BATCHES = 10
 # expected stage from how much of the predicted time has passed, a guide not a measurement
 STAGES = (
     (0.25, "liquid", "Liquid", "The acid is mixing in, the latex is still liquid. Keep the pan covered and still."),
-    (0.60, "thickening", "Thickening", "The latex is starting to thicken. Do not stir or move the pan."),
+    (0.60, "thickening", "Thickening", "The latex is starting to thicken. Do not mix or move the pan."),
     (1.00, "setting", "Setting", "The coagulum is forming and getting firmer. Leave it undisturbed."),
     (None, "firm", "Ready to check", "The expected time is reached. Check that the coagulum is firm before sheeting."),
 )
@@ -110,12 +108,29 @@ def _finite(value: float, name: str) -> float:
     return value
 
 
-def _predict_time(models, drc: float, latex_volume_L: float, water: float, acid: float) -> float:
+def _outside(ranges: dict[str, tuple[float, float]], values: dict[str, float]) -> bool:
+    return any(
+        name in values and not (low <= values[name] <= high)
+        for name, (low, high) in ranges.items()
+    )
+
+
+def _predict_time(
+    models,
+    drc: float,
+    latex_volume_L: float,
+    water: float,
+    acid: float,
+    density: float,
+    temperature: float,
+) -> float:
     row = {
         "drc": drc,
         "latex_volume_L": latex_volume_L,
         "water_amount_L": water,
         "prepared_1pct_formic_acid_solution_mL": acid,
+        "diluted_latex_density_g_cm3": density,
+        "latex_temperature_C": temperature,
     }
     try:
         x_time = pd.DataFrame([row], columns=list(models.metadata.coagulation_time_features))
@@ -128,8 +143,12 @@ def _predict_time(models, drc: float, latex_volume_L: float, water: float, acid:
     return _finite(t[0], "coagulation time") / 60
 
 
-def predict_time_for_batch(record: CoagulationRecommendation) -> tuple[float, str]:
-    """Time model on the batch's own stored DRC, volume and recommended water/acid."""
+def predict_time_for_batch(record: CoagulationRecommendation) -> tuple[float, str, bool]:
+    """Time model on the batch's stored DRC, volume, water/acid and density reading."""
+    if record.diluted_latex_density_g_cm3 is None:
+        raise CoagulationConflictError(NEED_DENSITY)
+    if record.latex_temperature_c is None:
+        raise CoagulationValidationError(NEED_TEMPERATURE)
     try:
         models = get_models()
     except ModelLoadError as exc:
@@ -140,8 +159,19 @@ def predict_time_for_batch(record: CoagulationRecommendation) -> tuple[float, st
         record.latex_volume_l,
         record.water_amount_l,
         record.prepared_1pct_formic_acid_solution_ml,
+        record.diluted_latex_density_g_cm3,
+        record.latex_temperature_c,
     )
-    return hours, models.metadata.coagulation_time_version
+    outside = _outside(
+        models.metadata.training_ranges,
+        {
+            "drc": record.drc,
+            "latex_volume_L": record.latex_volume_l,
+            "diluted_latex_density_g_cm3": record.diluted_latex_density_g_cm3,
+            "latex_temperature_C": record.latex_temperature_c,
+        },
+    )
+    return hours, models.metadata.coagulation_time_version, outside
 
 
 def run_coagulation_inference(
@@ -149,12 +179,18 @@ def run_coagulation_inference(
     drc: float,
     latex_volume_L: float,
     include_time: bool,
+    density: float | None = None,
+    temperature: float | None = None,
 ) -> CoagulationInferenceResult:
-    """Water/acid model first, then the time model on those amounts when time is asked for."""
+    """Water/acid model first, then the time model on those amounts and the density reading."""
     if not (math.isfinite(drc) and 0 < drc <= 100):
         raise CoagulationValidationError("DRC must be a finite value between 0 and 100.")
     if not (math.isfinite(latex_volume_L) and latex_volume_L > 0):
         raise CoagulationValidationError("Latex volume must be a finite value above 0.")
+    if include_time and density is None:
+        raise CoagulationValidationError(NEED_DENSITY)
+    if include_time and temperature is None:
+        raise CoagulationValidationError(NEED_TEMPERATURE)
 
     try:
         models = get_models()
@@ -177,13 +213,13 @@ def run_coagulation_inference(
     acid = _finite(wa[0, 1], "acid amount")
 
     time_hours = None
+    checked = dict(inputs)
     if include_time:
-        time_hours = _predict_time(models, drc, latex_volume_L, water, acid)
+        time_hours = _predict_time(models, drc, latex_volume_L, water, acid, density, temperature)
+        checked["diluted_latex_density_g_cm3"] = density
+        checked["latex_temperature_C"] = temperature
 
-    outside = any(
-        not (low <= inputs[name] <= high)
-        for name, (low, high) in meta.training_ranges.items()
-    )
+    outside = _outside(meta.training_ranges, checked)
 
     return CoagulationInferenceResult(
         drc=drc,
@@ -198,7 +234,8 @@ def run_coagulation_inference(
 
 
 def notes_for(outside_training_range: bool) -> list[str]:
-    return [OUT_OF_RANGE_NOTE] if outside_training_range else []
+    # the farmer sees only the outputs, the range flag is kept on the batch for checking
+    return []
 
 
 def hours_and_minutes(hours: float) -> str:
@@ -274,6 +311,7 @@ def build_guidance(
                 display_value=duration,
                 guidance=[
                     f"The estimated coagulation time for this batch is {duration}.",
+                    "This time is worked out from your density meter reading of the diluted latex.",
                     "Start the in-app timer when the defined coagulation process begins.",
                     "When the timer reaches zero, inspect the batch and check whether coagulation "
                     "is complete using the established practical criteria.",
@@ -331,11 +369,19 @@ def create_recommendation(
     else:
         estate = coagulation_drc_provider.EstateDrc(request.estate_id, request.drc, source="manual")
     include_time = "coagulation_time" in request.outputs
+    # a typed temperature wins over the weather one
+    temperature = (
+        request.latex_temperature_C
+        if request.latex_temperature_C is not None
+        else estate.temperature_c
+    )
 
     result = run_coagulation_inference(
         drc=float(estate.drc),
         latex_volume_L=request.latex_volume_L,
         include_time=include_time,
+        density=request.diluted_latex_density_g_cm3,
+        temperature=temperature,
     )
 
     record = CoagulationRecommendation(
@@ -343,6 +389,8 @@ def create_recommendation(
         latex_volume_l=request.latex_volume_L,
         drc=result.drc,
         drc_source=estate.source,
+        diluted_latex_density_g_cm3=request.diluted_latex_density_g_cm3,
+        latex_temperature_c=temperature,
         requested_water_acid="water_acid" in request.outputs,
         requested_coagulation_time=include_time,
         water_amount_l=result.water_amount_L,
@@ -426,11 +474,12 @@ def update_recommendation_status(
         if request.status == "in_progress":
             if changed_at < record.created_at - CLOCK_TOLERANCE:
                 raise CoagulationValidationError("Start time cannot be before the recommendation was made.")
-            # water/acid only batches still need a time for their alerts
+            # the timer needs a time, and the time needs the density reading
             if record.coagulation_time_hours is None:
-                hours, version = predict_time_for_batch(record)
+                hours, version, outside = predict_time_for_batch(record)
                 record.coagulation_time_hours = hours
                 record.coagulation_time_model_version = version
+                record.outside_training_range = outside
             _take_acid(db, record)
             record.started_at = changed_at
             record.expected_completion_at = changed_at + timedelta(hours=record.coagulation_time_hours)
@@ -454,19 +503,29 @@ def update_recommendation_status(
     return record
 
 
-def add_coagulation_time(db: Session, recommendation_id: int) -> CoagulationRecommendation:
-    """Farmer asks for the time later on a water/acid batch, so the same batch gets it."""
+def add_coagulation_time(
+    db: Session,
+    recommendation_id: int,
+    density: float,
+    temperature: float | None = None,
+) -> CoagulationRecommendation:
+    """Farmer added the water and entered the density reading, the batch gets its time."""
     record = get_recommendation(db, recommendation_id, lock=True)
 
     try:
-        if record.status not in ("recommended", "in_progress"):
+        # once the timer runs its time is fixed
+        if record.status != "recommended":
             raise CoagulationConflictError(
-                f"Cannot add coagulation time to a '{record.status}' batch."
+                f"Cannot add a density reading to a '{record.status}' batch."
             )
-        if record.coagulation_time_hours is None:
-            hours, version = predict_time_for_batch(record)
-            record.coagulation_time_hours = hours
-            record.coagulation_time_model_version = version
+        record.diluted_latex_density_g_cm3 = density
+        if temperature is not None:
+            record.latex_temperature_c = temperature
+        # a second reading replaces the first one, so the time is worked out again
+        hours, version, outside = predict_time_for_batch(record)
+        record.coagulation_time_hours = hours
+        record.coagulation_time_model_version = version
+        record.outside_training_range = outside
         record.requested_coagulation_time = True
         db.commit()
     except CoagulationServiceError:
@@ -503,9 +562,10 @@ def build_steps(record: CoagulationRecommendation) -> list[CoagulationStep]:
     )
     items = [
         ("Strain the latex", f"Strain the {record.latex_volume_l:g} L of latex into a clean pan to remove dirt and lumps."),
-        ("Add the water", f"Add {water} and stir gently."),
+        ("Add the water", f"Add {water} to the latex and mix well."),
+        ("Measure the density", "Measure the density of the latex and water mixture with the density meter and enter it in the app. Add the acid only after this."),
         ("Measure the acid", f"Measure {acid}. Do not use concentrated acid directly."),
-        ("Add the acid", "Pour the acid slowly while stirring gently, so few bubbles form."),
+        ("Add the acid", "Pour the acid slowly while mixing gently, so few bubbles form."),
         ("Remove the froth", "Skim the froth off the surface."),
         ("Start the timer", f"Cover the pan, leave it still and start the timer for {duration}."),
         ("Check the coagulum", "When the timer ends, check that the coagulum is firm before sheeting."),
@@ -763,6 +823,8 @@ def to_response(
         latex_volume_L=record.latex_volume_l,
         drc=record.drc,
         drc_source=record.drc_source,
+        diluted_latex_density_g_cm3=record.diluted_latex_density_g_cm3,
+        latex_temperature_C=record.latex_temperature_c,
         outputs=outputs,
         water_acid=(
             WaterAcidResult(

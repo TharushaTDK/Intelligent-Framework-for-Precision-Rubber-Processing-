@@ -1,5 +1,5 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { ActivityIndicator, Alert, StyleSheet, Text, View } from 'react-native';
 
 import { PrimaryButton } from '../../components/PrimaryButton';
@@ -29,8 +29,6 @@ export default function BatchTimer() {
   const [batch, setBatch] = useState<CoagulationRecommendationResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  // pop up once when the time is reached while the screen is open
-  const dueShown = useRef(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -46,13 +44,6 @@ export default function BatchTimer() {
   const share = batch?.status === 'completed' ? 1 : end > start ? (now - start) / (end - start) : 0;
   const due = running && now >= end;
   const stage = stageFor(share);
-
-  useEffect(() => {
-    if (due && !dueShown.current) {
-      dueShown.current = true;
-      Alert.alert('Coagulation time reached', `Batch #${batch?.id}: check that the coagulum is firm before sheeting.`);
-    }
-  }, [due, batch?.id]);
 
   const upcoming = (batch?.alerts ?? []).filter((alert) => new Date(alert.alert_at).getTime() > now).slice(0, 3);
 
