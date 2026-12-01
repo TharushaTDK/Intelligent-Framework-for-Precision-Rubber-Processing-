@@ -1,0 +1,4 @@
+inputs,features,algorithm,test_MAE_min,test_RMSE_min,test_R2,accuracy_pct
+without density meter,"drc, latex_volume_L, water_amount_L, prepared_1pct_formic_acid_solution_mL",XGBoost,16.510494232177734,21.32713339041006,0.8117020726203918,92.06610866817743
+with temperature only,"drc, latex_volume_L, water_amount_L, prepared_1pct_formic_acid_solution_mL, latex_temperature_C",XGBoost,11.85509967803955,15.714348057214504,0.8977711796760559,94.25948405274421
+with density meter and temperature,"drc, latex_volume_L, water_amount_L, prepared_1pct_formic_acid_solution_mL, diluted_latex_density_g_cm3, latex_temperature_C",XGBoost,9.305000305175781,12.600770569505363,0.9342682957649231,95.45421567283296

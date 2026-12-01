@@ -1,6 +1,6 @@
 check,result,status
 "At least 2,000 rows",2614,PASS
 Duplicate batch IDs,52,CHECK
-Missing values,2600,CHECK
+Missing values,2620,CHECK
 Duplicate complete rows,0,PASS
-Required columns present,7,PASS
+Required columns present,9,PASS

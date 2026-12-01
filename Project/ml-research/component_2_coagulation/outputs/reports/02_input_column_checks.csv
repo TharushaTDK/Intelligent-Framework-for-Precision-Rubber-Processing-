@@ -1,3 +1,5 @@
 input_column,missing_values,non_numeric_values,unique_values,status
 drc,261,81,58,CHECK
 latex_volume_L,3,67,13,CHECK
+latex_temperature_C,5,64,53,CHECK
+diluted_latex_density_g_cm3,20,25,79,CHECK

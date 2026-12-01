@@ -22,6 +22,8 @@ required_columns = [
     "drc",
     "latex_volume_L",
     "water_amount_L",
+    "latex_temperature_C",
+    "diluted_latex_density_g_cm3",
     "prepared_1pct_formic_acid_solution_mL",
     "coagulation_time_minutes",
 ]

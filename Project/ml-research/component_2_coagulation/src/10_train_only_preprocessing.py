@@ -6,7 +6,7 @@ from sklearn.impute import SimpleImputer
 from sklearn.preprocessing import StandardScaler
 ROOT=Path(__file__).resolve().parents[1]
 DATA=ROOT/"data"/"splits"; MODELS=ROOT/"outputs"/"models"; REP=ROOT/"outputs"/"reports"
-FEATURES=["drc","latex_volume_L"]
+FEATURES=["drc","latex_volume_L","water_amount_L","prepared_1pct_formic_acid_solution_mL","diluted_latex_density_g_cm3","latex_temperature_C"]
 def main():
     train_path=DATA/"Component2_Train.csv"
     if not train_path.exists(): raise FileNotFoundError("Run step 9 first.")

@@ -1,8 +1,8 @@
 # python 3.13.5
-scikit-learn==1.7.2
+scikit-learn==1.9.1
 pandas==3.0.6
-numpy==2.3.3
-joblib==1.5.2
-shap==0.53.0
+numpy==2.5.3
+joblib==1.6.0
+shap==0.54.1
 matplotlib==3.11.2
-xgboost==3.0.5
+xgboost==3.4.1

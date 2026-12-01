@@ -3,8 +3,7 @@ Step 3: Data quality analysis
 Project: Estate-Level DRC Guided Smart Latex Coagulation Recommendation Component
 
 This script describes data-quality issues without modifying or deleting any records.
-The current dataset is synthetic demo data, so these checks do not prove that its
-values are scientifically valid for real latex coagulation.
+These checks do not prove that the values are scientifically valid for real latex coagulation.
 """
 
 from pathlib import Path
@@ -18,12 +17,15 @@ NUMERIC_COLUMNS = [
     "drc",
     "latex_volume_L",
     "water_amount_L",
+    "diluted_latex_density_g_cm3",
     "prepared_1pct_formic_acid_solution_mL",
     "coagulation_time_minutes",
 ]
 DATE_COLUMN = "record_date"
 ID_COLUMN = "batch_id"
 EXPECTED_COLUMNS = [ID_COLUMN, DATE_COLUMN, "metrolac_reading", "latex_temperature_C"] + NUMERIC_COLUMNS
+# diluted latex is a little lighter than water, readings outside this are wrong entries
+DENSITY_RANGE = (0.95, 1.05)
 
 def main():
     if not RAW_FILE.exists():
@@ -139,6 +141,15 @@ def main():
             "result": count, "status": "PASS" if count == 0 else "REVIEW",
             "details": "DRC is a percentage and should be above 0 and up to 100.",
         })
+    if "diluted_latex_density_g_cm3" in numeric_data:
+        s = numeric_data["diluted_latex_density_g_cm3"]
+        low, high = DENSITY_RANGE
+        count = int(((s < low) | (s > high)).sum())
+        quality_rows.append({
+            "check": "density_outside_0.95_1.05", "column": "diluted_latex_density_g_cm3",
+            "result": count, "status": "PASS" if count == 0 else "REVIEW",
+            "details": "Density meter reading in g/cm3, values near 1000 were probably written in kg/m3.",
+        })
     if "latex_volume_L" in numeric_data:
         s = numeric_data["latex_volume_L"]
         count = int((s <= 0).sum())
@@ -178,8 +189,8 @@ def main():
         "- The raw CSV was read only; this script does not edit it.",
         "- IQR flags identify unusual values for review, not confirmed errors.",
         "- No rows are automatically deleted or changed.",
-        "- The dataset is synthetic demo data. These checks do not validate",
-        "  real-world chemical amounts or prove scientific accuracy.",
+        "- These checks do not validate real-world chemical amounts or prove",
+        "  scientific accuracy.",
     ]
     (REPORT_DIR / "03_data_quality_notes.txt").write_text(
         "\n".join(notes) + "\n", encoding="utf-8"

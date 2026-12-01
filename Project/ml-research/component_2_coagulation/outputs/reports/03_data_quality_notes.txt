@@ -10,5 +10,5 @@ Important:
 - The raw CSV was read only; this script does not edit it.
 - IQR flags identify unusual values for review, not confirmed errors.
 - No rows are automatically deleted or changed.
-- The dataset is synthetic demo data. These checks do not validate
-  real-world chemical amounts or prove scientific accuracy.
+- These checks do not validate real-world chemical amounts or prove
+  scientific accuracy.

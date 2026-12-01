@@ -19,12 +19,14 @@ KEEP = [
     "drc",
     "latex_volume_L",
     "water_amount_L",
+    "diluted_latex_density_g_cm3",
     "prepared_1pct_formic_acid_solution_mL",
     "coagulation_time_minutes",
 ]
 NUMERIC = KEEP[2:]
 WHOLE_NUMBERS = ["metrolac_reading", "prepared_1pct_formic_acid_solution_mL", "coagulation_time_minutes"]
 DATE_FORMATS = ["%Y-%m-%d", "%d/%m/%Y", "%Y/%m/%d"]
+DENSITY_RANGE = (0.95, 1.05)
 
 
 def parse_dates(values: pd.Series) -> pd.Series:
@@ -46,6 +48,8 @@ def invalid_reason(row: pd.Series) -> str:
         return "latex volume must be positive"
     if row["water_amount_L"] < 0:
         return "water amount cannot be negative"
+    if not DENSITY_RANGE[0] <= row["diluted_latex_density_g_cm3"] <= DENSITY_RANGE[1]:
+        return "density must be within 0.95-1.05 g/cm3"
     if row["prepared_1pct_formic_acid_solution_mL"] <= 0:
         return "acid solution amount must be positive"
     if row["coagulation_time_minutes"] <= 0:
@@ -77,7 +81,13 @@ def main():
         df[c] = pd.to_numeric(text, errors="coerce")
     df["record_date"] = parse_dates(df["record_date"].str.strip())
     steps.append({"step": "fix formats", "rows": len(df), "removed": 0,
-                  "note": "trimmed batch ids, removed units (%, L, mL, °C, min) from numbers, unified dates"})
+                  "note": "trimmed batch ids, removed units (%, L, g/cm³, mL, °C, min) from numbers, unified dates"})
+
+    # some density readings were written in kg/m3 (987.4 instead of 0.9874)
+    kg = df["diluted_latex_density_g_cm3"] > 900
+    df.loc[kg, "diluted_latex_density_g_cm3"] = (df.loc[kg, "diluted_latex_density_g_cm3"] / 1000).round(4)
+    steps.append({"step": "convert density units", "rows": len(df), "removed": 0,
+                  "note": f"{int(kg.sum())} density readings changed from kg/m3 to g/cm3"})
 
     dup = df.duplicated()
     removed += [{"batch_id": b, "reason": "duplicate row"} for b in df.loc[dup, "batch_id"]]
