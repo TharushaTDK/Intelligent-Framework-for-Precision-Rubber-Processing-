@@ -4,39 +4,51 @@
   "source": "ml-research/component_2_coagulation/artifacts/model_card.json",
   "research_environment": {
     "python": "3.13.5",
-    "scikit-learn": "1.7.2",
-    "xgboost": "3.0.5",
-    "exported_on": "2026-10-20"
+    "scikit-learn": "1.9.1",
+    "xgboost": "3.4.1",
+    "exported_on": "2026-12-01"
   },
   "runtime_export": {
     "script": "ml-research/component_2_coagulation/src/33_export_backend_runtime.py",
     "scikit-learn": "1.9.1",
     "xgboost": "3.4.1",
     "method": "clone of the selected research pipelines refit on the same training split",
-    "verification": "all 375 test predictions match the research predictions, max relative diff 5.2e-8 (water/acid, float32) and 6.6e-16 (time)"
+    "verification": "all 372 test predictions match the research predictions within 1e-6 relative difference"
   },
   "water_acid": {
-    "model_version": "component2-water-acid-v2",
+    "model_version": "component2-water-acid-v3",
     "algorithm": "XGBoost",
     "pipeline": "water_acid_pipeline.joblib",
     "research_file": "model_1_water_acid_best.joblib",
-    "research_sha256": "74cf28019641a8edd92748a6128a3a138eea7c10d66bd39f0fef3284b8ff313e",
-    "sha256": "b7071fd6d2002c640a5fd2af8366aa54facc7160a2683d24851e36291454daa2",
+    "research_sha256": "891fe1afc0f5c6be6231a4b9893d7d7ddd5ba4c151965384b71369e0be79c542",
+    "sha256": "891fe1afc0f5c6be6231a4b9893d7d7ddd5ba4c151965384b71369e0be79c542",
     "test_metrics": {
-      "water_amount_L": {"MAE": 0.0758, "RMSE": 0.0958, "R2": 0.9788},
-      "prepared_1pct_formic_acid_solution_mL": {"MAE": 5.5438, "RMSE": 7.1666, "R2": 0.9825}
+      "water_amount_L": {
+        "MAE": 0.0761,
+        "RMSE": 0.0961,
+        "R2": 0.9788
+      },
+      "prepared_1pct_formic_acid_solution_mL": {
+        "MAE": 6.4053,
+        "RMSE": 8.346,
+        "R2": 0.9754
+      }
     }
   },
   "coagulation_time": {
-    "model_version": "component2-coagulation-time-v2",
-    "algorithm": "RandomForest",
+    "model_version": "component2-coagulation-time-v3",
+    "algorithm": "XGBoost",
     "pipeline": "coagulation_time_pipeline.joblib",
     "research_file": "model_2_coagulation_time_best.joblib",
-    "research_sha256": "d968c3c36b10474bf7fc3a1f53c7620a6c3e759bb9858a8a8010f52e62d87cb5",
-    "sha256": "f74d244663b0938c90b78a46c2d008c7b66eb9cf5ea4d3d6b39f48d831a0f6c1",
+    "research_sha256": "33d183609911fee094c8910f001342ce41e09f2b974c286197a5b9b6e4d2c9e6",
+    "sha256": "fa50c97df8c5578e8a3a03fb65cc7ac66bc620e3efd5825cccef5da41cce8ab2",
     "test_metrics": {
-      "coagulation_time_minutes": {"MAE": 17.8674, "RMSE": 23.9342, "R2": 0.9234}
+      "coagulation_time_minutes": {
+        "MAE": 9.305,
+        "RMSE": 12.6008,
+        "R2": 0.9343
+      }
     }
   },
-  "limitations": "Trained on a synthetic dataset. Outputs are decision support only and are not validated on real factory batches."
+  "limitations": "Outputs are decision support only and are not validated on real factory batches."
 }

@@ -7,6 +7,7 @@ from backend.app.schemas.coagulation import (
     CoagulationPreviewRequest,
     CoagulationRecommendationCreate,
     CoagulationStatusUpdate,
+    CoagulationTimeRequest,
 )
 from backend.app.services.coagulation_service import hours_and_minutes
 
@@ -62,16 +63,36 @@ def test_bad_outputs_are_rejected(outputs):
 
 def test_both_outputs_are_allowed():
     req = CoagulationRecommendationCreate.model_validate(
-        valid_request(outputs=["water_acid", "coagulation_time"])
+        valid_request(outputs=["water_acid", "coagulation_time"], diluted_latex_density_g_cm3=0.9871)
     )
     assert req.outputs == ["water_acid", "coagulation_time"]
+
+
+def test_time_needs_density_reading():
+    with pytest.raises(ValidationError):
+        CoagulationRecommendationCreate.model_validate(valid_request(outputs=["coagulation_time"]))
+
+
+@pytest.mark.parametrize("density", [0, 0.5, 1.2, 987.1, float("nan"), "abc"])
+def test_bad_density_is_rejected(density):
+    with pytest.raises(ValidationError):
+        CoagulationTimeRequest.model_validate({"diluted_latex_density_g_cm3": density})
+
+
+@pytest.mark.parametrize("temperature", [-1, 60, float("inf")])
+def test_bad_temperature_is_rejected(temperature):
+    with pytest.raises(ValidationError):
+        CoagulationTimeRequest.model_validate(
+            {"diluted_latex_density_g_cm3": 0.9871, "latex_temperature_C": temperature}
+        )
 
 
 @pytest.mark.parametrize("drc", [0, -1, 100.5, float("nan"), float("inf")])
 def test_preview_rejects_bad_drc(drc):
     with pytest.raises(ValidationError):
         CoagulationPreviewRequest.model_validate(
-            {"drc": drc, "latex_volume_L": 50.0, "outputs": ["coagulation_time"]}
+            {"drc": drc, "latex_volume_L": 50.0, "outputs": ["coagulation_time"],
+             "diluted_latex_density_g_cm3": 0.9871, "latex_temperature_C": 28.5}
         )
 
 

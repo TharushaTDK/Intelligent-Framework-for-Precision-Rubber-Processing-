@@ -34,14 +34,16 @@ def test_models_load_once_and_expose_predict():
 
 def test_metadata_versions_and_feature_order():
     meta = model_loader.get_metadata()
-    assert meta.water_acid_version == "component2-water-acid-v2"
-    assert meta.coagulation_time_version == "component2-coagulation-time-v2"
+    assert meta.water_acid_version == "component2-water-acid-v3"
+    assert meta.coagulation_time_version == "component2-coagulation-time-v3"
     assert meta.water_acid_features == ("drc", "latex_volume_L")
     assert meta.coagulation_time_features == (
         "drc",
         "latex_volume_L",
         "water_amount_L",
         "prepared_1pct_formic_acid_solution_mL",
+        "diluted_latex_density_g_cm3",
+        "latex_temperature_C",
     )
 
 
@@ -71,21 +73,24 @@ def test_water_acid_reproduces_research_test_predictions(research_test_data):
 def test_coagulation_time_reproduces_research_test_predictions(research_test_data):
     split, ref = research_test_data
     models = model_loader.get_models()
-    cols = ["drc", "latex_volume_L", "water_amount_L", "prepared_1pct_formic_acid_solution_mL"]
+    cols = list(model_loader.get_metadata().coagulation_time_features)
     pred = models.coagulation_time.predict(split[cols])
-    np.testing.assert_allclose(pred, ref["predicted_coagulation_time_minutes"], atol=1e-6)
+    # XGBoost float32 again
+    np.testing.assert_allclose(pred, ref["predicted_coagulation_time_minutes"], rtol=1e-6)
 
 
 def test_time_uses_water_acid_model_output():
-    result = run_coagulation_inference(drc=35.26, latex_volume_L=162.58, include_time=True)
+    result = run_coagulation_inference(
+        drc=35.26, latex_volume_L=162.58, include_time=True, density=0.9871, temperature=28.5
+    )
     models = model_loader.get_models()
     x = pd.DataFrame(
-        [[35.26, 162.58, result.water_amount_L, result.prepared_1pct_formic_acid_solution_mL]],
+        [[35.26, 162.58, result.water_amount_L, result.prepared_1pct_formic_acid_solution_mL, 0.9871, 28.5]],
         columns=list(model_loader.get_metadata().coagulation_time_features),
     )
     # model minutes come back as hours
     assert result.coagulation_time_hours == pytest.approx(float(models.coagulation_time.predict(x)[0]) / 60)
-    assert result.coagulation_time_model_version == "component2-coagulation-time-v2"
+    assert result.coagulation_time_model_version == "component2-coagulation-time-v3"
 
 
 def test_water_acid_only_skips_time_model():
@@ -97,8 +102,8 @@ def test_water_acid_only_skips_time_model():
 
 
 def test_same_input_gives_same_output():
-    a = run_coagulation_inference(drc=30.0, latex_volume_L=50.0, include_time=True)
-    b = run_coagulation_inference(drc=30.0, latex_volume_L=50.0, include_time=True)
+    a = run_coagulation_inference(drc=30.0, latex_volume_L=50.0, include_time=True, density=0.987, temperature=29.0)
+    b = run_coagulation_inference(drc=30.0, latex_volume_L=50.0, include_time=True, density=0.987, temperature=29.0)
     # trees are summed in parallel so only the last float digit may differ
     assert a.water_amount_L == pytest.approx(b.water_amount_L, rel=1e-12)
     assert a.prepared_1pct_formic_acid_solution_mL == pytest.approx(b.prepared_1pct_formic_acid_solution_mL, rel=1e-12)
@@ -112,6 +117,25 @@ def test_same_input_gives_same_output():
 def test_training_range_flag(drc, volume, outside):
     result = run_coagulation_inference(drc=drc, latex_volume_L=volume, include_time=False)
     assert result.outside_training_range is outside
+
+
+@pytest.mark.parametrize(
+    "density, temperature, outside",
+    [(0.9871, 28.5, False), (0.9827, 26.8, False), (0.9905, 31.9, False), (1.01, 28.5, True), (0.9871, 22.0, True)],
+)
+def test_density_and_temperature_range_flag(density, temperature, outside):
+    result = run_coagulation_inference(
+        drc=43.8, latex_volume_L=1.5, include_time=True, density=density, temperature=temperature
+    )
+    assert result.outside_training_range is outside
+
+
+@pytest.mark.parametrize("density, temperature", [(None, 28.5), (0.9871, None)])
+def test_time_needs_density_and_temperature(density, temperature):
+    with pytest.raises(CoagulationValidationError):
+        run_coagulation_inference(
+            drc=43.8, latex_volume_L=1.5, include_time=True, density=density, temperature=temperature
+        )
 
 
 @pytest.mark.parametrize(
