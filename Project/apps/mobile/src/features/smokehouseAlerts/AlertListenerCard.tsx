@@ -23,7 +23,8 @@ export function AlertListenerCard({ smokehouseId }: { smokehouseId?: string }) {
         <Text style={styles.heading}>Background alert listener</Text>
         <Text style={[styles.status, { color: toneColor[view.tone] }]}>{view.label}</Text>
       </View>
-      <Text style={styles.text}>{view.explanation}</Text>
+      {/* Explained only when alerts may be missed. */}
+      {view.tone === 'problem' || view.tone === 'pending' ? <Text style={styles.text}>{view.explanation}</Text> : null}
       {error ? <Text style={styles.error}>{error}</Text> : null}
 
       {available ? (
@@ -42,10 +43,7 @@ export function AlertListenerCard({ smokehouseId }: { smokehouseId?: string }) {
       ) : null}
 
       <Text style={styles.footnote}>
-        Shows a notification when a stored experimental prediction changes the fire-risk level, also while the app is
-        in the background (Android may still stop it; after Force stop it stays off until you open the app). It does
-        NOT read sensors: USB readings still need this app open on screen. It is not a fire alarm — the physical fire
-        alarm must work on its own.
+        Not a fire alarm. USB readings need this app open.
       </Text>
     </View>
   );
@@ -70,5 +68,5 @@ const styles = StyleSheet.create({
   primaryText: { fontSize: 12, fontWeight: '700', color: colors.surface },
   secondary: { borderWidth: 1.5, borderColor: colors.primary, borderRadius: radii.pill, paddingHorizontal: spacing.md, paddingVertical: 8 },
   secondaryText: { fontSize: 12, fontWeight: '700', color: colors.primary },
-  footnote: { fontSize: 10, color: colors.textSecondary, lineHeight: 15 },
+  footnote: { fontSize: 11, color: colors.textSecondary, lineHeight: 16 },
 });

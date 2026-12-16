@@ -312,6 +312,29 @@ describe('discovery and handshake', () => {
   });
 });
 
+describe('clock sync', () => {
+  const sent = () => transport.writes.map((line) => JSON.parse(line) as Request).filter((r) => r.command === 'set_time');
+
+  it('sends the current UTC time when the firmware supports set_time, and a refusal never breaks the connection', async () => {
+    transport.firmware = goodFirmware({ hello: { capabilities: ['usb_serial', 'set_time'] } }); // answers set_time with an error
+    transport.devices = [{ ...ESP }];
+    controller.start();
+    await settle(12);
+    assert.equal(sent().length, 1);
+    assert.ok(Math.abs((sent()[0].unix_utc as number) - Date.now() / 1000) < 5);
+    assert.equal(phase(), 'connected');
+    assert.notEqual(controller.getState().status, null);
+  });
+
+  it('is not sent to firmware without the capability', async () => {
+    transport.devices = [{ ...ESP }];
+    controller.start();
+    await settle(12);
+    assert.equal(phase(), 'connected');
+    assert.equal(sent().length, 0);
+  });
+});
+
 describe('permissions', () => {
   it('asks automatically once, then connects when granted', async () => {
     transport.permissionAnswer = 'pending';

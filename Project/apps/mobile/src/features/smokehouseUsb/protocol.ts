@@ -34,6 +34,7 @@ export type Command =
   | 'set_token'
   | 'test_connection'
   | 'get_sensor_status'
+  | 'set_time'
   | 'exit_provisioning';
 
 export type WifiState = 'not_configured' | 'connecting' | 'connected' | 'failed';

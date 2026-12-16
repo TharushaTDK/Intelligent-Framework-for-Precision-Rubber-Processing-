@@ -8,7 +8,7 @@ export default function SmokehouseLayout() {
   return (
     <SmokehouseFlowProvider>
       <View style={{ flex: 1 }}>
-        <Stack screenOptions={{ headerShown: false }} />
+        <Stack screenOptions={{ headerShown: false, animation: 'fade_from_bottom' }} />
         {/* Home / New Batch / Running / Devices; hidden on detail screens. */}
         <SmokehouseBottomNav />
       </View>

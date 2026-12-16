@@ -5,9 +5,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { colors, radii, spacing, typography } from '../../constants/theme';
+import { BatchEstimate } from '../../features/smokehouse/DryingHighlight';
 import { RecommendationSummary } from '../../features/smokehouse/DryingRecommendations';
 import { useSmokehouseFlow } from '../../features/smokehouse/SmokehouseFlowContext';
-import { formatRemainingDrying } from '../../features/smokehouse/dryingTime';
 import { getSmokehouseBatch, listDashboardBatches, SmokehouseApiError } from '../../services/smokehouseApi';
 import type { SmokehouseDashboardBatch } from '../../types/smokehouse';
 
@@ -95,13 +95,17 @@ export default function RunningBatchesScreen() {
             {item.latest_reading ? (
               <Text style={styles.value}>
                 {item.latest_reading.layer_code}: {item.latest_reading.temperature_c.toFixed(1)} °C · {item.latest_reading.humidity_pct.toFixed(0)} %
-                {item.latest_prediction
-                  ? ` · ${formatRemainingDrying(item.latest_prediction.remaining_drying_time_hours).text} left · fire risk ${item.latest_prediction.fire_risk_label}`
-                  : ''}
               </Text>
             ) : (
               <Text style={styles.muted}>No readings yet.</Text>
             )}
+            {item.latest_prediction ? (
+              <BatchEstimate
+                layerCode={item.latest_prediction.layer_code}
+                hours={item.latest_prediction.remaining_drying_time_hours}
+                risk={item.latest_prediction.fire_risk_label}
+              />
+            ) : null}
             <Text style={styles.muted}>Last reading: {when(item.last_reading_at)}</Text>
             <RecommendationSummary batchCode={item.batch_code} refreshKey={updatedAt?.getTime()} />
           </Pressable>

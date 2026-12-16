@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { FadeInView } from '../../components/FadeInView';
 import { colors, radii, spacing } from '../../constants/theme';
 import { getBatchAlertHistory } from '../../services/smokehouseApi';
 import type { BatchAlertHistory, FireRiskAlert } from '../../types/smokehouse';
+import { RiskPill } from '../smokehouse/DryingHighlight';
 import { useFireRiskAlerts } from './useFireRiskAlerts';
 
 const time = (iso: string | null) =>
@@ -24,27 +26,37 @@ export function FireRiskAlertsPanel({ batchCode }: { batchCode?: string }) {
 
   return (
     <View style={[styles.card, critical ? styles.cardCritical : alerts.length ? styles.cardWarning : null]}>
-      <Text style={styles.heading}>Fire-risk alerts</Text>
+      <View style={styles.rowBetween}>
+        <Text style={styles.panelHeading}>Fire-risk alerts</Text>
+        {alerts.length > 0 ? (
+          <View style={[styles.count, { backgroundColor: critical ? colors.critical : colors.warning }]}>
+            <Text style={[styles.countText, !critical && { color: colors.textPrimary }]}>{alerts.length} active</Text>
+          </View>
+        ) : null}
+      </View>
       <Text style={styles.disclaimer}>
-        Experimental fire-risk prediction (machine learning). It does not detect or confirm a fire and
-        does not replace a certified fire alarm.
+        Experimental prediction, not a fire alarm.
       </Text>
 
       {!overview && !state.error ? <Text style={styles.muted}>Checking alerts…</Text> : null}
       {state.error ? <Text style={styles.error}>{state.error}</Text> : null}
 
       {overview && alerts.length === 0 ? (
-        <Text style={styles.muted}>No active fire-risk alerts{batchCode ? ' for this batch' : ''}.</Text>
+        <Text style={styles.none}>No active fire-risk alerts{batchCode ? ' for this batch' : ''}</Text>
       ) : null}
 
       {alerts.map((alert) => (
-        <AlertRow
-          key={alert.alert_id}
-          alert={alert}
-          acknowledged={state.acknowledged.includes(alert.alert_id)}
-          onAcknowledge={() => void monitor.acknowledge(alert.alert_id)}
-        />
+        <FadeInView key={`${alert.alert_id}-${alert.level}`} distance={8}>
+          <AlertRow
+            alert={alert}
+            acknowledged={state.acknowledged.includes(alert.alert_id)}
+            onAcknowledge={() => void monitor.acknowledge(alert.alert_id)}
+          />
+        </FadeInView>
       ))}
+      {alerts.length > 0 ? (
+        <Text style={styles.footnote}>Alerts clear only when a newer prediction is Normal.</Text>
+      ) : null}
 
       {health.length > 0 ? <Text style={styles.subheading}>Monitoring problems</Text> : null}
       {health.map((item) => (
@@ -66,9 +78,13 @@ export function FireRiskAlertsPanel({ batchCode }: { batchCode?: string }) {
 
 function AlertRow({ alert, acknowledged, onAcknowledge }: { alert: FireRiskAlert; acknowledged: boolean; onAcknowledge: () => void }) {
   return (
-    <View style={[styles.alertRow, { borderLeftColor: levelColor(alert.level) }]}>
-      <Text style={[styles.alertLevel, { color: levelColor(alert.level) }]}>
-        {alert.level.toUpperCase()} · Layer {alert.layer_code}
+    <View style={[styles.alertBox, alert.level === 'Critical' ? styles.alertBoxCritical : styles.alertBoxWarning]}>
+      <View style={styles.rowBetween}>
+        <Text style={styles.alertLevel}>Layer {alert.layer_code}</Text>
+        <RiskPill level={alert.level} />
+      </View>
+      <Text style={styles.alertAction}>
+        {alert.level === 'Critical' ? 'Inspect the smokehouse in person now.' : 'Check the smokehouse in person soon.'}
       </Text>
       <Text style={styles.alertMeta}>
         Batch {alert.batch_code} · {alert.smokehouse_id}
@@ -78,14 +94,13 @@ function AlertRow({ alert, acknowledged, onAcknowledge }: { alert: FireRiskAlert
         {alert.peak_level !== alert.level ? ` · peak ${alert.peak_level}` : ''}
       </Text>
       <View style={styles.rowBetween}>
-        <Text style={styles.status}>{acknowledged ? 'Active · acknowledged on this device' : 'Active · not acknowledged'}</Text>
+        <Text style={styles.status}>{acknowledged ? 'Acknowledged' : 'Not acknowledged'}</Text>
         {!acknowledged ? (
           <Pressable accessibilityRole="button" onPress={onAcknowledge} style={styles.ackButton}>
             <Text style={styles.ackText}>Acknowledge</Text>
           </Pressable>
         ) : null}
       </View>
-      <Text style={styles.footnote}>Acknowledging does not clear the alert; a newer Normal prediction does.</Text>
     </View>
   );
 }
@@ -149,13 +164,21 @@ const styles = StyleSheet.create({
   error: { fontSize: 12, color: colors.critical, fontWeight: '600' },
   updated: { fontSize: 11, color: colors.textSecondary },
   alertRow: { borderLeftWidth: 4, paddingLeft: spacing.sm, gap: 2 },
-  alertLevel: { fontSize: 14, fontWeight: '800' },
+  alertBox: { borderRadius: radii.md, borderWidth: 1.5, padding: spacing.sm + 4, gap: 2 },
+  alertBoxCritical: { backgroundColor: '#FDECEA', borderColor: colors.critical },
+  alertBoxWarning: { backgroundColor: '#FFF6E0', borderColor: colors.warning },
+  alertLevel: { fontSize: 20, fontWeight: '800', color: colors.textPrimary },
+  alertAction: { fontSize: 14, fontWeight: '700', color: colors.textPrimary },
+  panelHeading: { fontSize: 18, fontWeight: '800', color: colors.textPrimary },
+  none: { fontSize: 15, fontWeight: '700', color: colors.primary },
+  count: { borderRadius: radii.pill, paddingHorizontal: spacing.sm, paddingVertical: 3 },
+  countText: { fontSize: 12, fontWeight: '800', color: colors.textOnPrimary },
   alertMeta: { fontSize: 13, fontWeight: '600', color: colors.textPrimary },
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm, marginTop: spacing.xs },
   status: { fontSize: 12, color: colors.textPrimary, flexShrink: 1 },
   ackButton: { borderWidth: 1.5, borderColor: colors.primary, borderRadius: radii.pill, paddingHorizontal: spacing.md, paddingVertical: 6 },
   ackText: { fontSize: 12, fontWeight: '700', color: colors.primary },
-  footnote: { fontSize: 10, color: colors.textSecondary },
+  footnote: { fontSize: 11, color: colors.textSecondary },
   healthRow: { gap: 2 },
   healthTitle: { fontSize: 13, fontWeight: '600', color: colors.warning },
 });
