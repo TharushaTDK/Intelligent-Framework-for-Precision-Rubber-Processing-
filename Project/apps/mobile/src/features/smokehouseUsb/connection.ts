@@ -429,10 +429,21 @@ export class Esp32UsbController {
       this.everConnected = true;
       this.statusMisses = 0;
       this.set({ phase: 'connected', device: checked.value, message: null });
+      if (checked.value.capabilities.includes('set_time')) await this.syncClock(epoch);
       void this.pollStatus(epoch);
       return;
     }
     this.fail(epoch, 'No reply from the Component 3 firmware. Check that it is installed and running.');
+  }
+
+  /**
+   * Corrects the ESP32's clock (used for its SD card log) from this phone.
+   * Best effort: app readings use the phone's time, so a failure here never
+   * breaks the connection; the status keeps reporting time_synced = false.
+   */
+  private async syncClock(epoch: number): Promise<void> {
+    if (epoch !== this.epoch) return;
+    await this.request('set_time', this.nextRequestId(), { unix_utc: Math.round(Date.now() / 1000) }, TIMING.statusTimeoutMs);
   }
 
   private async pollStatus(epoch: number): Promise<void> {

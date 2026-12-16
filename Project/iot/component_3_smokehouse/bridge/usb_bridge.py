@@ -12,7 +12,8 @@ Security:
   * the client must authenticate first with the session token
     (C3_BRIDGE_TOKEN, or a random one printed at start-up);
   * one client at a time; the COM port is opened exclusively;
-  * only read-only protocol-v1 commands are forwarded by default;
+  * only read-only protocol-v1 commands, and set_time (corrects the
+    ESP32's clock), are forwarded by default;
     set_wifi, set_server, set_token and exit_provisioning (Wi-Fi setup
     with a device credential) are forwarded only when the person at this
     laptop starts the bridge with --allow-provisioning;
@@ -54,7 +55,7 @@ READ_TIMEOUT_S = 0.2
 DEFAULT_WS_PORT = 8765
 LOOPBACK_HOST = "127.0.0.1"
 
-ALLOWED_COMMANDS = frozenset({"hello", "get_status", "get_capabilities", "get_sensor_status", "test_connection"})
+ALLOWED_COMMANDS = frozenset({"hello", "get_status", "get_capabilities", "get_sensor_status", "test_connection", "set_time"})
 PROVISIONING_COMMANDS = frozenset({"set_wifi", "set_server", "set_token", "exit_provisioning"})
 REQUEST_ID = re.compile(r"^[A-Za-z0-9-]{8,40}$")
 

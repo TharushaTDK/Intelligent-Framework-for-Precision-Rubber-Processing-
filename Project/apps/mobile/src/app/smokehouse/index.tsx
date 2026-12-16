@@ -15,6 +15,7 @@ import { PrimaryButton } from '../../components/PrimaryButton';
 import { SecondaryButton } from '../../components/SecondaryButton';
 import { colors, radii, spacing, typography } from '../../constants/theme';
 import { useSmokehouseFlow } from '../../features/smokehouse/SmokehouseFlowContext';
+import { BatchEstimate } from '../../features/smokehouse/DryingHighlight';
 import { RecommendationSummary } from '../../features/smokehouse/DryingRecommendations';
 import { AlertListenerCard } from '../../features/smokehouseAlerts/AlertListenerCard';
 import { FireRiskAlertsPanel } from '../../features/smokehouseAlerts/FireRiskAlertsPanel';
@@ -28,7 +29,6 @@ import type {
   SmokehouseDashboardBatch,
   SmokehouseDashboardResponse,
 } from '../../types/smokehouse';
-import { formatRemainingDrying } from '../../features/smokehouse/dryingTime';
 
 // Readings older than this are shown as stale for running batches.
 const STALE_AFTER_MINUTES = 20;
@@ -249,18 +249,10 @@ export default function SmokehouseDashboard() {
                   ) : null}
                   {item.latest_prediction ? (
                     <>
-                      <Row
-                        label="Est. remaining drying"
-                        value={`${formatRemainingDrying(item.latest_prediction.remaining_drying_time_hours).text} (${item.latest_prediction.layer_code})`}
-                      />
-                      {formatRemainingDrying(item.latest_prediction.remaining_drying_time_hours).note ? (
-                        <Text style={styles.mutedText}>
-                          {formatRemainingDrying(item.latest_prediction.remaining_drying_time_hours).note}
-                        </Text>
-                      ) : null}
-                      <Row
-                        label="Fire-risk (experimental)"
-                        value={item.latest_prediction.fire_risk_label}
+                      <BatchEstimate
+                        layerCode={item.latest_prediction.layer_code}
+                        hours={item.latest_prediction.remaining_drying_time_hours}
+                        risk={item.latest_prediction.fire_risk_label}
                       />
                       <RecommendationSummary batchCode={item.batch_code} refreshKey={updatedAt?.getTime()} />
                     </>

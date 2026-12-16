@@ -12,9 +12,11 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { FadeInView } from '../../components/FadeInView';
 import { SecondaryButton } from '../../components/SecondaryButton';
 import { colors, radii, spacing, typography } from '../../constants/theme';
 import { useSmokehouseFlow } from '../../features/smokehouse/SmokehouseFlowContext';
+import { DryingTimeHighlight, type LayerEstimate, RiskPill } from '../../features/smokehouse/DryingHighlight';
 import { DryingRecommendationsPanel } from '../../features/smokehouse/DryingRecommendations';
 import { AlertListenerCard } from '../../features/smokehouseAlerts/AlertListenerCard';
 import { FireRiskAlertHistory, FireRiskAlertsPanel } from '../../features/smokehouseAlerts/FireRiskAlertsPanel';
@@ -171,6 +173,17 @@ export default function LiveBatch() {
   const criticalLayers = flagged.filter((item) => item.label === 'Critical').map((item) => item.code);
   const warningLayers = flagged.filter((item) => item.label === 'Warning').map((item) => item.code);
 
+  const estimates: LayerEstimate[] = LAYER_META.map(({ code }) => {
+    const state = layers[code];
+    const data = state.kind === 'ready' ? state.data : null;
+    return {
+      code,
+      hours: data?.latest_prediction?.remaining_drying_time_hours ?? null,
+      risk: data?.latest_prediction?.fire_risk_label ?? null,
+      recordedAt: data?.latest_reading.recorded_at ?? null,
+    };
+  });
+
   const readingModeLabel =
     latestSources.length === 0
       ? 'No readings yet'
@@ -237,60 +250,20 @@ export default function LiveBatch() {
         {updatedAt ? (
           <Text style={styles.mutedText}>
             Updated {updatedAt.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}
-            {' · drying times are estimates, not guaranteed completion times'}
           </Text>
         ) : null}
 
-        <FireRiskAlertsPanel batchCode={batch.batch_code} />
-        {isActive ? <AlertListenerCard smokehouseId={batch.smokehouse_id} /> : null}
-
-        <View style={styles.card}>
-          <Row label="Smokehouse" value={batch.smokehouse_id} />
-          <Row label="Started" value={formatDateTime(batch.started_at)} />
-          <Row label="Status" value={isActive ? 'Running' : batch.status === 'completed' ? 'Completed' : 'Cancelled'} />
-          {batch.reading_mode ? (
-            <Row
-              label="Mode"
-              value={batch.reading_mode === 'automatic' ? 'Automatic (ESP32)' : 'Manual entry'}
-            />
-          ) : null}
-          {batch.measurement ? (
-            <Row
-              label="Volume"
-              value={`${batch.measurement.volume_m3.toFixed(2)} m³ (${
-                batch.measurement.verification_status === 'verified' ? 'verified' : 'unverified'
-              })`}
-            />
-          ) : null}
-          <Row label="Readings" value={readingModeLabel} />
-          <Row
-            label="Sensors"
-            value={
-              batch.monitoring_status === 'receiving_telemetry'
-                ? 'Receiving sensor readings'
-                : batch.monitoring_status === 'telemetry_stale'
-                  ? 'No recent sensor readings (over 30 min)'
-                  : latestSources.includes('iot')
-                ? 'Sensor readings received'
-                : batch.monitoring_status === 'awaiting_device'
-                  ? 'Waiting for a device'
-                  : batch.monitoring_status === 'device_assigned_unverified'
-                    ? 'Device assigned — not yet verified'
-                    : 'No sensor connected'
-            }
-          />
-          {batch.reading_mode === 'automatic' ? (
-            <>
-              {/* Two independent facts: server-side telemetry and the phone's USB link. */}
-              <Row
-                label="Remote monitoring"
-                value={remoteMonitoringStatus(batch.monitoring_status, batch.status).title}
-              />
-              <UsbConnectionRow />
-              <UsbRelayRows batchCode={batch.batch_code} />
-            </>
-          ) : null}
-        </View>
+        <FadeInView>
+          <FireRiskAlertsPanel batchCode={batch.batch_code} />
+        </FadeInView>
+        <FadeInView delay={80}>
+          <DryingTimeHighlight layers={estimates} active={isActive} />
+        </FadeInView>
+        {isActive ? (
+          <FadeInView delay={160}>
+            <AlertListenerCard smokehouseId={batch.smokehouse_id} />
+          </FadeInView>
+        ) : null}
 
         {isActive ? <DryingRecommendationsPanel batchCode={batch.batch_code} refreshKey={updatedAt?.getTime()} /> : null}
 
@@ -340,10 +313,10 @@ export default function LiveBatch() {
                           {formatRemainingDrying(state.data.latest_prediction.remaining_drying_time_hours).note}
                         </Text>
                       ) : null}
-                      <Row
-                        label="Fire-risk (experimental)"
-                        value={state.data.latest_prediction.fire_risk_label}
-                      />
+                      <View style={[styles.row, styles.riskRow]}>
+                        <Text style={styles.rowLabel}>Fire-risk (experimental)</Text>
+                        <RiskPill level={state.data.latest_prediction.fire_risk_label} />
+                      </View>
                     </>
                   ) : (
                     <Text style={styles.mutedText}>Collecting readings — prediction pending.</Text>
@@ -424,6 +397,57 @@ export default function LiveBatch() {
             fire-safety professional.
           </Text>
         </View>
+
+        <FadeInView delay={240}>
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>Batch details</Text>
+            <Row label="Smokehouse" value={batch.smokehouse_id} />
+            <Row label="Started" value={formatDateTime(batch.started_at)} />
+            <Row label="Status" value={isActive ? 'Running' : batch.status === 'completed' ? 'Completed' : 'Cancelled'} />
+            {batch.reading_mode ? (
+              <Row
+                label="Mode"
+                value={batch.reading_mode === 'automatic' ? 'Automatic (ESP32)' : 'Manual entry'}
+              />
+            ) : null}
+            {batch.measurement ? (
+              <Row
+                label="Volume"
+                value={`${batch.measurement.volume_m3.toFixed(2)} m³ (${
+                  batch.measurement.verification_status === 'verified' ? 'verified' : 'unverified'
+                })`}
+              />
+            ) : null}
+            <Row label="Readings" value={readingModeLabel} />
+            <Row
+              label="Sensors"
+              value={
+                batch.monitoring_status === 'receiving_telemetry'
+                  ? 'Receiving sensor readings'
+                  : batch.monitoring_status === 'telemetry_stale'
+                    ? 'No recent sensor readings (over 30 min)'
+                    : latestSources.includes('iot')
+                  ? 'Sensor readings received'
+                  : batch.monitoring_status === 'awaiting_device'
+                    ? 'Waiting for a device'
+                    : batch.monitoring_status === 'device_assigned_unverified'
+                      ? 'Device assigned — not yet verified'
+                      : 'No sensor connected'
+              }
+            />
+            {batch.reading_mode === 'automatic' ? (
+              <>
+                {/* Two independent facts: server-side telemetry and the phone's USB link. */}
+                <Row
+                  label="Remote monitoring"
+                  value={remoteMonitoringStatus(batch.monitoring_status, batch.status).title}
+                />
+                <UsbConnectionRow />
+                <UsbRelayRows batchCode={batch.batch_code} />
+              </>
+            ) : null}
+          </View>
+        </FadeInView>
 
         {actionError ? <Text style={styles.errorText}>{actionError}</Text> : null}
 
@@ -521,6 +545,7 @@ const styles = StyleSheet.create({
   },
   layerCode: { fontSize: 20, fontWeight: '800', color: colors.primary },
   row: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.md },
+  riskRow: { alignItems: 'center' },
   rowLabel: { fontSize: 13, color: colors.textSecondary },
   rowValue: {
     fontSize: 13,
