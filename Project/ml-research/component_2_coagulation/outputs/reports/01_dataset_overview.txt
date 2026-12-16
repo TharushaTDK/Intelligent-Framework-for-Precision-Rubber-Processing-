@@ -1,10 +1,10 @@
 LATEX COAGULATION DATASET OVERVIEW
 ========================================
 Rows: 2614
-Columns: 15
+Columns: 16
 Duplicate batch IDs: 52
 Duplicate complete rows: 0
-Total missing values: 2600
+Total missing values: 2620
 
 Column names and data types:
 Unnamed: 0                               int64
@@ -16,6 +16,7 @@ latex_temperature_C                        str
 drc                                        str
 latex_volume_L                             str
 water_amount_L                             str
+diluted_latex_density_g_cm3                str
 prepared_1pct_formic_acid_solution_mL      str
 coagulation_time_minutes                   str
 recorded_by                                str
@@ -24,9 +25,9 @@ tank_no                                    str
 remarks                                    str
 
 First five records:
- Unnamed: 0  entry_no    batch_id record_date metrolac_reading latex_temperature_C  drc latex_volume_L water_amount_L prepared_1pct_formic_acid_solution_mL coagulation_time_minutes recorded_by weather_note tank_no     remarks
-          0         1 BATCH_01741  2026-08-23              167                28.7  NaN            1.5            2.9                                   222                      205   Officer A       Cloudy      T3         NaN
-          1         2 BATCH_01036  2026-09-01              169                27.9 44.9            1.0            2.1                                   228                      110   Officer D       Cloudy      T3         NaN
-          2         3 BATCH_01524  2026-09-07              168                27.6  NaN            1.8            3.7                                   343                      135   Officer B       Cloudy      T1         NaN
-          3         4 BATCH_00641  2026-08-23              162                28.0 43.4            1.4            2.9                                   208                      246   Officer A       Cloudy      T1   rechecked
-          4         5 BATCH_00081  2026-09-07              171                28.4 44.8            1.5            3.1                                   270                      168   Officer C         Rain      T2 foam on top
+ Unnamed: 0  entry_no    batch_id record_date metrolac_reading latex_temperature_C  drc latex_volume_L water_amount_L diluted_latex_density_g_cm3 prepared_1pct_formic_acid_solution_mL coagulation_time_minutes recorded_by weather_note tank_no     remarks
+          0         1 BATCH_01741  2026-08-23              167                28.7  NaN            1.5            2.9                      0.9883                                   222                      204   Officer A       Cloudy      T3         NaN
+          1         2 BATCH_01036  2026-09-01              169                27.9 44.9            1.0            2.1                      0.9861                                   228                      156   Officer D       Cloudy      T3         NaN
+          2         3 BATCH_01524  2026-09-07              168                27.6  NaN            1.8            3.7                      0.9873                                   343                      165   Officer B       Cloudy      T1         NaN
+          3         4 BATCH_00641  2026-08-23              162                28.0 43.4            1.4            2.9                      0.9865                                   208                      224   Officer A       Cloudy      T1   rechecked
+          4         5 BATCH_00081  2026-09-07              171                28.4 44.8            1.5            3.1                      0.9879                                   270                      173   Officer C         Rain      T2 foam on top

@@ -17,6 +17,7 @@ from backend.app.schemas.coagulation import (
     CoagulationRecommendationCreate,
     CoagulationRecommendationResponse,
     CoagulationStatusUpdate,
+    CoagulationTimeRequest,
     LocationDrcRequest,
     LocationDrcResponse,
     RecommendationStatus,
@@ -159,11 +160,17 @@ def update_status(
 )
 def add_time(
     recommendation_id: int,
+    request: CoagulationTimeRequest,
     db: Session = Depends(get_db),
 ) -> CoagulationRecommendationResponse:
-    """Add the coagulation time to a batch that was first asked only for water and acid."""
+    """Farmer enters the density meter reading after adding the water, the batch gets its time."""
     try:
-        record = add_coagulation_time(db, recommendation_id)
+        record = add_coagulation_time(
+            db,
+            recommendation_id,
+            request.diluted_latex_density_g_cm3,
+            request.latex_temperature_C,
+        )
     except CoagulationServiceError as exc:
         raise _http_error(exc) from exc
     return to_response(record)
@@ -186,6 +193,7 @@ def location_drc(request: LocationDrcRequest) -> LocationDrcResponse:
         drc=estate.drc,
         drc_source=estate.source,
         observation_timestamp=estate.observation_timestamp,
+        temperature_c=estate.temperature_c,
     )
 
 
@@ -201,6 +209,8 @@ def predict_preview(request: CoagulationPreviewRequest) -> CoagulationPreviewRes
             drc=request.drc,
             latex_volume_L=request.latex_volume_L,
             include_time="coagulation_time" in request.outputs,
+            density=request.diluted_latex_density_g_cm3,
+            temperature=request.latex_temperature_C,
         )
     except CoagulationServiceError as exc:
         raise _http_error(exc) from exc
@@ -214,6 +224,8 @@ def predict_preview(request: CoagulationPreviewRequest) -> CoagulationPreviewRes
     return CoagulationPreviewResponse(
         drc=result.drc,
         latex_volume_L=result.latex_volume_L,
+        diluted_latex_density_g_cm3=request.diluted_latex_density_g_cm3,
+        latex_temperature_C=request.latex_temperature_C,
         water_acid=(
             WaterAcidResult(
                 water_amount_L=result.water_amount_L,

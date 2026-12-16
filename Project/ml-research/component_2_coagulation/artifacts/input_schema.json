@@ -3,28 +3,42 @@
     "type": "float",
     "min": 40.9,
     "max": 46.9,
-    "mean": 43.81611428571429,
+    "mean": 43.81038661281016,
     "median": 43.8
   },
   "latex_volume_L": {
     "type": "float",
     "min": 1.0,
     "max": 2.0,
-    "mean": 1.4949714285714284,
+    "mean": 1.5032890940565493,
     "median": 1.5
   },
   "water_amount_L": {
     "type": "float",
     "min": 1.8,
     "max": 4.4,
-    "mean": 3.0234285714285716,
+    "mean": 3.0372186959030585,
     "median": 3.0
   },
   "prepared_1pct_formic_acid_solution_mL": {
     "type": "float",
     "min": 102.0,
     "max": 507.0,
-    "mean": 230.66571428571427,
+    "mean": 230.98153491055973,
     "median": 224.0
+  },
+  "diluted_latex_density_g_cm3": {
+    "type": "float",
+    "min": 0.9827,
+    "max": 0.9905,
+    "mean": 0.9871406231967687,
+    "median": 0.9872
+  },
+  "latex_temperature_C": {
+    "type": "float",
+    "min": 26.8,
+    "max": 31.9,
+    "mean": 28.949682631275248,
+    "median": 28.9
   }
 }

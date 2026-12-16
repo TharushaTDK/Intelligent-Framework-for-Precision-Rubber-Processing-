@@ -20,6 +20,9 @@ TEST_LOCATION_ID = 1
 UNKNOWN_LOCATION_ID = 404
 BAD_DRC_LOCATION_ID = 500
 TEST_DRC = 43.8
+# density meter reading after the water and the weather temperature
+TEST_DENSITY = 0.9871
+TEST_TEMP = 28.5
 BASE = "/api/v1/coagulation"
 
 client = TestClient(app)
@@ -57,16 +60,17 @@ def estate_drc(monkeypatch):
             raise coagulation_drc_provider.EstateNotFoundError(str(location_id))
         if location_id == BAD_DRC_LOCATION_ID:
             return EstateDrc(estate_id=TEST_ESTATE_ID, drc=float("nan"), source="component_1")
-        return EstateDrc(estate_id=TEST_ESTATE_ID, drc=TEST_DRC, source="component_1")
+        return EstateDrc(estate_id=TEST_ESTATE_ID, drc=TEST_DRC, source="component_1", temperature_c=TEST_TEMP)
 
     monkeypatch.setattr(coagulation_drc_provider, "get_location_drc", fake)
 
 
-def create(outputs, location_id=TEST_LOCATION_ID, volume=1.6):
-    res = client.post(
-        f"{BASE}/recommendations",
-        json={"location_id": location_id, "latex_volume_L": volume, "outputs": outputs},
-    )
+def create(outputs, location_id=TEST_LOCATION_ID, volume=1.6, density=TEST_DENSITY):
+    body = {"location_id": location_id, "latex_volume_L": volume, "outputs": outputs}
+    # the time needs the density reading
+    if "coagulation_time" in outputs:
+        body["diluted_latex_density_g_cm3"] = density
+    res = client.post(f"{BASE}/recommendations", json=body)
     if res.status_code == 201:
         # backdate so tests can start timers in the past
         with SessionLocal() as db:
@@ -74,6 +78,20 @@ def create(outputs, location_id=TEST_LOCATION_ID, volume=1.6):
             row.created_at = datetime.now(timezone.utc) - timedelta(hours=48)
             db.commit()
     return res
+
+
+def preview(outputs, drc=TEST_DRC, volume=1.6, density=TEST_DENSITY, temp=TEST_TEMP):
+    body = {"drc": drc, "latex_volume_L": volume, "outputs": outputs}
+    if "coagulation_time" in outputs:
+        body.update(diluted_latex_density_g_cm3=density, latex_temperature_C=temp)
+    return client.post(f"{BASE}/predict-preview", json=body)
+
+
+def add_density(rec_id, density=TEST_DENSITY, **extra):
+    return client.post(
+        f"{BASE}/recommendations/{rec_id}/coagulation-time",
+        json={"diluted_latex_density_g_cm3": density, **extra},
+    )
 
 
 def test_water_acid_only(estate_drc):
@@ -87,7 +105,7 @@ def test_water_acid_only(estate_drc):
     assert body["water_acid"]["prepared_1pct_formic_acid_solution_mL"] > 0
     assert body["coagulation_time_hours"] is None
     assert body["coagulation_time_model_version"] is None
-    assert body["water_acid_model_version"] == "component2-water-acid-v2"
+    assert body["water_acid_model_version"] == "component2-water-acid-v3"
     assert body["status"] == "recommended"
 
 
@@ -98,17 +116,29 @@ def test_coagulation_time_only(estate_drc):
     assert body["outputs"] == ["coagulation_time"]
     assert body["water_acid"] is None
     assert body["coagulation_time_hours"] > 0
-    assert body["coagulation_time_model_version"] == "component2-coagulation-time-v2"
+    assert body["coagulation_time_model_version"] == "component2-coagulation-time-v3"
+    assert body["diluted_latex_density_g_cm3"] == TEST_DENSITY
+    assert body["latex_temperature_C"] == TEST_TEMP
+
+
+def test_time_without_density_reading_returns_422(estate_drc):
+    res = client.post(
+        f"{BASE}/recommendations",
+        json={"location_id": TEST_LOCATION_ID, "latex_volume_L": 1.6, "outputs": ["coagulation_time"]},
+    )
+    assert res.status_code == 422
+
+
+@pytest.mark.parametrize("density", [0.5, 1.5, 987.1])
+def test_impossible_density_returns_422(estate_drc, density):
+    assert create(["coagulation_time"], density=density).status_code == 422
 
 
 def test_both_outputs_match_preview(estate_drc):
     res = create(["water_acid", "coagulation_time"])
-    preview = client.post(
-        f"{BASE}/predict-preview",
-        json={"drc": TEST_DRC, "latex_volume_L": 1.6, "outputs": ["water_acid", "coagulation_time"]},
-    )
-    assert res.status_code == 201 and preview.status_code == 200
-    body, prev = res.json(), preview.json()
+    prev_res = preview(["water_acid", "coagulation_time"])
+    assert res.status_code == 201 and prev_res.status_code == 200
+    body, prev = res.json(), prev_res.json()
     for key, value in prev["water_acid"].items():
         assert body["water_acid"][key] == pytest.approx(value, rel=1e-12)
     assert body["coagulation_time_hours"] == pytest.approx(prev["coagulation_time_hours"], rel=1e-12)
@@ -144,7 +174,7 @@ def test_get_and_history(estate_drc):
 def test_out_of_range_input_is_flagged(estate_drc):
     body = create(["water_acid"], volume=500.0).json()
     assert body["outside_training_range"] is True
-    assert body["notes"]
+    assert body["notes"] == []
 
 
 def test_timer_flow(estate_drc):
@@ -223,21 +253,29 @@ def test_no_alerts_before_start(estate_drc):
     assert rec["alerts"] == [] and rec["next_alert_at"] is None
 
 
-def test_water_acid_only_batch_gets_alerts_when_started(estate_drc):
+def test_start_without_density_reading_returns_409(estate_drc):
+    rec = create(["water_acid"]).json()
+    res = client.patch(f"{BASE}/recommendations/{rec['id']}/status", json={"status": "in_progress"})
+    assert res.status_code == 409
+    assert "density" in res.json()["detail"]
+    assert client.get(f"{BASE}/recommendations/{rec['id']}").json()["status"] == "recommended"
+
+
+def test_water_acid_batch_gets_alerts_after_density_reading(estate_drc, monkeypatch):
+    # no stock check here, the farmer's real stock may be low
+    monkeypatch.setattr(coagulation_service, "_get_stock", lambda db, lock=False: None)
     rec = create(["water_acid"]).json()
     assert rec["coagulation_time_hours"] is None
 
+    assert add_density(rec["id"]).status_code == 200
     body = start_batch(rec["id"], datetime.now(timezone.utc))
-    preview = client.post(
-        f"{BASE}/predict-preview",
-        json={"drc": TEST_DRC, "latex_volume_L": 1.6, "outputs": ["coagulation_time"]},
-    ).json()
+    prev = preview(["coagulation_time"]).json()
 
-    # same time as the normal water/acid -> time chain for this batch
-    assert body["coagulation_time_hours"] == pytest.approx(preview["coagulation_time_hours"], rel=1e-9)
-    assert body["coagulation_time_model_version"] == "component2-coagulation-time-v2"
+    # same time as the normal water/acid -> density -> time chain for this batch
+    assert body["coagulation_time_hours"] == pytest.approx(prev["coagulation_time_hours"], rel=1e-9)
+    assert body["coagulation_time_model_version"] == "component2-coagulation-time-v3"
     assert body["alerts"] and body["next_alert_at"] is not None
-    assert body["outputs"] == ["water_acid"]
+    assert body["outputs"] == ["water_acid", "coagulation_time"]
 
 
 def test_alerts_stop_after_complete_or_cancel(estate_drc):
@@ -265,7 +303,7 @@ def test_two_estates_have_independent_alerts(monkeypatch):
     monkeypatch.setattr(
         coagulation_drc_provider,
         "get_location_drc",
-        lambda db, location_id: EstateDrc(*estates[location_id], "component_1"),
+        lambda db, location_id: EstateDrc(*estates[location_id], "component_1", temperature_c=TEST_TEMP),
     )
     now = datetime.now(timezone.utc)
     a = create(["coagulation_time"], location_id=11, volume=1.8).json()
@@ -352,7 +390,7 @@ def test_guidance_uses_this_batch_values(estate_drc):
         assert water["display_value"] == f"{water['value']:.1f} L"
         assert acid["display_value"] == f"{acid['value']:.0f} mL"
         assert acid["guidance"][-1] == "Do not confuse the prepared 1% solution with concentrated formic acid."
-        assert [len(water["guidance"]), len(acid["guidance"]), len(time["guidance"])] == [3, 4, 4]
+        assert [len(water["guidance"]), len(acid["guidance"]), len(time["guidance"])] == [3, 4, 5]
         assert [g["section"] for g in body["guidance"]] == [
             "1. Water recommendation",
             "2. Prepared 1% formic acid solution recommendation",
@@ -364,18 +402,15 @@ def test_guidance_uses_this_batch_values(estate_drc):
     assert small["guidance"][0]["guidance"][0] != large["guidance"][0]["guidance"][0]
 
 
-def test_time_guidance_added_when_water_acid_batch_starts(estate_drc):
+def test_time_guidance_added_after_density_reading(estate_drc):
     rec = create(["water_acid"]).json()
     assert [g["output"] for g in rec["guidance"]] == ["water", "acid"]
-    body = start_batch(rec["id"], datetime.now(timezone.utc))
+    body = add_density(rec["id"]).json()
     assert [g["output"] for g in body["guidance"]] == ["water", "acid", "coagulation_time"]
 
 
 def test_preview_includes_guidance():
-    res = client.post(
-        f"{BASE}/predict-preview",
-        json={"drc": 30.0, "latex_volume_L": 40.0, "outputs": ["coagulation_time"]},
-    ).json()
+    res = preview(["coagulation_time"], drc=30.0, volume=40.0).json()
     assert [g["output"] for g in res["guidance"]] == ["coagulation_time"]
     assert res["guidance"][0]["unit"] == "hours"
 
@@ -388,6 +423,20 @@ def test_preview_returns_only_requested_output():
     assert res.status_code == 200
     assert res.json()["coagulation_time_hours"] is None
     assert res.json()["water_acid"] is not None
+
+
+@pytest.mark.parametrize("missing", ["diluted_latex_density_g_cm3", "latex_temperature_C"])
+def test_preview_time_needs_density_and_temperature(missing):
+    body = {"drc": TEST_DRC, "latex_volume_L": 1.6, "outputs": ["coagulation_time"],
+            "diluted_latex_density_g_cm3": TEST_DENSITY, "latex_temperature_C": TEST_TEMP}
+    del body[missing]
+    assert client.post(f"{BASE}/predict-preview", json=body).status_code == 422
+
+
+def test_density_changes_the_time():
+    low = preview(["coagulation_time"], density=0.9840).json()["coagulation_time_hours"]
+    high = preview(["coagulation_time"], density=0.9895).json()["coagulation_time_hours"]
+    assert low != high
 
 
 # error handling
@@ -433,6 +482,8 @@ def test_saved_component_1_location_gives_the_drc():
         assert body["drc"] == 41.3
         assert body["drc_source"] == "component_1"
         assert body["estate_id"] == label
+        # the saved advisory's weather temperature is kept for the time model
+        assert body["latex_temperature_C"] == 27.5
     finally:
         with SessionLocal() as db:
             db.execute(delete(CoagulationRecommendation).where(CoagulationRecommendation.estate_id == label))
@@ -450,19 +501,29 @@ def test_unknown_saved_location_returns_404():
 def test_manual_drc_is_used_and_saved():
     res = client.post(
         f"{BASE}/recommendations",
-        json={"estate_id": TEST_ESTATE_ID, "drc": 30.0, "latex_volume_L": 40.0, "outputs": ["water_acid", "coagulation_time"]},
+        json={"estate_id": TEST_ESTATE_ID, "drc": 30.0, "latex_volume_L": 40.0, "outputs": ["water_acid", "coagulation_time"],
+              "diluted_latex_density_g_cm3": TEST_DENSITY, "latex_temperature_C": TEST_TEMP},
     )
     assert res.status_code == 201
     body = res.json()
     assert body["drc"] == 30.0
     assert body["drc_source"] == "manual"
 
-    preview = client.post(
-        f"{BASE}/predict-preview",
-        json={"drc": 30.0, "latex_volume_L": 40.0, "outputs": ["water_acid", "coagulation_time"]},
+    prev = preview(["water_acid", "coagulation_time"], drc=30.0, volume=40.0).json()
+    assert body["water_acid"] == pytest.approx(prev["water_acid"])
+    assert body["coagulation_time_hours"] == pytest.approx(prev["coagulation_time_hours"])
+
+
+def test_manual_drc_without_weather_needs_temperature():
+    # no Component 1 weather, so the temperature has to be typed in
+    rec = client.post(
+        f"{BASE}/recommendations",
+        json={"estate_id": TEST_ESTATE_ID, "drc": 43.0, "latex_volume_L": 1.5, "outputs": ["water_acid"]},
     ).json()
-    assert body["water_acid"] == pytest.approx(preview["water_acid"])
-    assert body["coagulation_time_hours"] == pytest.approx(preview["coagulation_time_hours"])
+    assert add_density(rec["id"]).status_code == 422
+    res = add_density(rec["id"], latex_temperature_C=TEST_TEMP)
+    assert res.status_code == 200
+    assert res.json()["latex_temperature_C"] == TEST_TEMP
 
 
 def test_manual_drc_overrides_component_1(estate_drc):
@@ -487,25 +548,53 @@ def test_add_time_to_water_acid_batch(estate_drc):
     rec = create(["water_acid"]).json()
     assert rec["coagulation_time_hours"] is None
 
-    res = client.post(f"{BASE}/recommendations/{rec['id']}/coagulation-time")
+    res = add_density(rec["id"])
     assert res.status_code == 200
     body = res.json()
     assert body["id"] == rec["id"]
     assert body["outputs"] == ["water_acid", "coagulation_time"]
+    assert body["diluted_latex_density_g_cm3"] == TEST_DENSITY
+    assert body["latex_temperature_C"] == TEST_TEMP
 
-    preview = client.post(
-        f"{BASE}/predict-preview",
-        json={"drc": TEST_DRC, "latex_volume_L": 1.6, "outputs": ["coagulation_time"]},
-    ).json()
-    assert body["coagulation_time_hours"] == pytest.approx(preview["coagulation_time_hours"])
+    prev = preview(["coagulation_time"]).json()
+    assert body["coagulation_time_hours"] == pytest.approx(prev["coagulation_time_hours"])
     assert [g["output"] for g in body["guidance"]] == ["water", "acid", "coagulation_time"]
+
+
+def test_new_density_reading_replaces_the_old_one(estate_drc):
+    rec_id = create(["water_acid"]).json()["id"]
+    first = add_density(rec_id, 0.9840).json()
+    second = add_density(rec_id, 0.9895).json()
+    assert second["diluted_latex_density_g_cm3"] == 0.9895
+    assert second["coagulation_time_hours"] == pytest.approx(
+        preview(["coagulation_time"], density=0.9895).json()["coagulation_time_hours"]
+    )
+    assert first["coagulation_time_hours"] != second["coagulation_time_hours"]
+
+
+def test_density_out_of_training_range_is_flagged(estate_drc):
+    rec_id = create(["water_acid"]).json()["id"]
+    body = add_density(rec_id, 1.02).json()
+    assert body["outside_training_range"] is True and body["notes"] == []
+
+
+@pytest.mark.parametrize("body", [{}, {"diluted_latex_density_g_cm3": 0.5}, {"diluted_latex_density_g_cm3": 0.98, "x": 1}])
+def test_bad_density_reading_returns_422(estate_drc, body):
+    rec_id = create(["water_acid"]).json()["id"]
+    assert client.post(f"{BASE}/recommendations/{rec_id}/coagulation-time", json=body).status_code == 422
 
 
 def test_add_time_to_closed_batch_returns_409(estate_drc):
     rec_id = create(["water_acid"]).json()["id"]
     client.patch(f"{BASE}/recommendations/{rec_id}/status", json={"status": "cancelled"})
-    assert client.post(f"{BASE}/recommendations/{rec_id}/coagulation-time").status_code == 409
-    assert client.post(f"{BASE}/recommendations/999999999/coagulation-time").status_code == 404
+    assert add_density(rec_id).status_code == 409
+    assert add_density(999999999).status_code == 404
+
+
+def test_density_after_timer_started_returns_409(estate_drc):
+    rec_id = create(["coagulation_time"]).json()["id"]
+    start_batch(rec_id, datetime.now(timezone.utc))
+    assert add_density(rec_id).status_code == 409
 
 
 def test_unknown_estate_returns_404(estate_drc):
@@ -629,6 +718,7 @@ def test_location_drc_uses_component_1_weather_and_model(map_drc):
     assert map_drc["point"] == (-89.5, -179.5)
     assert map_drc["request"].temperature_c == 27.5
     assert map_drc["request"].wind_speed_kmh == 3.1
+    assert body["temperature_c"] == 27.5
 
 
 def test_map_point_recommendation(map_drc):
@@ -639,6 +729,7 @@ def test_map_point_recommendation(map_drc):
             "observation_timestamp": "2026-10-20T12:00:00+05:30",
             "latex_volume_L": 1.6,
             "outputs": ["water_acid", "coagulation_time"],
+            "diluted_latex_density_g_cm3": TEST_DENSITY,
         },
     )
     assert res.status_code == 201
@@ -647,13 +738,12 @@ def test_map_point_recommendation(map_drc):
     assert body["drc_source"] == "component_1"
     assert body["estate_id"] == MAP_LABEL
     assert map_drc["when"] == datetime(2026, 10, 20, 6, 30, tzinfo=timezone.utc)
+    # the weather temperature at the pin goes into the time model
+    assert body["latex_temperature_C"] == 27.5
 
-    preview = client.post(
-        f"{BASE}/predict-preview",
-        json={"drc": TEST_DRC, "latex_volume_L": 1.6, "outputs": ["water_acid", "coagulation_time"]},
-    ).json()
-    assert body["water_acid"] == pytest.approx(preview["water_acid"])
-    assert body["coagulation_time_hours"] == pytest.approx(preview["coagulation_time_hours"])
+    prev = preview(["water_acid", "coagulation_time"], temp=27.5).json()
+    assert body["water_acid"] == pytest.approx(prev["water_acid"])
+    assert body["coagulation_time_hours"] == pytest.approx(prev["coagulation_time_hours"])
 
 
 def test_weather_unavailable_returns_503(monkeypatch):

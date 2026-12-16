@@ -119,8 +119,8 @@ export default function LatexHome() {
         <ActionTile
           icon="🎚"
           tint="water"
-          title="What-if"
-          caption="Slide the volume, see the amounts change"
+          title="Plan Your Batch"
+          caption="Try volume and density, see the amounts change"
           onPress={() => router.push('/latex/whatif')}
         />
         <ActionTile

@@ -8,9 +8,11 @@ unparseable_dates,record_date,172,REVIEW,Date values that could not be parsed.
 missing_or_non_numeric,drc,342,REVIEW,Includes blank values and values that cannot be converted to numbers.
 missing_or_non_numeric,latex_volume_L,70,REVIEW,Includes blank values and values that cannot be converted to numbers.
 missing_or_non_numeric,water_amount_L,58,REVIEW,Includes blank values and values that cannot be converted to numbers.
+missing_or_non_numeric,diluted_latex_density_g_cm3,45,REVIEW,Includes blank values and values that cannot be converted to numbers.
 missing_or_non_numeric,prepared_1pct_formic_acid_solution_mL,51,REVIEW,Includes blank values and values that cannot be converted to numbers.
 missing_or_non_numeric,coagulation_time_minutes,74,REVIEW,Includes blank values and values that cannot be converted to numbers.
 drc_outside_0_100,drc,0,PASS,DRC is a percentage and should be above 0 and up to 100.
+density_outside_0.95_1.05,diluted_latex_density_g_cm3,16,REVIEW,"Density meter reading in g/cm3, values near 1000 were probably written in kg/m3."
 non_positive_latex_volume,latex_volume_L,5,REVIEW,Latex batch volume should be positive.
 negative_values,water_amount_L,2,REVIEW,Negative target values need review.
 negative_values,prepared_1pct_formic_acid_solution_mL,0,PASS,Negative target values need review.

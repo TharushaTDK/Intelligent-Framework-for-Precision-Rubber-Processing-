@@ -29,7 +29,9 @@ export default function BatchGuide() {
   const prepSteps = steps.slice(0, -2);
   const afterSteps = steps.slice(-2);
   const doneCount = prepSteps.filter((step) => done[step.number]).length;
-  const ready = prepSteps.length > 0 && doneCount === prepSteps.length;
+  // the timer needs the time, and the time needs the density reading
+  const hasTime = batch?.coagulation_time_hours != null;
+  const ready = hasTime && prepSteps.length > 0 && doneCount === prepSteps.length;
 
   async function startTimer() {
     if (!batch || !ready) return;
@@ -72,6 +74,14 @@ export default function BatchGuide() {
       }
     >
       {!batch && !error ? <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.lg }} /> : null}
+
+      {batch && !hasTime ? (
+        <Banner
+          tone="warn"
+          title="Density reading needed"
+          text="Enter the density of the latex and water mixture on the batch page to get the coagulation time first."
+        />
+      ) : null}
 
       {batch ? (
         <Card>

@@ -891,6 +891,11 @@
 
         .slider-field input {
             width: 100%;
+            /* the text box padding left room for a unit, a slider needs the full width */
+            padding: 0;
+            border: none;
+            background: transparent;
+            box-shadow: none;
             accent-color: var(--accent);
         }
 
@@ -966,7 +971,7 @@
             <div class="step">2</div>
             <div>
                 <h2>Coagulation Time</h2>
-                <p>How long will this batch take to coagulate?</p>
+                <p>Want to see the coagulation time? Prepare the latex and water mixture, then enter its density.</p>
             </div>
         </div>
 
@@ -983,7 +988,15 @@
                         <span class="unit">L</span>
                     </div>
                 </div>
+                <div class="field">
+                    <label for="tDensity">Density meter reading</label>
+                    <div class="input-wrap">
+                        <input id="tDensity" type="number" min="0.9" max="1.1" step="0.0001" placeholder="e.g. 0.9871" required>
+                        <span class="unit">g/cm³</span>
+                    </div>
+                </div>
             </div>
+            <p class="hint">Add the recommended water to the latex, mix well, measure the mixture with the density meter. Add the acid only after this.</p>
             <p id="linkHint" class="hint"></p>
             <button type="submit">Predict coagulation time</button>
         </form>
@@ -1058,14 +1071,18 @@
         <div class="part-head">
             <div class="step">5</div>
             <div>
-                <h2>What-if</h2>
-                <p>Move the latex volume to see how the water, acid and time change for this location. Nothing is saved.</p>
+                <h2>Plan Your Batch</h2>
+                <p>Move the latex volume or the density reading to see how the water, acid and time change for this location. Nothing is saved.</p>
             </div>
         </div>
 
         <div class="slider-field">
             <label for="wiVolume">Latex volume <b id="wiVolumeText">1.5 L</b></label>
             <input id="wiVolume" type="range" min="1" max="2" step="0.1" value="1.5">
+        </div>
+        <div class="slider-field">
+            <label for="wiDensity">Density meter reading <b id="wiDensityText">0.9870 g/cm³</b></label>
+            <input id="wiDensity" type="range" min="0.983" max="0.9905" step="0.0005" value="0.987">
         </div>
         <div class="slider-field">
             <label>Dry rubber content (from the chosen location) <b id="wiDrcText">—</b></label>
@@ -1319,14 +1336,16 @@
         );
     });
 
-    function pointBody(volume, outputs) {
-        return {
+    function pointBody(volume, outputs, density) {
+        const body = {
             latitude: pin.latitude,
             longitude: pin.longitude,
             observation_timestamp: pin.observation_timestamp,
             latex_volume_L: Number(volume),
             outputs,
         };
+        if (density) body.diluted_latex_density_g_cm3 = Number(density);
+        return body;
     }
 
     // part 1
@@ -1377,6 +1396,7 @@
         e.preventDefault();
         const box = $("timeAnswer");
         const volume = $("tVolume").value;
+        const density = $("tDensity").value;
         if (!pin) {
             showError(box, "Choose the location on the map in part 1 first.");
             return;
@@ -1384,9 +1404,11 @@
         try {
             let data;
             if (currentBatch && sameInputs(currentBatch, volume)) {
-                data = await call(`${API}/recommendations/${currentBatch.id}/coagulation-time`, "POST");
+                data = await call(`${API}/recommendations/${currentBatch.id}/coagulation-time`, "POST", {
+                    diluted_latex_density_g_cm3: Number(density),
+                });
             } else {
-                data = await call(API + "/recommendations", "POST", pointBody(volume, ["coagulation_time"]));
+                data = await call(API + "/recommendations", "POST", pointBody(volume, ["coagulation_time"], density));
             }
             currentBatch = null;
             updateLinkHint();
@@ -1395,6 +1417,7 @@
             const tiles = make("div", null, "tiles");
             tiles.append(tile("time", "Predicted coagulation time", hoursText(data.coagulation_time_hours)));
             box.append(tiles);
+            box.append(make("p", `Density ${data.diluted_latex_density_g_cm3.toFixed(4)} g/cm³ · temperature ${data.latex_temperature_C.toFixed(1)} °C from the weather`, "hint"));
             addGuidance(box, data.guidance.filter(g => g.output === "coagulation_time"));
             box.append(make("p", `Batch #${data.id} is ready in the batch timers below.`, "hint"));
             const again = make("button", "Check another batch", "plain-btn");
@@ -1411,7 +1434,7 @@
     // clears both parts for the next latex batch, running timers stay below
     function resetForms() {
         // the pin stays, the next batch is usually from the same place
-        ["waVolume", "tVolume"].forEach(id => ($(id).value = ""));
+        ["waVolume", "tVolume", "tDensity"].forEach(id => ($(id).value = ""));
         $("waterAcidAnswer").replaceChildren();
         $("timeAnswer").replaceChildren();
         currentBatch = null;
@@ -1474,7 +1497,7 @@
     // same limits as the backend STAGES, so the live stage matches the saved one
     const STAGES = [
         { label: "Liquid", upTo: 0.25, description: "The acid is mixing in, the latex is still liquid. Keep the pan covered and still." },
-        { label: "Thickening", upTo: 0.6, description: "The latex is starting to thicken. Do not stir or move the pan." },
+        { label: "Thickening", upTo: 0.6, description: "The latex is starting to thicken. Do not mix or move the pan." },
         { label: "Setting", upTo: 1, description: "The coagulum is forming and getting firmer. Leave it undisturbed." },
         { label: "Ready to check", upTo: Infinity, description: "The expected time is reached. Check that the coagulum is firm before sheeting." },
     ];
@@ -1601,6 +1624,7 @@
         add("Latex volume", `${b.latex_volume_L} L`);
         add("Water", b.water_acid ? `${b.water_acid.water_amount_L.toFixed(1)} L` : "Not asked");
         add("1% formic acid solution", b.water_acid ? `${b.water_acid.prepared_1pct_formic_acid_solution_mL.toFixed(0)} mL` : "Not asked");
+        add("Density reading", b.diluted_latex_density_g_cm3 === null ? "Not entered" : `${b.diluted_latex_density_g_cm3.toFixed(4)} g/cm³`);
         add("Predicted time", b.coagulation_time_hours === null ? "Not asked" : hoursText(b.coagulation_time_hours));
         return facts;
     }
@@ -1837,7 +1861,7 @@
         saveStock("/acid-stock", "PUT", { stock_mL: Number($("stockInput").value) }, "stockInput");
     });
 
-    // what-if
+    // plan your batch
 
     let wiBase = null;
     let wiRequest = 0;
@@ -1851,8 +1875,10 @@
 
     async function runWhatIf() {
         const volume = Number($("wiVolume").value);
+        const density = Number($("wiDensity").value);
         $("wiVolumeText").textContent = `${volume.toFixed(1)} L`;
-        if (!$("wiDrc").value) {
+        $("wiDensityText").textContent = `${density.toFixed(4)} g/cm³`;
+        if (!$("wiDrc").value || !pin || pin.temperature_c === null) {
             $("wiAnswer").replaceChildren(make("p", "Choose the location on the map in part 1 first.", "hint"));
             return;
         }
@@ -1860,8 +1886,10 @@
         $("wiDrcText").textContent = `${drc.toFixed(1)} %`;
         const request = ++wiRequest;
         try {
+            // the temperature is the weather at the chosen point
             const data = await call(API + "/predict-preview", "POST", {
                 drc, latex_volume_L: volume, outputs: ["water_acid", "coagulation_time"],
+                diluted_latex_density_g_cm3: density, latex_temperature_C: pin.temperature_c,
             });
             if (request !== wiRequest) return;
             wiBase = wiBase || data;
@@ -1881,19 +1909,19 @@
                 make("li", "Acid " + wiChange(acid, wiBase.water_acid.prepared_1pct_formic_acid_solution_mL, v => v.toFixed(0) + " mL")),
                 make("li", "Time " + wiChange(hours, wiBase.coagulation_time_hours, shortHours)),
             );
-            box.replaceChildren(tiles, list, make("p", "More latex needs more water and acid, and takes longer to coagulate.", "hint"));
+            box.replaceChildren(tiles, list, make("p", "More latex needs more water and acid. The density reading changes only the time.", "hint"));
         } catch (err) {
             if (request === wiRequest) showError($("wiAnswer"), err.message);
         }
     }
 
     // wait until the slider stops before asking the models
-    $("wiVolume").addEventListener("input", () => {
+    ["wiVolume", "wiDensity"].forEach(id => $(id).addEventListener("input", () => {
         clearTimeout(wiTimer);
         wiTimer = setTimeout(runWhatIf, 300);
-    });
+    }));
 
-    // the what-if starts from the chosen point's DRC and the batch volume
+    // plan your batch starts from the chosen point's DRC and the batch volume
     function whatIfFrom(drc, volume) {
         $("wiDrc").value = drc.toFixed(1);
         if (volume) $("wiVolume").value = Math.min(Math.max(volume, 1), 2).toFixed(1);

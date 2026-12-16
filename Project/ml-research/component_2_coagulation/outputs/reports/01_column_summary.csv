@@ -8,8 +8,9 @@ latex_temperature_C,str,5,84
 drc,str,261,93
 latex_volume_L,str,3,27
 water_amount_L,str,3,52
+diluted_latex_density_g_cm3,str,20,98
 prepared_1pct_formic_acid_solution_mL,str,2,329
-coagulation_time_minutes,str,4,428
+coagulation_time_minutes,str,4,324
 recorded_by,str,268,5
 weather_note,str,387,5
 tank_no,str,182,4

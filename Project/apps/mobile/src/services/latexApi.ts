@@ -5,6 +5,7 @@ import type {
   CoagulationPreviewResponse,
   CoagulationRecommendationCreate,
   CoagulationRecommendationResponse,
+  CoagulationTimeRequest,
   LocationDrcResponse,
   RecommendationStatus,
 } from '../types/latex';
@@ -129,7 +130,7 @@ export function setAcidStock(stockMl: number): Promise<AcidStockResponse> {
   });
 }
 
-// what-if check, nothing is saved
+// plan your batch, nothing is saved
 export function previewRecommendation(payload: CoagulationPreviewRequest): Promise<CoagulationPreviewResponse> {
   return request<CoagulationPreviewResponse>('/predict-preview', {
     method: 'POST',
@@ -137,10 +138,14 @@ export function previewRecommendation(payload: CoagulationPreviewRequest): Promi
   });
 }
 
-// adds the time to a batch that was first asked only for water and acid
-export function addCoagulationTime(id: number): Promise<CoagulationRecommendationResponse> {
+// density reading after the water is mixed in, the backend then predicts the time
+export function addCoagulationTime(
+  id: number,
+  payload: CoagulationTimeRequest,
+): Promise<CoagulationRecommendationResponse> {
   return request<CoagulationRecommendationResponse>(`/recommendations/${id}/coagulation-time`, {
     method: 'POST',
+    body: JSON.stringify(payload),
   });
 }
 
