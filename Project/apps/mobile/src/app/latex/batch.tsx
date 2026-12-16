@@ -12,7 +12,7 @@ import { Banner, Card, LatexScreen } from '../../features/latex/ui';
 import { FieldMap } from '../../features/plantAdvisory/FieldMap';
 import { fromGps, fromMap, type FieldLocation } from '../../features/plantAdvisory/fieldLocation';
 import { createRecommendation, getLocationDrc, toReadableMessage } from '../../services/latexApi';
-import type { CoagulationOutput, LocationDrcResponse } from '../../types/latex';
+import type { LocationDrcResponse } from '../../types/latex';
 
 // latex volume range of the Component 2 training data
 const VOLUME_MIN = 1.0;
@@ -34,11 +34,6 @@ function inSriLanka(latitude: number, longitude: number): boolean {
 // GPS can hang indoors or on a cold start, so give up after a while
 const GPS_TIMEOUT_MS = 20000;
 
-const OUTPUT_OPTIONS: { key: string; label: string; caption: string; outputs: CoagulationOutput[] }[] = [
-  { key: 'water_acid', label: 'Water & Acid', caption: 'Water and 1% formic acid solution', outputs: ['water_acid'] },
-  { key: 'coagulation_time', label: 'Coagulation Time', caption: 'How long the batch takes', outputs: ['coagulation_time'] },
-  { key: 'both', label: 'Both', caption: 'All three values', outputs: ['water_acid', 'coagulation_time'] },
-];
 
 export default function NewBatch() {
   const [location, setLocation] = useState<FieldLocation | null>(null);
@@ -50,7 +45,6 @@ export default function NewBatch() {
   // only the latest location may set the DRC, a slow answer for an old pin is dropped
   const pickVersion = useRef(0);
   const [volume, setVolume] = useState('');
-  const [option, setOption] = useState('both');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -149,8 +143,6 @@ export default function NewBatch() {
       return;
     }
 
-    const selected = OUTPUT_OPTIONS.find((item) => item.key === option) ?? OUTPUT_OPTIONS[2];
-
     setSubmitError(null);
     setLoading(true);
 
@@ -160,7 +152,8 @@ export default function NewBatch() {
         longitude: locationDrc.longitude,
         observation_timestamp: locationDrc.observation_timestamp,
         latex_volume_L: Number(volume),
-        outputs: selected.outputs,
+        // the time comes later, after the density reading of the mixture
+        outputs: ['water_acid'],
       });
       router.push({ pathname: '/latex/result', params: { id: String(batch.id) } });
     } catch (error) {
@@ -236,43 +229,17 @@ export default function NewBatch() {
           ) : null}
         </Card>
 
-        <Card>
-          <View style={styles.cardHead}>
-            <Text style={styles.cardNumber}>3</Text>
-            <Text style={styles.cardTitle}>What do you need?</Text>
-          </View>
-          {OUTPUT_OPTIONS.map((item) => {
-            const selected = item.key === option;
-            return (
-              <Pressable
-                key={item.key}
-                accessibilityRole="radio"
-                accessibilityState={{ selected }}
-                onPress={() => setOption(item.key)}
-                style={[styles.option, selected && styles.optionSelected]}
-              >
-                <View style={[styles.radio, selected && styles.radioSelected]}>
-                  {selected ? <View style={styles.radioDot} /> : null}
-                </View>
-                <View style={styles.optionText}>
-                  <Text style={styles.optionLabel}>{item.label}</Text>
-                  <Text style={styles.optionCaption}>{item.caption}</Text>
-                </View>
-              </Pressable>
-            );
-          })}
-        </Card>
 
         {submitError ? <Banner tone="danger" text={submitError} /> : null}
 
         {loading ? (
           <View style={styles.loadingRow}>
             <ActivityIndicator color={colors.primary} />
-            <Text style={styles.loadingText}>Getting the recommendation...</Text>
+            <Text style={styles.loadingText}>Getting the water and acid...</Text>
           </View>
         ) : (
           <PrimaryButton
-            label="Get Recommendation"
+            label="Get Water & Acid"
             onPress={() => {
               if (!drcLoading) {
                 handleSubmit();

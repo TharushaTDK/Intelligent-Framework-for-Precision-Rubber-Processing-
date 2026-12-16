@@ -4,7 +4,8 @@ Usage:
     python predict.py sample_input.csv
 
 The input needs drc and latex_volume_L. Model 1 fills in water and acid,
-then model 2 uses those to estimate coagulation time. If the CSV already has
+then model 2 uses those with the density meter reading (diluted_latex_density_g_cm3)
+and latex_temperature_C to estimate coagulation time. If the CSV already has
 water_amount_L and prepared_1pct_formic_acid_solution_mL, those values are
 used for model 2 instead.
 """
@@ -34,12 +35,13 @@ def predict(df):
         "drc":out["drc"],"latex_volume_L":out["latex_volume_L"],
         "water_amount_L":out.get("water_amount_L",out["recommended_water_amount_L"]),
         "prepared_1pct_formic_acid_solution_mL":out.get("prepared_1pct_formic_acid_solution_mL",out["recommended_1pct_formic_acid_mL"]),
+        "diluted_latex_density_g_cm3":out["diluted_latex_density_g_cm3"],"latex_temperature_C":out["latex_temperature_C"],
     })
     out["predicted_coagulation_time_minutes"]=coag_time.predict(time_in)
     out["predicted_coagulation_time"]=out["predicted_coagulation_time_minutes"].map(hours_minutes)
     # flag rows outside the training range, predictions there are less trustworthy
     outside=pd.Series(False,index=out.index)
-    for col in ["drc","latex_volume_L"]:
+    for col in ["drc","latex_volume_L","diluted_latex_density_g_cm3","latex_temperature_C"]:
         outside|=(out[col]<schema[col]["min"])|(out[col]>schema[col]["max"])
     out["outside_training_range"]=outside
     return out

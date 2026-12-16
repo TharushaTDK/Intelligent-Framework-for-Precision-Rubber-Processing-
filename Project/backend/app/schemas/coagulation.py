@@ -29,12 +29,29 @@ class _CoagulationInput(BaseModel):
         return value
 
 
+class _DensityReading(BaseModel):
+    diluted_latex_density_g_cm3: float | None = Field(
+        default=None,
+        ge=0.9,
+        le=1.1,
+        allow_inf_nan=False,
+        description="Density meter reading in g/cm3, taken after the water is added and before the acid.",
+    )
+    latex_temperature_C: float | None = Field(
+        default=None,
+        ge=0,
+        le=50,
+        allow_inf_nan=False,
+        description="Temperature in C. Leave empty to use the Component 1 weather temperature.",
+    )
+
+
 class _MapPoint(BaseModel):
     latitude: float | None = Field(default=None, ge=-90, le=90, allow_inf_nan=False)
     longitude: float | None = Field(default=None, ge=-180, le=180, allow_inf_nan=False)
 
 
-class CoagulationRecommendationCreate(_CoagulationInput, _MapPoint):
+class CoagulationRecommendationCreate(_CoagulationInput, _MapPoint, _DensityReading):
     location_id: int | None = Field(
         default=None,
         ge=1,
@@ -80,6 +97,8 @@ class CoagulationRecommendationCreate(_CoagulationInput, _MapPoint):
         has_location = self.location_id is not None or self.latitude is not None
         if not has_location and (self.estate_id is None or self.drc is None):
             raise ValueError("Pick a map point or location_id, or give estate_id and drc for a manual DRC.")
+        if "coagulation_time" in self.outputs and self.diluted_latex_density_g_cm3 is None:
+            raise ValueError("Enter the density meter reading to get the coagulation time.")
         return self
 
 
@@ -97,11 +116,32 @@ class LocationDrcResponse(BaseModel):
     drc: float
     drc_source: str
     observation_timestamp: datetime
+    temperature_c: float | None = None
 
 
-class CoagulationPreviewRequest(_CoagulationInput):
+class CoagulationPreviewRequest(_CoagulationInput, _DensityReading):
     # preview takes DRC directly so the models can be checked without Component 1
     drc: float = Field(gt=0, le=100, allow_inf_nan=False, description="Dry rubber content in %.")
+
+    @model_validator(mode="after")
+    def _time_needs_reading(self) -> "CoagulationPreviewRequest":
+        # no weather here, so the temperature has to be given too
+        if "coagulation_time" in self.outputs and (
+            self.diluted_latex_density_g_cm3 is None or self.latex_temperature_C is None
+        ):
+            raise ValueError("The coagulation time needs diluted_latex_density_g_cm3 and latex_temperature_C.")
+        return self
+
+
+class CoagulationTimeRequest(_DensityReading):
+    model_config = ConfigDict(extra="forbid")
+
+    diluted_latex_density_g_cm3: float = Field(
+        ge=0.9,
+        le=1.1,
+        allow_inf_nan=False,
+        description="Density meter reading in g/cm3, taken after the water is added and before the acid.",
+    )
 
 
 class WaterAcidResult(BaseModel):
@@ -123,6 +163,8 @@ class CoagulationGuidance(BaseModel):
 class CoagulationPreviewResponse(BaseModel):
     drc: float
     latex_volume_L: float
+    diluted_latex_density_g_cm3: float | None = None
+    latex_temperature_C: float | None = None
     water_acid: WaterAcidResult | None = None
     coagulation_time_hours: float | None = Field(default=None, allow_inf_nan=False)
     outside_training_range: bool
@@ -189,6 +231,8 @@ class CoagulationRecommendationResponse(BaseModel):
     latex_volume_L: float
     drc: float
     drc_source: str
+    diluted_latex_density_g_cm3: float | None = None
+    latex_temperature_C: float | None = None
     outputs: list[CoagulationOutput]
     water_acid: WaterAcidResult | None = None
     coagulation_time_hours: float | None = None

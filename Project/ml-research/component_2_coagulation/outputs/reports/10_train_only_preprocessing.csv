@@ -1,3 +1,7 @@
 feature,imputation_median
 drc,43.8
 latex_volume_L,1.5
+water_amount_L,3.0
+prepared_1pct_formic_acid_solution_mL,224.0
+diluted_latex_density_g_cm3,0.9872
+latex_temperature_C,28.9

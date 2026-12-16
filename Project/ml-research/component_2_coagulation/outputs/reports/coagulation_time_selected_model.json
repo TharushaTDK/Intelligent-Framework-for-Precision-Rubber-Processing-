@@ -1,5 +1,5 @@
 {
-  "selected_algorithm": "RandomForest",
+  "selected_algorithm": "XGBoost",
   "target": "coagulation_time_minutes",
-  "cv_mae": -18.086906993998067
+  "cv_mae": -9.455338287353516
 }

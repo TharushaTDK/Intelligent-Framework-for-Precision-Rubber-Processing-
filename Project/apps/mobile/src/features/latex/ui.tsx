@@ -27,7 +27,7 @@ export const tints = {
 // same limits as the backend STAGES, so the live stage matches the saved one
 export const STAGES: { key: StageKey; label: string; upTo: number; description: string }[] = [
   { key: 'liquid', label: 'Liquid', upTo: 0.25, description: 'The acid is mixing in, the latex is still liquid. Keep the pan covered and still.' },
-  { key: 'thickening', label: 'Thickening', upTo: 0.6, description: 'The latex is starting to thicken. Do not stir or move the pan.' },
+  { key: 'thickening', label: 'Thickening', upTo: 0.6, description: 'The latex is starting to thicken. Do not mix or move the pan.' },
   { key: 'setting', label: 'Setting', upTo: 1, description: 'The coagulum is forming and getting firmer. Leave it undisturbed.' },
   { key: 'firm', label: 'Ready to check', upTo: Infinity, description: 'The expected time is reached. Check that the coagulum is firm before sheeting.' },
 ];
@@ -252,10 +252,14 @@ export function ValueSlider({ value, min, max, step, onChange, format, color = c
   const latest = useRef(onChange);
   latest.current = onChange;
 
+  // round to the step's own decimals, 0.1 L needs 1 and 0.0005 g/cm3 needs 4
+  const decimals = (String(step).split('.')[1] ?? '').length;
+  const tidy = (v: number) => Number(Math.min(Math.max(v, min), max).toFixed(decimals));
+
   const snap = (x: number) => {
     const share = Math.min(Math.max(x / width.current, 0), 1);
     const raw = min + share * (max - min);
-    return Math.round(Math.round(raw / step) * step * 100) / 100;
+    return tidy(min + Math.round((raw - min) / step) * step);
   };
 
   const responder = useRef(
@@ -271,7 +275,7 @@ export function ValueSlider({ value, min, max, step, onChange, format, color = c
   ).current;
 
   const share = (value - min) / (max - min);
-  const nudge = (dir: number) => onChange(Math.min(Math.max(Math.round((value + dir * step) * 100) / 100, min), max));
+  const nudge = (dir: number) => onChange(tidy(value + dir * step));
 
   return (
     <View style={styles.slider}>

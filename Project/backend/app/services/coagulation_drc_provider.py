@@ -36,6 +36,8 @@ class EstateDrc:
     drc: float
     source: str
     observation_timestamp: datetime | None = None
+    # air temperature from the same weather snapshot, used by the coagulation time model
+    temperature_c: float | None = None
 
 
 def location_label(latitude: float, longitude: float) -> str:
@@ -59,6 +61,7 @@ def get_location_drc(db: Session, location_id: int) -> EstateDrc:
         drc=record.predicted_latex_drc_pct,
         source="component_1",
         observation_timestamp=record.observation_timestamp,
+        temperature_c=record.temperature_c,
     )
 
 
@@ -97,4 +100,5 @@ def get_point_drc(
         drc=result.predicted_latex_drc_pct,
         source="component_1",
         observation_timestamp=weather.observation_timestamp,
+        temperature_c=weather.temperature_c,
     )

@@ -1,18 +1,18 @@
 {
   "component": "Component 2 - latex coagulation",
-  "exported_on": "2026-10-20",
+  "exported_on": "2026-12-01",
   "environment": {
     "python": "3.13.5",
-    "scikit-learn": "1.7.2",
+    "scikit-learn": "1.9.1",
     "pandas": "3.0.6",
-    "numpy": "2.3.3",
-    "joblib": "1.5.2"
+    "numpy": "2.5.3",
+    "joblib": "1.6.0"
   },
   "data": {
-    "train_rows": 1750,
-    "validation_rows": 375,
-    "test_rows": 375,
-    "train_file_sha256": "f0d9ccd9906880b9fd332a2465bbeffe08b3d417b4d982d6fe381276132f09bd"
+    "train_rows": 1733,
+    "validation_rows": 371,
+    "test_rows": 372,
+    "train_file_sha256": "a8935db1f6325143ce237e464c5d3dbe8c56198159d05f64bc4ffdf69a212d21"
   },
   "models": {
     "model_1_water_acid_best.joblib": {
@@ -26,62 +26,64 @@
         "water_amount_L",
         "prepared_1pct_formic_acid_solution_mL"
       ],
-      "cv_mae_train_5fold": 3.1074438095092773,
-      "file_sha256": "74cf28019641a8edd92748a6128a3a138eea7c10d66bd39f0fef3284b8ff313e",
+      "cv_mae_train_5fold": 3.045699119567871,
+      "file_sha256": "891fe1afc0f5c6be6231a4b9893d7d7ddd5ba4c151965384b71369e0be79c542",
       "metrics": {
         "validation": {
           "water_amount_L": {
-            "MAE": 0.07277453009287516,
-            "RMSE": 0.09322822920741412,
-            "R2": 0.9794800971234566
+            "MAE": 0.07623658649362322,
+            "RMSE": 0.09691807287000084,
+            "R2": 0.9765622743814162
           },
           "prepared_1pct_formic_acid_solution_mL": {
-            "MAE": 6.806209087371826,
-            "RMSE": 8.574684550986454,
-            "R2": 0.9756267070770264
+            "MAE": 5.80648136138916,
+            "RMSE": 7.45936742110201,
+            "R2": 0.981085479259491
           }
         },
         "test": {
           "water_amount_L": {
-            "MAE": 0.0757967846552531,
-            "RMSE": 0.09580856857056236,
-            "R2": 0.9787940185849723
+            "MAE": 0.07605897034368209,
+            "RMSE": 0.09607950349153967,
+            "R2": 0.9788226202872262
           },
           "prepared_1pct_formic_acid_solution_mL": {
-            "MAE": 5.543846130371094,
-            "RMSE": 7.1665870602940025,
-            "R2": 0.9825156927108765
+            "MAE": 6.405307769775391,
+            "RMSE": 8.34604478918289,
+            "R2": 0.97544264793396
           }
         }
       }
     },
     "model_2_coagulation_time_best.joblib": {
       "description": "Coagulation time prediction",
-      "algorithm": "RandomForest",
+      "algorithm": "XGBoost",
       "input_features": [
         "drc",
         "latex_volume_L",
         "water_amount_L",
-        "prepared_1pct_formic_acid_solution_mL"
+        "prepared_1pct_formic_acid_solution_mL",
+        "diluted_latex_density_g_cm3",
+        "latex_temperature_C"
       ],
       "targets": [
         "coagulation_time_minutes"
       ],
-      "cv_mae_train_5fold": 18.086906993998067,
-      "file_sha256": "d968c3c36b10474bf7fc3a1f53c7620a6c3e759bb9858a8a8010f52e62d87cb5",
+      "cv_mae_train_5fold": 9.455338287353516,
+      "file_sha256": "33d183609911fee094c8910f001342ce41e09f2b974c286197a5b9b6e4d2c9e6",
       "metrics": {
         "validation": {
           "coagulation_time_minutes": {
-            "MAE": 19.812800216302218,
-            "RMSE": 26.54922175768199,
-            "R2": 0.8703323252040689
+            "MAE": 9.140569686889648,
+            "RMSE": 11.6501940011174,
+            "R2": 0.9347679615020752
           }
         },
         "test": {
           "coagulation_time_minutes": {
-            "MAE": 17.8673574021904,
-            "RMSE": 23.934227387602974,
-            "R2": 0.9233838302847716
+            "MAE": 9.305000305175781,
+            "RMSE": 12.600770569505363,
+            "R2": 0.9342682957649231
           }
         }
       }

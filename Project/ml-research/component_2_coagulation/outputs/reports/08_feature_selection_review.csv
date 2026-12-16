@@ -1,3 +1,5 @@
-feature,decision
-drc,retain for baseline comparison
-latex_volume_L,retain for baseline comparison
+feature,used_by,decision
+drc,model 1 and 2,retain
+latex_volume_L,model 1 and 2,retain
+diluted_latex_density_g_cm3,model 2,retain
+latex_temperature_C,model 2,retain

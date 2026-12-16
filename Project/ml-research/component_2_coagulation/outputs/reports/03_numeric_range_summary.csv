@@ -2,5 +2,6 @@ column,valid_count,unique_values,minimum,maximum,mean,median,iqr_lower_screening
 drc,2272,58,40.9,46.8,43.79634683098592,43.8,41.400000000000006,46.19999999999999,20,Review flagged values; do not delete automatically.
 latex_volume_L,2544,13,-1.5,2.0,1.4943396226415095,1.5,0.2999999999999998,2.7,5,Review flagged values; do not delete automatically.
 water_amount_L,2556,28,-3.0,4.4,3.0271909233176837,3.0,0.8499999999999999,5.25,2,Review flagged values; do not delete automatically.
+diluted_latex_density_g_cm3,2569,79,-0.9871,988.8,5.5958400544959135,0.9872,0.98455,0.9897499999999999,38,Review flagged values; do not delete automatically.
 prepared_1pct_formic_acid_solution_mL,2563,283,0.0,507.0,230.18376902067888,224.0,73.5,381.5,30,Review flagged values; do not delete automatically.
-coagulation_time_minutes,2540,368,-220.0,782.0,212.11377952755905,198.0,10.875,399.875,72,Review flagged values; do not delete automatically.
+coagulation_time_minutes,2540,259,-220.0,416.0,206.46220472440945,202.0,77.5,329.5,47,Review flagged values; do not delete automatically.

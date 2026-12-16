@@ -53,8 +53,11 @@ BATCH_01156,duplicate row
 BATCH_01320,duplicate row
 BATCH_02537,missing or unreadable value
 BATCH_02520,missing or unreadable value
+BATCH_00557,missing or unreadable value
 BATCH_02535,missing or unreadable value
 BATCH_02505,missing or unreadable value
+BATCH_00280,missing or unreadable value
+BATCH_01588,missing or unreadable value
 BATCH_02506,missing or unreadable value
 BATCH_02532,missing or unreadable value
 BATCH_02543,missing or unreadable value
@@ -62,19 +65,32 @@ BATCH_02517,missing or unreadable value
 BATCH_02515,missing or unreadable value
 BATCH_02511,missing or unreadable value
 BATCH_02528,missing or unreadable value
+BATCH_01291,missing or unreadable value
+BATCH_02219,missing or unreadable value
+BATCH_00152,missing or unreadable value
 BATCH_02503,missing or unreadable value
 BATCH_02524,missing or unreadable value
 BATCH_02540,missing or unreadable value
+BATCH_01008,missing or unreadable value
 BATCH_02502,missing or unreadable value
 BATCH_02522,missing or unreadable value
 BATCH_02516,missing or unreadable value
+BATCH_00108,missing or unreadable value
+BATCH_01369,missing or unreadable value
 BATCH_02538,missing or unreadable value
 BATCH_02507,missing or unreadable value
+BATCH_02342,missing or unreadable value
 BATCH_02504,missing or unreadable value
 BATCH_02529,missing or unreadable value
 BATCH_02526,missing or unreadable value
+BATCH_01798,missing or unreadable value
 BATCH_02541,missing or unreadable value
+BATCH_00313,missing or unreadable value
+BATCH_01456,missing or unreadable value
+BATCH_01621,missing or unreadable value
+BATCH_01012,missing or unreadable value
 BATCH_02539,missing or unreadable value
+BATCH_00955,missing or unreadable value
 BATCH_02512,missing or unreadable value
 BATCH_02523,missing or unreadable value
 BATCH_02534,missing or unreadable value
@@ -82,7 +98,9 @@ BATCH_02525,missing or unreadable value
 BATCH_02510,missing or unreadable value
 BATCH_02519,missing or unreadable value
 BATCH_02513,missing or unreadable value
+BATCH_00393,missing or unreadable value
 BATCH_02509,missing or unreadable value
+BATCH_01882,missing or unreadable value
 BATCH_02533,missing or unreadable value
 BATCH_02518,missing or unreadable value
 BATCH_02536,missing or unreadable value
@@ -91,21 +109,27 @@ BATCH_02508,missing or unreadable value
 BATCH_02527,missing or unreadable value
 BATCH_02530,missing or unreadable value
 BATCH_02542,missing or unreadable value
+BATCH_00016,missing or unreadable value
 BATCH_02531,missing or unreadable value
 BATCH_02514,missing or unreadable value
 BATCH_02501,missing or unreadable value
+BATCH_01308,missing or unreadable value
 BATCH_02555,latex volume must be positive
 BATCH_02562,latex volume must be positive
 BATCH_02559,coagulation time must be positive
 BATCH_02554,latex volume must be positive
 BATCH_02548,water amount cannot be negative
+BATCH_01343,density must be within 0.95-1.05 g/cm3
+BATCH_02037,density must be within 0.95-1.05 g/cm3
 BATCH_02561,temperature must be within the chart range 15-35 C
 BATCH_02545,temperature must be within the chart range 15-35 C
 BATCH_02552,metrolac reading must be positive
 BATCH_02556,water amount cannot be negative
+BATCH_01733,density must be within 0.95-1.05 g/cm3
 BATCH_02558,coagulation time must be positive
 BATCH_02546,latex volume must be positive
 BATCH_02544,metrolac reading must be positive
+BATCH_01400,density must be within 0.95-1.05 g/cm3
 BATCH_02551,coagulation time must be positive
 BATCH_02560,metrolac reading must be positive
 BATCH_02557,acid solution amount must be positive

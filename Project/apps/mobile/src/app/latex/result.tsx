@@ -2,13 +2,18 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
+import { FormField } from '../../components/FormField';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { SecondaryButton } from '../../components/SecondaryButton';
 import { colors, spacing } from '../../constants/theme';
-import { BatchSummaryCard, formatAcid } from '../../features/latex/BatchSummaryCard';
-import { Banner, LatexScreen } from '../../features/latex/ui';
+import { BatchSummaryCard, formatAcid, formatWater } from '../../features/latex/BatchSummaryCard';
+import { Banner, Card, LatexScreen } from '../../features/latex/ui';
 import { addCoagulationTime, getAcidStock, getRecommendation, toReadableMessage } from '../../services/latexApi';
 import type { AcidStockResponse, CoagulationRecommendationResponse } from '../../types/latex';
+
+// same limits as the backend, anything outside is a wrong entry
+const DENSITY_MIN = 0.9;
+const DENSITY_MAX = 1.1;
 
 export default function BatchResult() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -18,6 +23,8 @@ export default function BatchResult() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [addingTime, setAddingTime] = useState(false);
+  const [density, setDensity] = useState('');
+  const [densityError, setDensityError] = useState<string | undefined>();
 
   useEffect(() => {
     getRecommendation(Number(id))
@@ -31,10 +38,16 @@ export default function BatchResult() {
 
   async function handleAddTime() {
     if (!batch) return;
+    const value = Number(density);
+    if (!density.trim() || !Number.isFinite(value) || value < DENSITY_MIN || value > DENSITY_MAX) {
+      setDensityError('Enter the density meter reading in g/cm³, for example 0.9871.');
+      return;
+    }
+    setDensityError(undefined);
     setAddingTime(true);
     setError(null);
     try {
-      setBatch(await addCoagulationTime(batch.id));
+      setBatch(await addCoagulationTime(batch.id, { diluted_latex_density_g_cm3: value }));
     } catch (err) {
       setError(toReadableMessage(err));
     } finally {
@@ -51,7 +64,7 @@ export default function BatchResult() {
       title="Recommendation"
       subtitle="Saved as a batch. Follow the guide to prepare it and start the timer."
       footer={
-        batch && batch.status === 'recommended' ? (
+        batch && batch.status === 'recommended' && batch.coagulation_time_hours !== null ? (
           <PrimaryButton
             label="Start Step-by-Step Guide  ›"
             onPress={() => router.push({ pathname: '/latex/guide', params: { id: String(batch.id) } })}
@@ -67,10 +80,6 @@ export default function BatchResult() {
       ) : null}
 
       {batch ? <BatchSummaryCard batch={batch} /> : null}
-
-      {batch?.outside_training_range ? (
-        <Banner tone="warn" title="Outside the trained range" text={batch.notes.join(' ')} />
-      ) : null}
 
       {shortOfAcid ? (
         <Banner
@@ -88,26 +97,53 @@ export default function BatchResult() {
 
       {error ? <Banner tone="danger" text={error} /> : null}
 
-      {batch && batch.coagulation_time_hours === null ? (
-        addingTime ? (
-          <View style={styles.loadingRow}>
-            <ActivityIndicator color={colors.primary} />
-            <Text style={styles.loadingText}>Predicting the coagulation time...</Text>
-          </View>
-        ) : (
-          <SecondaryButton label="Add Coagulation Time" onPress={handleAddTime} />
-        )
+      {batch && batch.coagulation_time_hours === null && batch.status === 'recommended' ? (
+        <Card>
+          <Text style={styles.cardTitle}>Want to see the coagulation time?</Text>
+          <Text style={styles.cardText}>
+            Prepare the latex and water mixture: add{' '}
+            {batch.water_acid ? formatWater(batch.water_acid.water_amount_L) : 'the'} of water to the latex and
+            mix well.
+          </Text>
+          <Text style={styles.cardText}>
+            Measure the density of this mixture with the density meter and enter it below to get the time.
+          </Text>
+          <Text style={styles.cardText}>Add the acid only after entering the density.</Text>
+          <FormField
+            label="Density meter reading (g/cm³)"
+            value={density}
+            onChangeText={setDensity}
+            placeholder="e.g. 0.9871"
+            keyboardType="decimal-pad"
+            error={densityError}
+          />
+          {addingTime ? (
+            <View style={styles.loadingRow}>
+              <ActivityIndicator color={colors.primary} />
+              <Text style={styles.loadingText}>Predicting the coagulation time...</Text>
+            </View>
+          ) : (
+            <PrimaryButton label="Get Coagulation Time" onPress={handleAddTime} />
+          )}
+        </Card>
       ) : null}
 
       {batch ? (
         <>
           {shortOfAcid ? <SecondaryButton label="Update Acid Stock" onPress={() => router.push('/latex/stock')} /> : null}
           <SecondaryButton
-            label="Try Other Volumes (What-if)"
+            label="Plan Your Batch"
             onPress={() =>
               router.push({
                 pathname: '/latex/whatif',
-                params: { drc: String(batch.drc), volume: String(batch.latex_volume_L) },
+                params: {
+                  drc: String(batch.drc),
+                  volume: String(batch.latex_volume_L),
+                  ...(batch.latex_temperature_C !== null ? { temp: String(batch.latex_temperature_C) } : {}),
+                  ...(batch.diluted_latex_density_g_cm3 !== null
+                    ? { density: String(batch.diluted_latex_density_g_cm3) }
+                    : {}),
+                },
               })
             }
           />
@@ -119,6 +155,15 @@ export default function BatchResult() {
 }
 
 const styles = StyleSheet.create({
+  cardTitle: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: colors.textPrimary,
+  },
+  cardText: {
+    fontSize: 13,
+    color: colors.textSecondary,
+  },
   loadingRow: {
     flexDirection: 'row',
     alignItems: 'center',
