@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { FadeInView } from '../../components/FadeInView';
-import { colors, radii, spacing } from '../../constants/theme';
+import { colors, radii, shadows, spacing } from '../../constants/theme';
 import { getBatchAlertHistory } from '../../services/smokehouseApi';
 import type { BatchAlertHistory, FireRiskAlert } from '../../types/smokehouse';
 import { RiskPill } from '../smokehouse/DryingHighlight';
@@ -12,6 +12,15 @@ const time = (iso: string | null) =>
   iso ? new Date(iso).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
 
 const levelColor = (level: string) => (level === 'Critical' ? colors.critical : level === 'Warning' ? colors.warning : colors.success);
+
+const HERO_ICON = { calm: '🛡️', warning: '⚠️', critical: '🔥', waiting: '⏳' } as const;
+
+const heroTone = {
+  calm: { backgroundColor: colors.primary },
+  warning: { backgroundColor: '#F3C055' },
+  critical: { backgroundColor: colors.critical },
+  waiting: { backgroundColor: colors.textSecondary },
+} as const;
 
 /**
  * Active experimental fire-risk alerts and monitoring problems, refreshed
@@ -24,26 +33,29 @@ export function FireRiskAlertsPanel({ batchCode }: { batchCode?: string }) {
   const health = (overview?.health ?? []).filter((alert) => !batchCode || alert.batch_code === batchCode);
   const critical = alerts.some((alert) => alert.level === 'Critical');
 
+  const tone = !overview ? 'waiting' : critical ? 'critical' : alerts.length ? 'warning' : 'calm';
+  const title = !overview
+    ? state.error ? 'Alerts not available' : 'Checking alerts…'
+    : alerts.length === 0
+      ? 'No active alerts'
+      : `${alerts.length} active ${alerts.length === 1 ? 'alert' : 'alerts'}`;
+
   return (
-    <View style={[styles.card, critical ? styles.cardCritical : alerts.length ? styles.cardWarning : null]}>
-      <View style={styles.rowBetween}>
-        <Text style={styles.panelHeading}>Fire-risk alerts</Text>
-        {alerts.length > 0 ? (
-          <View style={[styles.count, { backgroundColor: critical ? colors.critical : colors.warning }]}>
-            <Text style={[styles.countText, !critical && { color: colors.textPrimary }]}>{alerts.length} active</Text>
+    <View style={styles.panel}>
+      <FadeInView key={`${tone}-${alerts.length}`} distance={6} style={[styles.hero, heroTone[tone]]}>
+        <View style={styles.heroHalo}>
+          <View style={styles.heroIcon}>
+            <Text style={styles.heroEmoji}>{HERO_ICON[tone]}</Text>
           </View>
-        ) : null}
-      </View>
-      <Text style={styles.disclaimer}>
-        Experimental prediction, not a fire alarm.
-      </Text>
+        </View>
+        <View style={styles.heroBody}>
+          <Text style={[styles.heroLabel, tone === 'warning' && styles.heroDark]}>FIRE-RISK ALERTS</Text>
+          <Text style={[styles.heroTitle, tone === 'warning' && styles.heroDark]}>{title}</Text>
+          <Text style={[styles.heroNote, tone === 'warning' && styles.heroDark]}>Experimental prediction, not a fire alarm.</Text>
+        </View>
+      </FadeInView>
 
-      {!overview && !state.error ? <Text style={styles.muted}>Checking alerts…</Text> : null}
       {state.error ? <Text style={styles.error}>{state.error}</Text> : null}
-
-      {overview && alerts.length === 0 ? (
-        <Text style={styles.none}>No active fire-risk alerts{batchCode ? ' for this batch' : ''}</Text>
-      ) : null}
 
       {alerts.map((alert) => (
         <FadeInView key={`${alert.alert_id}-${alert.level}`} distance={8}>
@@ -58,7 +70,7 @@ export function FireRiskAlertsPanel({ batchCode }: { batchCode?: string }) {
         <Text style={styles.footnote}>Alerts clear only when a newer prediction is Normal.</Text>
       ) : null}
 
-      {health.length > 0 ? <Text style={styles.subheading}>Monitoring problems</Text> : null}
+      {health.length > 0 ? <Text style={styles.subheading}>Check your sensors</Text> : null}
       {health.map((item) => (
         <View key={item.alert_id} style={styles.healthRow}>
           <Text style={styles.healthTitle}>
@@ -155,30 +167,39 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     gap: spacing.sm,
   },
-  cardWarning: { borderColor: colors.warning },
-  cardCritical: { borderColor: colors.critical, borderWidth: 2 },
+  panel: {
+    backgroundColor: colors.surface,
+    borderRadius: radii.lg,
+    padding: spacing.sm + 4,
+    gap: spacing.sm + 4,
+    ...shadows.soft,
+  },
+  hero: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, borderRadius: radii.md + 4, padding: spacing.md },
+  heroHalo: { padding: 6, borderRadius: radii.pill, backgroundColor: 'rgba(255,255,255,0.25)' },
+  heroIcon: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
+  heroEmoji: { fontSize: 24 },
+  heroBody: { flex: 1, gap: 2 },
+  heroLabel: { fontSize: 11, fontWeight: '800', letterSpacing: 1.1, color: colors.textOnPrimary },
+  heroTitle: { fontSize: 21, fontWeight: '800', color: colors.textOnPrimary },
+  heroNote: { fontSize: 12, color: colors.textOnPrimary, lineHeight: 17 },
+  heroDark: { color: colors.textPrimary },
   heading: { fontSize: 15, fontWeight: '700', color: colors.textPrimary },
   subheading: { fontSize: 13, fontWeight: '700', color: colors.textPrimary, marginTop: spacing.xs },
-  disclaimer: { fontSize: 11, color: colors.textSecondary, lineHeight: 16, fontStyle: 'italic' },
   muted: { fontSize: 12, color: colors.textSecondary, lineHeight: 18 },
   error: { fontSize: 12, color: colors.critical, fontWeight: '600' },
   updated: { fontSize: 11, color: colors.textSecondary },
   alertRow: { borderLeftWidth: 4, paddingLeft: spacing.sm, gap: 2 },
-  alertBox: { borderRadius: radii.md, borderWidth: 1.5, padding: spacing.sm + 4, gap: 2 },
-  alertBoxCritical: { backgroundColor: '#FDECEA', borderColor: colors.critical },
-  alertBoxWarning: { backgroundColor: '#FFF6E0', borderColor: colors.warning },
+  alertBox: { borderRadius: radii.md + 4, padding: spacing.md, gap: 4 },
+  alertBoxCritical: { backgroundColor: '#FDECEA' },
+  alertBoxWarning: { backgroundColor: '#FFF6E0' },
   alertLevel: { fontSize: 20, fontWeight: '800', color: colors.textPrimary },
   alertAction: { fontSize: 14, fontWeight: '700', color: colors.textPrimary },
-  panelHeading: { fontSize: 18, fontWeight: '800', color: colors.textPrimary },
-  none: { fontSize: 15, fontWeight: '700', color: colors.primary },
-  count: { borderRadius: radii.pill, paddingHorizontal: spacing.sm, paddingVertical: 3 },
-  countText: { fontSize: 12, fontWeight: '800', color: colors.textOnPrimary },
   alertMeta: { fontSize: 13, fontWeight: '600', color: colors.textPrimary },
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm, marginTop: spacing.xs },
   status: { fontSize: 12, color: colors.textPrimary, flexShrink: 1 },
-  ackButton: { borderWidth: 1.5, borderColor: colors.primary, borderRadius: radii.pill, paddingHorizontal: spacing.md, paddingVertical: 6 },
-  ackText: { fontSize: 12, fontWeight: '700', color: colors.primary },
+  ackButton: { minHeight: 40, justifyContent: 'center', backgroundColor: colors.primary, borderRadius: radii.pill, paddingHorizontal: spacing.md },
+  ackText: { fontSize: 13, fontWeight: '700', color: colors.textOnPrimary },
   footnote: { fontSize: 11, color: colors.textSecondary },
-  healthRow: { gap: 2 },
-  healthTitle: { fontSize: 13, fontWeight: '600', color: colors.warning },
+  healthRow: { gap: 2, backgroundColor: '#FFF9EB', borderRadius: radii.md, padding: spacing.sm + 4 },
+  healthTitle: { fontSize: 13, fontWeight: '700', color: '#8A5A00' },
 });

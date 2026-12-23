@@ -8,7 +8,7 @@ import { SecondaryButton } from '../../components/SecondaryButton';
 import { colors, radii, spacing, typography } from '../../constants/theme';
 import { useSmokehouseFlow } from '../../features/smokehouse/SmokehouseFlowContext';
 import type { FireRiskLabel } from '../../types/smokehouse';
-import { formatRemainingDrying } from '../../features/smokehouse/dryingTime';
+import { formatRemainingDays, formatRemainingDrying } from '../../features/smokehouse/dryingTime';
 
 function fireRiskColor(label: FireRiskLabel): string {
   if (label === 'Normal') return colors.success;
@@ -97,6 +97,9 @@ export default function PredictionResult() {
             {Math.max(0, prediction.remaining_drying_time_hours).toFixed(2)}{' '}
             <Text style={styles.dryingUnit}>hours</Text>
           </Text>
+          {formatRemainingDays(prediction.remaining_drying_time_hours) ? (
+            <Text style={styles.dryingDays}>≈ {formatRemainingDays(prediction.remaining_drying_time_hours)}</Text>
+          ) : null}
           <Text style={styles.dryingCaption}>Remaining Drying Time</Text>
           {formatRemainingDrying(prediction.remaining_drying_time_hours).note ? (
             <Text style={styles.dryingCaption}>
@@ -308,6 +311,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: colors.textSecondary,
   },
+  dryingDays: { fontSize: 18, fontWeight: '700', color: colors.primary },
   dryingCaption: {
     fontSize: 13,
     color: colors.textSecondary,

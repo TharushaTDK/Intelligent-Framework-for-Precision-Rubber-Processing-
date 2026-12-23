@@ -161,17 +161,7 @@ export default function SmokehouseDashboard() {
           label="Start New Batch"
           onPress={() => router.push('/smokehouse/batch')}
         />
-        <SecondaryButton label="ESP32 Devices" onPress={() => router.push('/smokehouse/devices')} />
-
-        <View style={styles.alarmCard}>
-          <Text style={styles.alarmTitle}>Fire-alarm system</Text>
-          <Text style={styles.alarmStatus}>Not connected</Text>
-          <Text style={styles.mutedText}>
-            No independent fire-alarm hardware is linked to this app. The
-            fire-risk shown below is an experimental model output, not an alarm.
-            Follow your site&apos;s fire-safety procedures at all times.
-          </Text>
-        </View>
+        <SecondaryButton label="Look at your device" onPress={() => router.push('/smokehouse/devices')} />
 
         {loading ? (
           <View style={styles.centerRow}>
@@ -293,7 +283,7 @@ export default function SmokehouseDashboard() {
         ) : null}
 
         <SecondaryButton
-          label="Find batches by smokehouse"
+          label="Completed batches by smokehouse"
           onPress={() => router.push('/smokehouse/batches')}
         />
       </ScrollView>
@@ -341,16 +331,6 @@ const styles = StyleSheet.create({
     marginTop: spacing.sm,
   },
   mutedText: { fontSize: 13, color: colors.textSecondary, lineHeight: 19 },
-  alarmCard: {
-    backgroundColor: colors.surface,
-    borderRadius: radii.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: spacing.md,
-    gap: spacing.xs,
-  },
-  alarmTitle: { fontSize: 13, fontWeight: '600', color: colors.textSecondary },
-  alarmStatus: { fontSize: 16, fontWeight: '700', color: colors.textPrimary },
   centerRow: {
     flexDirection: 'row',
     alignItems: 'center',

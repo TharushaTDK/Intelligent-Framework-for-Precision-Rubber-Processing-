@@ -392,6 +392,12 @@ class SmokehouseBatchStatusUpdate(BaseModel):
         )
 
 
+class SmokehouseDeleteResponse(BaseModel):
+    """Codes of the batches permanently deleted by one request."""
+
+    deleted_batches: list[str]
+
+
 class SmokehouseBatchSummary(BaseModel):
     """
     Lightweight batch summary used when listing every batch
@@ -1160,6 +1166,28 @@ class SmokehouseDeviceAssigned(BaseModel):
     monitoring_status: MonitoringStatus
 
 
+class SmokehouseDeviceConnect(BaseModel):
+    """Connect (or reconnect) this device to a running automatic batch."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    batch_code: str = Field(min_length=1, max_length=50)
+    # False keeps the credential of a device that already sends over Wi-Fi.
+    new_credential: bool = True
+
+
+class SmokehouseDeviceConnected(BaseModel):
+    device_uid: str
+    batch_code: str
+    smokehouse_id: str
+    # Returned once, only when a new credential was issued.
+    token: str | None = None
+
+
+class SmokehouseDeviceDeleted(BaseModel):
+    device_uid: str
+
+
 class SmokehouseDeviceSensorState(BaseModel):
     layer_code: LayerCode
     state: Literal["ok", "fault", "no_recent_reading", "not_configured"]
@@ -1184,6 +1212,8 @@ class SmokehouseDeviceStatus(BaseModel):
     next_expected_reading_at: datetime | None
     assigned_batch_code: str | None
     assigned_batch_status: str | None
+    # Running batch the device was last on and that still waits for a device.
+    reconnect_batch_code: str | None = None
     sensors: list[SmokehouseDeviceSensorState]
 
 

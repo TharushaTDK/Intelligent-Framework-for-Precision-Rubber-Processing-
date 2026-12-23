@@ -112,7 +112,7 @@ export default function RunningBatchesScreen() {
         ))}
 
         <Pressable accessibilityRole="button" onPress={() => router.push('/smokehouse/batches')}>
-          <Text style={styles.link}>Completed batches and search by smokehouse ›</Text>
+          <Text style={styles.link}>View completed batches by smokehouse ›</Text>
         </Pressable>
       </ScrollView>
     </SafeAreaView>

@@ -135,6 +135,10 @@ export class UsbTelemetryRelay {
     return this.config?.batchCode === batchCode;
   }
 
+  isActiveForDevice(deviceUid: string): boolean {
+    return this.config?.deviceUid === deviceUid;
+  }
+
   /** Resumes a relay saved before an app restart (once per process). */
   async restore(): Promise<void> {
     if (this.restored) return;
