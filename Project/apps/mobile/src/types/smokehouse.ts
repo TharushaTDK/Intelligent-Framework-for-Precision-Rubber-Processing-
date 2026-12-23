@@ -371,6 +371,14 @@ export interface DeviceCredential {
   sensor_layers: LayerCode[];
 }
 
+export interface DeviceConnected {
+  device_uid: string;
+  batch_code: string;
+  smokehouse_id: string;
+  /** Shown once; null when the device keeps its own credential. */
+  token: string | null;
+}
+
 export interface DeviceSensorState {
   layer_code: LayerCode;
   state: 'ok' | 'fault' | 'no_recent_reading' | 'not_configured';
@@ -394,6 +402,8 @@ export interface DeviceStatus {
   next_expected_reading_at: string | null;
   assigned_batch_code: string | null;
   assigned_batch_status: string | null;
+  /** Running batch it was last on and that still waits for a device (absent from older servers). */
+  reconnect_batch_code?: string | null;
   sensors: DeviceSensorState[];
 }
 

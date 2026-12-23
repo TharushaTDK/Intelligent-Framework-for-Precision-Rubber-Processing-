@@ -16,7 +16,7 @@ import numpy as np
 
 import pandas as pd
 
-from sqlalchemy import case, func, select
+from sqlalchemy import case, delete, func, select
 
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
@@ -2987,6 +2987,148 @@ def update_smokehouse_batch_status(
 
 # ============================================================
 
+# DELETE CLOSED BATCHES / A WHOLE SMOKEHOUSE
+
+# ============================================================
+
+
+def _delete_closed_batches(db: Session, batches: list[SmokehouseBatch]) -> None:
+    """
+    Delete the given batches inside the caller's transaction. Database
+    foreign keys cascade to layers, readings, predictions and device
+    assignments. A measurement is removed once no batch uses it.
+    """
+
+    batch_ids = [batch.id for batch in batches]
+
+    measurement_ids = {batch.measurement_id for batch in batches if batch.measurement_id is not None}
+
+    db.execute(
+        delete(SmokehouseBatch)
+        .where(SmokehouseBatch.id.in_(batch_ids))
+        .execution_options(synchronize_session=False)
+    )
+
+    if measurement_ids:
+
+        db.execute(
+            delete(SmokehouseMeasurement)
+            .where(
+                SmokehouseMeasurement.id.in_(measurement_ids),
+                ~select(SmokehouseBatch.id)
+                .where(SmokehouseBatch.measurement_id == SmokehouseMeasurement.id)
+                .exists(),
+            )
+            .execution_options(synchronize_session=False)
+        )
+
+
+def delete_smokehouse_batch(db: Session, batch_code: str) -> list[str]:
+    """
+    Permanently delete one completed (or cancelled) batch with all its
+    readings and predictions. A running batch is never deleted.
+    """
+
+    code = str(batch_code).strip()
+
+    try:
+
+        batch = db.scalar(
+            select(SmokehouseBatch).where(SmokehouseBatch.batch_code == code).with_for_update()
+        )
+
+        if batch is None:
+
+            raise SmokehouseNotFoundError(f"Batch '{code}' was not found.")
+
+        if batch.status == "active":
+
+            raise SmokehouseConflictError(
+                f"Batch '{code}' is still running. Complete it before deleting it."
+            )
+
+        _delete_closed_batches(db, [batch])
+
+        db.commit()
+
+    except SmokehouseServiceError:
+
+        db.rollback()
+
+        raise
+
+    except SQLAlchemyError as exc:
+
+        db.rollback()
+
+        raise SmokehouseServiceError("Database error while deleting the batch.") from exc
+
+    return [code]
+
+
+def delete_smokehouse(db: Session, smokehouse_id: str) -> list[str]:
+    """
+    Permanently delete one smokehouse: all its batches (with readings and
+    predictions) and measurements. Refused while a batch is running. A
+    registered ESP32 is separate hardware and stays registered.
+    Returns the deleted batch codes.
+    """
+
+    shed = str(smokehouse_id).strip()
+
+    try:
+
+        batches = list(
+            db.scalars(
+                select(SmokehouseBatch)
+                .where(SmokehouseBatch.smokehouse_id == shed)
+                .order_by(SmokehouseBatch.id)
+                .with_for_update()
+            ).all()
+        )
+
+        if not batches:
+
+            raise SmokehouseNotFoundError(f"Smokehouse '{shed}' was not found.")
+
+        running = [batch.batch_code for batch in batches if batch.status == "active"]
+
+        if running:
+
+            raise SmokehouseConflictError(
+                f"Smokehouse '{shed}' has a running batch ({', '.join(running)}). "
+                "Complete it before deleting the smokehouse."
+            )
+
+        codes = [batch.batch_code for batch in batches]
+
+        _delete_closed_batches(db, batches)
+
+        db.execute(
+            delete(SmokehouseMeasurement)
+            .where(SmokehouseMeasurement.smokehouse_id == shed)
+            .execution_options(synchronize_session=False)
+        )
+
+        db.commit()
+
+    except SmokehouseServiceError:
+
+        db.rollback()
+
+        raise
+
+    except SQLAlchemyError as exc:
+
+        db.rollback()
+
+        raise SmokehouseServiceError("Database error while deleting the smokehouse.") from exc
+
+    return codes
+
+
+# ============================================================
+
 # AUTHENTICATED DEVICE TELEMETRY (Phase 6)
 
 # ============================================================
@@ -3930,9 +4072,32 @@ def _monitoring_health(
 
         if assignment is None:
 
-            if now - batch.started_at > MONITORING_STALE_AFTER:
+            try:
 
-                add("no_device", batch, None, batch.started_at, "No ESP32 is assigned, so no automatic readings arrive.")
+                # A deleted device leaves no assignment, only its readings.
+                last_sensor_reading = db.scalar(
+                    select(func.max(SmokehouseReading.recorded_at))
+                    .join(SmokehouseLayer, SmokehouseReading.layer_id == SmokehouseLayer.id)
+                    .where(SmokehouseLayer.batch_id == batch.id, SmokehouseReading.source == "iot")
+                )
+
+            except SQLAlchemyError as exc:
+
+                raise SmokehouseServiceError("Database error while checking monitoring health.") from exc
+
+            lost_at = max(
+                [item.released_at for item in batch.device_assignments]
+                + ([last_sensor_reading] if last_sensor_reading else []),
+                default=None,
+            )
+
+            if lost_at is not None:
+
+                add("no_device", batch, None, lost_at, "The ESP32 was disconnected from this batch, so predictions have stopped. Check your sensors and tap Reconnect Sensors.")
+
+            elif now - batch.started_at > MONITORING_STALE_AFTER:
+
+                add("no_device", batch, None, batch.started_at, "No ESP32 is connected to this batch, so no predictions are made. Check your sensors.")
 
             continue
 
@@ -3984,7 +4149,8 @@ def _monitoring_health(
 
             last = latest.get(layer.layer_code)
 
-            since = last or assignment.assigned_at
+            # Time without a device is not the new connection's fault.
+            since = max(last or assignment.assigned_at, assignment.assigned_at)
 
             if now - since > MONITORING_STALE_AFTER:
 

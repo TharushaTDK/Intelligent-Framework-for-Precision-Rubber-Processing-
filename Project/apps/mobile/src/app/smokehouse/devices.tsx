@@ -16,9 +16,12 @@ import {
   type SetupResult,
   WIFI_SETUP_KEY,
 } from '../../features/smokehouse/deviceConnection';
+import { AddDevicePanel } from '../../features/smokehouse/AddDevicePanel';
+import { checkUsbSensors } from '../../features/smokehouse/reconnectSensors';
+import { connectSensors, reconnectDeps, refreshAlerts } from '../../features/smokehouse/useSensorConnection';
 import { getEsp32Controller, getUsbRelay, useEsp32Usb } from '../../features/smokehouseUsb/useEsp32Usb';
-import { enrollDevice, listDevices, revokeDevice, rotateDeviceCredential, SmokehouseApiError } from '../../services/smokehouseApi';
-import type { DeviceStatus } from '../../types/smokehouse';
+import { deleteDevice, enrollDevice, listDashboardBatches, listDevices, revokeDevice, rotateDeviceCredential, SmokehouseApiError } from '../../services/smokehouseApi';
+import type { DeviceStatus, SmokehouseDashboardBatch } from '../../types/smokehouse';
 
 const toneColor = { ok: colors.success, pending: colors.warning, problem: colors.critical, idle: colors.textSecondary };
 const time = (iso: string | null) =>
@@ -32,11 +35,14 @@ export default function DevicesScreen() {
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-  const [registerId, setRegisterId] = useState('');
+  const [adding, setAdding] = useState(false);
+  const [batches, setBatches] = useState<SmokehouseDashboardBatch[]>([]);
 
   const load = useCallback(async () => {
     try {
-      setDevices((await listDevices()).devices);
+      const [list, dashboard] = await Promise.all([listDevices(), listDashboardBatches()]);
+      setDevices(list.devices);
+      setBatches(dashboard.batches.filter((item) => item.status === 'active' && item.reading_mode === 'automatic'));
       setError(null);
     } catch (e) {
       setError(apiMessage(e));
@@ -55,27 +61,6 @@ export default function DevicesScreen() {
 
   const usbDevice = usb.phase === 'connected' ? usb.device : null;
   const usbRegistered = usbDevice ? devices?.find((d) => d.device_uid === usbDevice.deviceUid) : undefined;
-
-  async function register(smokehouseId: string) {
-    if (!usbDevice) return;
-    setNotice(null);
-    if (!smokehouseId.trim()) {
-      setNotice('Enter the Smokehouse ID first (exactly as used for your batches).');
-      return;
-    }
-    try {
-      await enrollDevice({
-        smokehouse_id: smokehouseId,
-        device_uid: usbDevice.deviceUid,
-        ...(usbDevice.board ? { hardware_model: usbDevice.board } : {}),
-        firmware_version: usbDevice.firmwareVersion,
-      });
-      setNotice(`ESP32 ${usbDevice.deviceUid} registered to ${smokehouseId}. Choose its connection method below.`);
-      await load();
-    } catch (e) {
-      setNotice(apiMessage(e));
-    }
-  }
 
   return (
     <SafeAreaView style={styles.root} edges={['top']}>
@@ -100,34 +85,52 @@ export default function DevicesScreen() {
               ? `ESP32 ${usbDevice.deviceUid} is connected over ${usb.connectionKind === 'windows_bridge' ? 'the laptop USB bridge' : 'USB'} (firmware ${usbDevice.firmwareVersion}).`
               : 'No ESP32 connected over USB right now. This is only the USB cable/bridge link, not whether readings arrive.'}
           </Text>
-          {usbDevice && devices && !usbRegistered ? (
-            <>
-              <Text style={styles.rowTitle}>Register this ESP32 to a smokehouse</Text>
-              <TextInput
-                value={registerId}
-                onChangeText={setRegisterId}
-                placeholder="Smokehouse ID, e.g. SH01"
-                autoCapitalize="none"
-                autoCorrect={false}
-                style={styles.input}
-              />
-              <PrimaryButton label="Register this ESP32" onPress={() => void register(registerId.trim())} />
-            </>
+          {usbDevice && devices && !usbRegistered && !adding ? (
+            <Text style={styles.notice}>This is a new ESP32. Tap “+ Add device” to use it.</Text>
           ) : null}
-          {notice ? <Text style={styles.notice}>{notice}</Text> : null}
         </View>
 
+        {adding ? (
+          <AddDevicePanel
+            devices={devices ?? []}
+            batches={batches}
+            onClose={() => setAdding(false)}
+            onDone={(message) => {
+              setAdding(false);
+              setNotice(message);
+              void load();
+            }}
+          />
+        ) : (
+          <PrimaryButton label="+ Add device" onPress={() => { setNotice(null); setAdding(true); }} />
+        )}
+        {notice ? <Text style={styles.notice}>{notice}</Text> : null}
+
         {error ? <Text style={styles.error}>{error}</Text> : null}
-        {devices && devices.length === 0 ? <Text style={styles.muted}>No registered devices yet. Connect your ESP32 by USB to register it.</Text> : null}
+        {devices && devices.length === 0 ? <Text style={styles.muted}>No devices yet. Tap “+ Add device” to add your ESP32.</Text> : null}
         {devices?.map((device) => (
-          <DeviceCard key={device.device_uid} device={device} onChanged={load} />
+          <DeviceCard
+            key={device.device_uid}
+            device={device}
+            batches={batches}
+            onChanged={load}
+            onDeleted={(message) => setNotice(message)}
+          />
         ))}
       </ScrollView>
     </SafeAreaView>
   );
 }
 
-function DeviceCard({ device, onChanged }: { device: DeviceStatus; onChanged: () => Promise<void> }) {
+interface DeviceCardProps {
+  device: DeviceStatus;
+  /** Running automatic batches. */
+  batches: SmokehouseDashboardBatch[];
+  onChanged: () => Promise<void>;
+  onDeleted: (message: string) => void;
+}
+
+function DeviceCard({ device, batches, onChanged, onDeleted }: DeviceCardProps) {
   const { state: usb } = useEsp32Usb();
   const view = describeDevice(device);
   const [choosing, setChoosing] = useState(false);
@@ -142,6 +145,64 @@ function DeviceCard({ device, onChanged }: { device: DeviceStatus; onChanged: ()
   const linked = usb.phase === 'connected' && usb.device?.deviceUid === device.device_uid;
   const active = device.status === 'active';
   const runningBatch = device.assigned_batch_status === 'active' ? device.assigned_batch_code : null;
+
+  const [pickBatch, setPickBatch] = useState(false);
+
+  /** Back to the batch it last fed; asks only when that batch is not known. */
+  async function reconnect(chosenBatch?: string) {
+    const target = chosenBatch ?? runningBatch ?? device.reconnect_batch_code ?? null;
+    setResult(null);
+    if (!target && batches.length > 0) return setPickBatch(true);
+    setPickBatch(false);
+    setBusy(true);
+    try {
+      setResult(target ? await connectSensors(device, target) : await reactivate());
+    } finally {
+      setBusy(false);
+      await onChanged();
+    }
+  }
+
+  /** No running batch: only check the sensors and make the device usable again. */
+  async function reactivate() {
+    const ready = await checkUsbSensors(reconnectDeps, device.device_uid);
+    if (!ready.ok) return ready;
+    try {
+      if (!active) await enrollDevice({ smokehouse_id: device.smokehouse_id ?? '', device_uid: device.device_uid });
+    } catch (e) {
+      return { ok: false, message: apiMessage(e) };
+    }
+    return { ok: true, message: `Sensors are connected.${ready.message} Start an automatic batch to get predictions.` };
+  }
+
+  async function stopReadings(reason: string) {
+    if (getUsbRelay().isActiveForDevice(device.device_uid)) await getUsbRelay().stop(reason);
+  }
+
+  function confirmDelete() {
+    Alert.alert(
+      'Delete this ESP32?',
+      `${device.device_uid} is removed from the app and the database.${runningBatch ? ` Predictions of ${runningBatch} stop until you connect another ESP32.` : ''} Saved readings and predictions are kept.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await deleteDevice(device.device_uid);
+              await stopReadings('The ESP32 was deleted.');
+              onDeleted(`ESP32 ${device.device_uid} deleted.`);
+              refreshAlerts();
+            } catch (e) {
+              setResult({ ok: false, message: apiMessage(e) });
+            }
+            await onChanged();
+          },
+        },
+      ],
+    );
+  }
 
   async function switchToUsb() {
     if (runningBatch && !linked) {
@@ -205,7 +266,7 @@ function DeviceCard({ device, onChanged }: { device: DeviceStatus; onChanged: ()
   }
 
   function confirmRevoke() {
-    Alert.alert('Revoke this ESP32?', 'Its credential stops working at once and it is released from its batch. Readings already stored are kept.', [
+    Alert.alert('Revoke this ESP32?', `It stops sending readings${runningBatch ? ` and predictions of ${runningBatch} stop` : ''}. Saved readings are kept. You can use Reconnect Sensors later.`, [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Revoke',
@@ -213,6 +274,8 @@ function DeviceCard({ device, onChanged }: { device: DeviceStatus; onChanged: ()
         onPress: async () => {
           try {
             await revokeDevice(device.device_uid);
+            await stopReadings('The ESP32 was revoked.');
+            refreshAlerts();
           } catch (e) {
             setResult({ ok: false, message: apiMessage(e) });
           }
@@ -242,13 +305,39 @@ function DeviceCard({ device, onChanged }: { device: DeviceStatus; onChanged: ()
       ) : null}
       {sensorCheck ? <Text style={styles.muted}>USB sensor check: {sensorCheck}</Text> : null}
 
-      {active && !choosing ? (
+      {!choosing ? (
         <View style={styles.actions}>
-          <Pressable accessibilityRole="button" style={styles.primarySmall} onPress={() => { setResult(null); setChoosing(true); }}>
-            <Text style={styles.primarySmallText}>Choose connection method</Text>
+          <Pressable accessibilityRole="button" style={styles.primarySmall} disabled={busy} onPress={() => void reconnect()}>
+            <Text style={styles.primarySmallText}>{busy ? 'Connecting…' : 'Reconnect Sensors'}</Text>
           </Pressable>
-          <Pressable accessibilityRole="button" style={styles.dangerSmall} onPress={confirmRevoke}>
-            <Text style={styles.dangerSmallText}>Revoke</Text>
+          {active ? (
+            <Pressable accessibilityRole="button" style={styles.chip} disabled={busy} onPress={() => { setResult(null); setChoosing(true); }}>
+              <Text style={styles.chipText}>Connection method</Text>
+            </Pressable>
+          ) : null}
+          {active ? (
+            <Pressable accessibilityRole="button" style={styles.dangerSmall} disabled={busy} onPress={confirmRevoke}>
+              <Text style={styles.dangerSmallText}>Revoke</Text>
+            </Pressable>
+          ) : null}
+          <Pressable accessibilityRole="button" style={styles.dangerSmall} disabled={busy} onPress={confirmDelete}>
+            <Text style={styles.dangerSmallText}>Delete</Text>
+          </Pressable>
+        </View>
+      ) : null}
+
+      {pickBatch ? (
+        <View style={styles.choice}>
+          <Text style={styles.rowTitle}>Which running batch should it work with?</Text>
+          <View style={styles.actions}>
+            {batches.map((item) => (
+              <Pressable key={item.batch_code} accessibilityRole="button" style={styles.chip} onPress={() => void reconnect(item.batch_code)}>
+                <Text style={styles.chipText}>{item.batch_code}</Text>
+              </Pressable>
+            ))}
+          </View>
+          <Pressable accessibilityRole="button" onPress={() => setPickBatch(false)}>
+            <Text style={styles.link}>Cancel</Text>
           </Pressable>
         </View>
       ) : null}
@@ -333,7 +422,7 @@ const styles = StyleSheet.create({
   error: { fontSize: 12, color: colors.critical, fontWeight: '600', lineHeight: 18 },
   ok: { fontSize: 12, color: colors.success, fontWeight: '600', lineHeight: 18 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  chip: { alignSelf: 'flex-start', borderWidth: 1.5, borderColor: colors.primary, borderRadius: radii.pill, paddingHorizontal: spacing.md, paddingVertical: 6 },
+  chip: { alignSelf: 'flex-start', borderWidth: 1.5, borderColor: colors.primary, borderRadius: radii.pill, paddingHorizontal: spacing.md, paddingVertical: 8 },
   chipText: { fontSize: 12, fontWeight: '700', color: colors.primary },
   primarySmall: { backgroundColor: colors.primary, borderRadius: radii.pill, paddingHorizontal: spacing.md, paddingVertical: 8 },
   primarySmallText: { fontSize: 12, fontWeight: '700', color: colors.surface },

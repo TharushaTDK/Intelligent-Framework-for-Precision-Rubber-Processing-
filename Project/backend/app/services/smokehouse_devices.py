@@ -25,7 +25,7 @@ from __future__ import annotations
 import re
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session, selectinload
 
@@ -219,6 +219,131 @@ def revoke_device(db: Session, device: SmokehouseDevice) -> None:
         raise SmokehouseServiceError("Database error while revoking the device.") from exc
 
 
+def connect_device(
+    db: Session,
+    device_uid: str,
+    batch_code: str,
+    *,
+    new_credential: bool = True,
+) -> tuple[SmokehouseDevice, SmokehouseBatch, str | None]:
+    """
+    Make this ESP32 the one that feeds a running automatic batch (reconnect
+    after a revoke, or choose another device). One transaction: the device
+    joins the batch's smokehouse, earlier open assignments of the device and
+    of the batch are closed, and a new credential is issued (which also
+    re-activates a revoked device). new_credential=False keeps the credential
+    of a device that already sends by itself over Wi-Fi.
+    """
+
+    now = datetime.now(timezone.utc)
+    try:
+        # Same lock order as telemetry: device, then batch.
+        device = db.scalar(
+            select(SmokehouseDevice).where(SmokehouseDevice.device_uid == device_uid).with_for_update(key_share=True)
+        )
+        if device is None:
+            raise SmokehouseNotFoundError("Device not found.")
+        batch = db.scalar(
+            select(SmokehouseBatch).where(SmokehouseBatch.batch_code == (batch_code or "").strip()).with_for_update()
+        )
+        if batch is None:
+            raise SmokehouseNotFoundError("Batch not found.")
+        if batch.status != "active":
+            raise SmokehouseConflictError("Batch is not active.")
+        if batch.reading_mode != "automatic":
+            raise SmokehouseConflictError("Only automatic batches can be assigned a device.")
+        if not new_credential and (device.status != "active" or device.token_revoked_at is not None):
+            raise SmokehouseConflictError("The device is revoked; connect it by USB to reconnect it.")
+
+        already_assigned = False
+        for assignment in db.scalars(
+            select(SmokehouseDeviceAssignment).where(
+                SmokehouseDeviceAssignment.released_at.is_(None),
+                or_(
+                    SmokehouseDeviceAssignment.device_id == device.id,
+                    SmokehouseDeviceAssignment.batch_id == batch.id,
+                ),
+            )
+        ).all():
+            if assignment.device_id == device.id and assignment.batch_id == batch.id:
+                already_assigned = True
+            else:
+                assignment.released_at = max(now, assignment.assigned_at)
+        device.smokehouse_id = batch.smokehouse_id
+        token = None
+        if new_credential:
+            token = issue_device_credential(device)
+            device.status = "active"
+            device.provisioning_status = "provisioned"
+        db.flush()  # close the old assignments before opening the new one
+        if not already_assigned:
+            db.add(SmokehouseDeviceAssignment(device_id=device.id, batch_id=batch.id))
+        db.commit()
+    except SmokehouseServiceError:
+        db.rollback()
+        raise
+    except IntegrityError as exc:
+        db.rollback()
+        raise SmokehouseConflictError("Device or batch already has an open assignment.") from exc
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise SmokehouseServiceError("Database error while connecting the device.") from exc
+    db.refresh(device)
+    db.refresh(batch)
+    return device, batch, token
+
+
+def delete_device(db: Session, device_uid: str) -> None:
+    """
+    Permanently remove a device: its credential, sensors, assignments and
+    message log. Readings and predictions belong to their batch and stay (the
+    reading only loses its link to the device). A running batch keeps running
+    without a device until another one is connected.
+    """
+
+    try:
+        device_id = db.scalar(
+            select(SmokehouseDevice.id).where(SmokehouseDevice.device_uid == device_uid).with_for_update()
+        )
+        if device_id is None:
+            raise SmokehouseNotFoundError("Device not found.")
+        db.execute(
+            update(SmokehouseReading)
+            .where(SmokehouseReading.device_id == device_id)
+            .values(device_id=None)
+            .execution_options(synchronize_session=False)
+        )
+        for model in (SmokehouseTelemetryMessage, SmokehouseDeviceAssignment, SmokehouseDeviceSensor):
+            db.execute(
+                delete(model).where(model.device_id == device_id).execution_options(synchronize_session=False)
+            )
+        db.execute(
+            delete(SmokehouseDevice)
+            .where(SmokehouseDevice.id == device_id)
+            .execution_options(synchronize_session=False)
+        )
+        db.commit()
+    except SmokehouseServiceError:
+        db.rollback()
+        raise
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise SmokehouseServiceError("Database error while deleting the device.") from exc
+
+
+def _reconnect_batch_code(db: Session, device: SmokehouseDevice) -> str | None:
+    """The running automatic batch this released device last fed, if it still has no device."""
+
+    last_batch_id = db.scalar(
+        select(SmokehouseDeviceAssignment.batch_id)
+        .where(SmokehouseDeviceAssignment.device_id == device.id)
+        .order_by(SmokehouseDeviceAssignment.assigned_at.desc(), SmokehouseDeviceAssignment.id.desc())
+        .limit(1)
+    )
+    batch = db.get(SmokehouseBatch, last_batch_id) if last_batch_id is not None else None
+    return batch.batch_code if batch is not None and batch.monitoring_status == "awaiting_device" else None
+
+
 def assign_owned_device(db: Session, device: SmokehouseDevice, batch_code: str) -> SmokehouseBatch:
     """Assign to an active automatic batch of the SAME smokehouse."""
 
@@ -247,6 +372,7 @@ def device_status(db: Session, device: SmokehouseDevice, now: datetime | None = 
     try:
         assignment = _open_assignment(db, device)
         batch = db.get(SmokehouseBatch, assignment.batch_id) if assignment else None
+        reconnect_batch_code = None if assignment else _reconnect_batch_code(db, device)
         last_message = db.scalar(
             select(SmokehouseTelemetryMessage)
             .where(SmokehouseTelemetryMessage.device_id == device.id)
@@ -316,5 +442,6 @@ def device_status(db: Session, device: SmokehouseDevice, now: datetime | None = 
         "next_expected_reading_at": next_expected,
         "assigned_batch_code": batch.batch_code if batch else None,
         "assigned_batch_status": batch.status if batch else None,
+        "reconnect_batch_code": reconnect_batch_code,
         "sensors": sensors,
     }

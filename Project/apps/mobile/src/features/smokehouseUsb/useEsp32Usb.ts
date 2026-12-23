@@ -13,7 +13,7 @@ import { AppState } from 'react-native';
 
 import { secretStorage } from '../smokehouse/secrets';
 import { postDeviceTelemetry } from '../../services/smokehouseApi';
-import { getFireRiskAlertMonitor } from '../smokehouseAlerts/useFireRiskAlerts';
+import { getFireRiskAlertMonitor, showSensorProblem } from '../smokehouseAlerts/useFireRiskAlerts';
 import { bridgeConfig } from './bridgeConfig';
 import { createBridgeTransport, type WebSocketLike } from './bridgeTransport';
 import { Esp32UsbController, type Esp32UsbState, type Scheduler } from './connection';
@@ -93,8 +93,39 @@ export function getUsbRelay(): UsbTelemetryRelay {
       },
     });
     void relay.restore();
+    watchUnplugged(relay);
   }
   return relay;
+}
+
+const UNPLUGGED_AFTER_MS = 20_000;
+
+/** One notification when the ESP32 of a running batch stays unplugged. */
+function watchUnplugged(active: UsbTelemetryRelay): void {
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  let wasConnected = false;
+  getEsp32Controller().subscribe((state) => {
+    if (state.phase === 'connected') {
+      wasConnected = true;
+      if (timer) clearTimeout(timer);
+      timer = null;
+      return;
+    }
+    if (!wasConnected || timer) return;
+    wasConnected = false;
+    timer = setTimeout(() => {
+      timer = null;
+      const { batchCode } = active.getStatus();
+      if (!batchCode || !active.isActiveFor(batchCode)) return;
+      void showSensorProblem({
+        id: `usb-unplugged-${batchCode}`,
+        tag: `usb-unplugged-${batchCode}`,
+        severity: 'monitoring',
+        title: `Check your sensors! — ${batchCode}`,
+        body: 'The ESP32 is unplugged. No new predictions until it is connected again.',
+      });
+    }, UNPLUGGED_AFTER_MS);
+  });
 }
 
 export function useEsp32Usb(): { state: Esp32UsbState; controller: Esp32UsbController } {

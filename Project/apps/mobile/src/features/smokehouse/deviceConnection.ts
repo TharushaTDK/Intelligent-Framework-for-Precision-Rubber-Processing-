@@ -54,7 +54,7 @@ export function describeDevice(status: DeviceStatus): DeviceView {
         explanation: 'No reading for over 30 minutes. Fire-risk status cannot be updated until readings resume.',
       };
     case 'revoked':
-      return { connectionLabel: 'Revoked', tone: 'idle', methodLabel: '—', explanation: 'This device can no longer send readings. Register it again to reuse it.' };
+      return { connectionLabel: 'Revoked', tone: 'idle', methodLabel: '—', explanation: 'This device can no longer send readings, so predictions have stopped. Tap Reconnect Sensors to use it again.' };
     default:
       return { connectionLabel: 'Device Disconnected', tone: 'idle', methodLabel: method, explanation: 'No reading has been received from this device yet.' };
   }
