@@ -14,6 +14,19 @@ export interface DryingTimeDisplay {
   raw: number;
 }
 
+/**
+ * The same remaining time in days, e.g. 86.8 h -> "3 days 15 h".
+ * Display only (hours / 24); null when there is no time left or no estimate.
+ */
+export function formatRemainingDays(hours: number): string | null {
+  if (!Number.isFinite(hours) || hours <= 0) return null;
+  const total = Math.round(hours);
+  if (total < 24) return 'less than 1 day';
+  const days = Math.floor(total / 24);
+  const rest = total % 24;
+  return `${days} ${days === 1 ? 'day' : 'days'}${rest > 0 ? ` ${rest} h` : ''}`;
+}
+
 export function formatRemainingDrying(hours: number, digits = 1): DryingTimeDisplay {
   if (!Number.isFinite(hours)) {
     return { text: '—', clamped: false, note: 'No valid drying-time estimate.', raw: hours };

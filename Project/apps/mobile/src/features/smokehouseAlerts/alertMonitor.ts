@@ -66,7 +66,7 @@ export function healthNotification(alert: MonitoringHealthAlert): AlertNotificat
     id: alert.alert_id,
     tag: alert.alert_id,
     severity: 'monitoring',
-    title: `Monitoring problem — ${alert.batch_code}`,
+    title: `Check your sensors! — ${alert.batch_code}`,
     body: `${alert.detail} Fire-risk status cannot be updated until readings resume.`,
   };
 }

@@ -57,6 +57,8 @@ from backend.app.schemas.smokehouse import (
 
     SmokehouseBatchSummary,
 
+    SmokehouseDeleteResponse,
+
     SmokehouseDashboardBatch,
 
     SmokehouseDashboardPrediction,
@@ -90,6 +92,9 @@ from backend.app.schemas.smokehouse import (
     SmokehouseBatchAlertHistory,
     SmokehouseDeviceAssign,
     SmokehouseDeviceAssigned,
+    SmokehouseDeviceConnect,
+    SmokehouseDeviceConnected,
+    SmokehouseDeviceDeleted,
     SmokehouseDeviceCredential,
     SmokehouseDeviceCredentialRequest,
     SmokehouseDeviceEnroll,
@@ -109,6 +114,8 @@ from backend.app.schemas.smokehouse import (
 from backend.app.database.models.smokehouse import SmokehouseBatch, SmokehouseDevice
 from backend.app.services.smokehouse_devices import (
     assign_owned_device,
+    connect_device,
+    delete_device,
     device_status,
     enroll_device,
     get_owned_device,
@@ -157,6 +164,8 @@ from backend.app.services.smokehouse_service import (
     predict_smokehouse_state,
 
     update_smokehouse_batch_status,
+    delete_smokehouse,
+    delete_smokehouse_batch,
 
 )
 
@@ -760,6 +769,52 @@ def update_batch_status(
         batch
 
     )
+
+# ============================================================
+
+# DELETE CLOSED BATCHES / A WHOLE SMOKEHOUSE
+
+# ============================================================
+
+
+def _delete_http_error(exc: SmokehouseServiceError) -> HTTPException:
+
+    if isinstance(exc, SmokehouseNotFoundError):
+
+        return HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc))
+
+    if isinstance(exc, SmokehouseConflictError):
+
+        return HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc))
+
+    return HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(exc))
+
+
+@router.delete("/batches/{batch_code}", response_model=SmokehouseDeleteResponse)
+def delete_batch(batch_code: str, db: Session = Depends(get_db)) -> SmokehouseDeleteResponse:
+    """Permanently delete one completed or cancelled batch and its data."""
+
+    try:
+
+        return SmokehouseDeleteResponse(deleted_batches=delete_smokehouse_batch(db, batch_code))
+
+    except SmokehouseServiceError as exc:
+
+        raise _delete_http_error(exc) from exc
+
+
+@router.delete("/smokehouses/{smokehouse_id}", response_model=SmokehouseDeleteResponse)
+def delete_whole_smokehouse(smokehouse_id: str, db: Session = Depends(get_db)) -> SmokehouseDeleteResponse:
+    """Permanently delete a smokehouse without a running batch, and all its data."""
+
+    try:
+
+        return SmokehouseDeleteResponse(deleted_batches=delete_smokehouse(db, smokehouse_id))
+
+    except SmokehouseServiceError as exc:
+
+        raise _delete_http_error(exc) from exc
+
 
 # ============================================================
 
@@ -1594,6 +1649,39 @@ def revoke_smokehouse_device(
         return _status_schema(db, device)
     except SmokehouseServiceError as exc:
         raise _device_http_error(exc) from exc
+
+
+@router.post("/devices/{device_uid}/connect", response_model=SmokehouseDeviceConnected)
+def connect_smokehouse_device(
+    device_uid: str,
+    payload: SmokehouseDeviceConnect,
+    db: Session = Depends(get_db),
+) -> SmokehouseDeviceConnected:
+    """Connect or reconnect (also after a revoke) the device to a running automatic batch."""
+
+    try:
+        device, batch, token = connect_device(
+            db, device_uid, payload.batch_code, new_credential=payload.new_credential
+        )
+    except SmokehouseServiceError as exc:
+        raise _device_http_error(exc) from exc
+    return SmokehouseDeviceConnected(
+        device_uid=device.device_uid, batch_code=batch.batch_code, smokehouse_id=batch.smokehouse_id, token=token
+    )
+
+
+@router.delete("/devices/{device_uid}", response_model=SmokehouseDeviceDeleted)
+def delete_smokehouse_device(
+    device_uid: str,
+    db: Session = Depends(get_db),
+) -> SmokehouseDeviceDeleted:
+    """Delete the device from the database. Stored readings and predictions are kept."""
+
+    try:
+        delete_device(db, device_uid)
+    except SmokehouseServiceError as exc:
+        raise _device_http_error(exc) from exc
+    return SmokehouseDeviceDeleted(device_uid=device_uid)
 
 
 @router.post("/devices/{device_uid}/assign", response_model=SmokehouseDeviceAssigned)

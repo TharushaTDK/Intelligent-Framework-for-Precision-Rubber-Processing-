@@ -1,5 +1,7 @@
+import type { PreviewRequest, PreviewResult } from '../features/smokehouse/liveDemo';
 import type {
   AlertsOverview,
+  DeviceConnected,
   DeviceCredential,
   DeviceList,
   DeviceStatus,
@@ -117,6 +119,14 @@ export function createSmokehouseReading(
   );
 }
 
+/** Live Demo only: the same models, but nothing is saved. */
+export function previewSmokehousePrediction(payload: PreviewRequest): Promise<PreviewResult> {
+  return request<PreviewResult>(`${SMOKEHOUSE_PREFIX}/predict-preview`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
 // ============================================================
 // ESP32 DEVICE MANAGEMENT
 // ============================================================
@@ -163,6 +173,31 @@ export function releaseDevice(deviceUid: string): Promise<DeviceStatus> {
 
 export function revokeDevice(deviceUid: string): Promise<DeviceStatus> {
   return request<DeviceStatus>(`${SMOKEHOUSE_PREFIX}/devices/${encodeURIComponent(deviceUid)}/revoke`, { method: 'POST' });
+}
+
+/** A server started before these device actions existed answers with a bare "Not Found". */
+async function deviceAction<TResponse>(path: string, init: RequestInit): Promise<TResponse> {
+  try {
+    return await request<TResponse>(path, init);
+  } catch (error) {
+    if (error instanceof SmokehouseApiError && (error.message === 'Not Found' || error.message === 'Method Not Allowed')) {
+      throw new SmokehouseApiError('The backend is an older version. Restart the backend once, then try again.', error.status);
+    }
+    throw error;
+  }
+}
+
+/** Connect or reconnect (also after a revoke) the ESP32 to a running automatic batch. */
+export function connectDevice(deviceUid: string, batchCode: string, newCredential: boolean): Promise<DeviceConnected> {
+  return deviceAction(`${SMOKEHOUSE_PREFIX}/devices/${encodeURIComponent(deviceUid)}/connect`, {
+    method: 'POST',
+    body: JSON.stringify({ batch_code: batchCode, new_credential: newCredential }),
+  });
+}
+
+/** Deletes the device from the database; stored readings and predictions are kept. */
+export function deleteDevice(deviceUid: string): Promise<{ device_uid: string }> {
+  return deviceAction(`${SMOKEHOUSE_PREFIX}/devices/${encodeURIComponent(deviceUid)}`, { method: 'DELETE' });
 }
 
 /**
@@ -239,6 +274,19 @@ export function updateSmokehouseBatchStatus(
       body: JSON.stringify(payload),
     },
   );
+}
+
+// ============================================================
+// DELETE (permanent; the backend refuses while a batch is running)
+// ============================================================
+
+export function deleteSmokehouseBatch(batchCode: string): Promise<{ deleted_batches: string[] }> {
+  return request(`${SMOKEHOUSE_PREFIX}/batches/${encodeURIComponent(batchCode)}`, { method: 'DELETE' });
+}
+
+/** Deletes every batch and measurement of one smokehouse. */
+export function deleteSmokehouse(smokehouseId: string): Promise<{ deleted_batches: string[] }> {
+  return request(`${SMOKEHOUSE_PREFIX}/smokehouses/${encodeURIComponent(smokehouseId)}`, { method: 'DELETE' });
 }
 
 // ============================================================

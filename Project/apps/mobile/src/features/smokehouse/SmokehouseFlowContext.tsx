@@ -15,7 +15,7 @@ import type { VerificationResult } from './verifyPersistedReading';
 
 interface SmokehouseFlowContextValue {
   batch: SmokehouseBatchResponse | null;
-  setBatch: (batch: SmokehouseBatchResponse) => void;
+  setBatch: (batch: SmokehouseBatchResponse | null) => void;
 
   selectedLayer: LayerCode | null;
   setSelectedLayer: (layer: LayerCode) => void;

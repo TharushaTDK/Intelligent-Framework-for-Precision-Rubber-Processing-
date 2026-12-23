@@ -6,7 +6,7 @@
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useSyncExternalStore } from 'react';
-import { AppState } from 'react-native';
+import { Alert, AppState } from 'react-native';
 
 import C3AlertMonitor from '../../../modules/c3-alert-monitor';
 import { getSmokehouseAlerts } from '../../services/smokehouseApi';
@@ -22,12 +22,19 @@ let monitor: FireRiskAlertMonitor | null = null;
  * either side already showed are never shown again.
  */
 async function notifyOnce(notification: AlertNotification): Promise<void> {
-  if (!C3AlertMonitor) return showAlertNotification(notification);
+  if (!C3AlertMonitor) return showSensorProblem(notification);
   if (C3AlertMonitor.wasNotified(notification.id)) return;
   if (serviceHandlesNotifications(C3AlertMonitor.getStatus().status)) return;
-  await showAlertNotification(notification);
+  await showSensorProblem(notification);
   C3AlertMonitor.markNotified(notification.id);
 }
+
+/** Phone notification; a sensor problem falls back to a message in the app. */
+export async function showSensorProblem(notification: AlertNotification): Promise<void> {
+  const shown = await showAlertNotification(notification).catch(() => false);
+  if (!shown && notification.severity === 'monitoring') Alert.alert(notification.title, notification.body);
+}
+
 let appStateHooked = false;
 
 export function getFireRiskAlertMonitor(): FireRiskAlertMonitor {

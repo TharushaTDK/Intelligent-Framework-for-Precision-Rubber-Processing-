@@ -70,9 +70,10 @@ export function prepareNotifications(): Promise<boolean> {
   return ready;
 }
 
-export async function showAlertNotification(notification: AlertNotification): Promise<void> {
+/** Returns false when Android notifications are not available or not allowed. */
+export async function showAlertNotification(notification: AlertNotification): Promise<boolean> {
   if (notification.severity === 'critical') Vibration.vibrate([0, 600, 300, 600]);
-  if (!(await prepareNotifications())) return;
+  if (!(await prepareNotifications())) return false;
   await Notifications.scheduleNotificationAsync({
     identifier: notification.tag,
     content: {
@@ -87,4 +88,5 @@ export async function showAlertNotification(notification: AlertNotification): Pr
     },
     trigger: Platform.OS === 'android' ? { channelId: CHANNELS[notification.severity] } : null,
   });
+  return true;
 }
