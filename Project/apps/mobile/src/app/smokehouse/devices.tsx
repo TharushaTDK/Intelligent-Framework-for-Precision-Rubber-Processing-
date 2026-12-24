@@ -17,7 +17,9 @@ import {
   WIFI_SETUP_KEY,
 } from '../../features/smokehouse/deviceConnection';
 import { AddDevicePanel } from '../../features/smokehouse/AddDevicePanel';
+import { NO_SMOKEHOUSE_YET, type SensorCheck, smokehouseLabel } from '../../features/smokehouse/deviceChoice';
 import { checkUsbSensors } from '../../features/smokehouse/reconnectSensors';
+import { useSensorCheck } from '../../features/smokehouse/useSensorCheck';
 import { connectSensors, reconnectDeps, refreshAlerts } from '../../features/smokehouse/useSensorConnection';
 import { getEsp32Controller, getUsbRelay, useEsp32Usb } from '../../features/smokehouseUsb/useEsp32Usb';
 import { deleteDevice, enrollDevice, listDashboardBatches, listDevices, revokeDevice, rotateDeviceCredential, SmokehouseApiError } from '../../services/smokehouseApi';
@@ -30,8 +32,9 @@ const apiMessage = (error: unknown) =>
   error instanceof SmokehouseApiError ? error.message : 'The backend could not be reached. Try again.';
 
 export default function DevicesScreen() {
-  const { state: usb } = useEsp32Usb();
   const [devices, setDevices] = useState<DeviceStatus[] | null>(null);
+  const sensors = useSensorCheck(devices);
+  const usb = sensors.usb;
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -72,28 +75,18 @@ export default function DevicesScreen() {
         keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); void load(); }} />}
       >
-        <Text style={styles.title}>ESP32 devices</Text>
+        <Text style={styles.title}>Your devices</Text>
         <Text style={styles.subtitle}>
-          Register your ESP32 and choose how it sends readings: over USB (phone or laptop bridge) or by itself over
-          Wi-Fi. Readings, predictions, alerts and recommendations work the same way for both.
+          Add your device here first. Then choose it when you start a new batch.
         </Text>
-
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>USB link</Text>
-          <Text style={styles.muted}>
-            {usbDevice
-              ? `ESP32 ${usbDevice.deviceUid} is connected over ${usb.connectionKind === 'windows_bridge' ? 'the laptop USB bridge' : 'USB'} (firmware ${usbDevice.firmwareVersion}).`
-              : 'No ESP32 connected over USB right now. This is only the USB cable/bridge link, not whether readings arrive.'}
-          </Text>
-          {usbDevice && devices && !usbRegistered && !adding ? (
-            <Text style={styles.notice}>This is a new ESP32. Tap “+ Add device” to use it.</Text>
-          ) : null}
-        </View>
+        {usbDevice && devices && !usbRegistered && !adding ? (
+          <Text style={styles.notice}>A new device is plugged in. Tap “+ Add device” to save it.</Text>
+        ) : null}
 
         {adding ? (
           <AddDevicePanel
             devices={devices ?? []}
-            batches={batches}
+            sensors={sensors}
             onClose={() => setAdding(false)}
             onDone={(message) => {
               setAdding(false);
@@ -107,12 +100,13 @@ export default function DevicesScreen() {
         {notice ? <Text style={styles.notice}>{notice}</Text> : null}
 
         {error ? <Text style={styles.error}>{error}</Text> : null}
-        {devices && devices.length === 0 ? <Text style={styles.muted}>No devices yet. Tap “+ Add device” to add your ESP32.</Text> : null}
+        {devices && devices.length === 0 ? <Text style={styles.muted}>No devices yet. Tap “+ Add device” to add your first one.</Text> : null}
         {devices?.map((device) => (
           <DeviceCard
             key={device.device_uid}
             device={device}
             batches={batches}
+            check={sensors.check}
             onChanged={load}
             onDeleted={(message) => setNotice(message)}
           />
@@ -126,13 +120,14 @@ interface DeviceCardProps {
   device: DeviceStatus;
   /** Running automatic batches. */
   batches: SmokehouseDashboardBatch[];
+  /** Sensors of the device that is plugged in now. */
+  check: SensorCheck;
   onChanged: () => Promise<void>;
   onDeleted: (message: string) => void;
 }
 
-function DeviceCard({ device, batches, onChanged, onDeleted }: DeviceCardProps) {
+function DeviceCard({ device, batches, check, onChanged, onDeleted }: DeviceCardProps) {
   const { state: usb } = useEsp32Usb();
-  const view = describeDevice(device);
   const [choosing, setChoosing] = useState(false);
   const [wifiForm, setWifiForm] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -145,6 +140,11 @@ function DeviceCard({ device, batches, onChanged, onDeleted }: DeviceCardProps) 
   const linked = usb.phase === 'connected' && usb.device?.deviceUid === device.device_uid;
   const active = device.status === 'active';
   const runningBatch = device.assigned_batch_status === 'active' ? device.assigned_batch_code : null;
+
+  // Without a batch the server has no readings yet: show the live sensor check.
+  const view = describeDevice(device);
+  const live = linked && active && !runningBatch;
+  const statusTone = live ? (check.kind === 'ok' ? 'ok' : check.kind === 'checking' ? 'pending' : 'problem') : view.tone;
 
   const [pickBatch, setPickBatch] = useState(false);
 
@@ -168,7 +168,7 @@ function DeviceCard({ device, batches, onChanged, onDeleted }: DeviceCardProps) 
     const ready = await checkUsbSensors(reconnectDeps, device.device_uid);
     if (!ready.ok) return ready;
     try {
-      if (!active) await enrollDevice({ smokehouse_id: device.smokehouse_id ?? '', device_uid: device.device_uid });
+      if (!active) await enrollDevice({ smokehouse_id: device.smokehouse_id ?? NO_SMOKEHOUSE_YET, device_uid: device.device_uid });
     } catch (e) {
       return { ok: false, message: apiMessage(e) };
     }
@@ -289,10 +289,10 @@ function DeviceCard({ device, batches, onChanged, onDeleted }: DeviceCardProps) 
     <View style={styles.card}>
       <View style={styles.rowBetween}>
         <Text style={styles.cardTitle}>{device.device_uid}</Text>
-        <Text style={[styles.status, { color: toneColor[view.tone] }]}>{view.connectionLabel}</Text>
+        <Text style={[styles.status, { color: toneColor[statusTone] }]}>{live ? check.title : view.connectionLabel}</Text>
       </View>
-      <Text style={styles.muted}>{view.explanation}</Text>
-      <Row label="Smokehouse" value={device.smokehouse_id ?? '—'} />
+      <Text style={styles.muted}>{live ? check.detail : view.explanation}</Text>
+      <Row label="Smokehouse" value={smokehouseLabel(device.smokehouse_id)} />
       <Row label="Active connection method" value={view.methodLabel} />
       <Row label="Monitoring batch" value={device.assigned_batch_code ? `${device.assigned_batch_code}${runningBatch ? ' (running)' : ''}` : 'None'} />
       <Row label="Last successful reading" value={time(device.last_reading_at)} />
@@ -415,7 +415,7 @@ const styles = StyleSheet.create({
   cardTitle: { fontSize: 15, fontWeight: '700', color: colors.textPrimary, flexShrink: 1 },
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
   rowTitle: { fontSize: 13, fontWeight: '700', color: colors.textPrimary },
-  status: { fontSize: 13, fontWeight: '800', textAlign: 'right' },
+  status: { fontSize: 13, fontWeight: '800', textAlign: 'right', flexShrink: 1 },
   value: { fontSize: 13, fontWeight: '600', color: colors.textPrimary, flexShrink: 1, textAlign: 'right' },
   muted: { fontSize: 12, color: colors.textSecondary, lineHeight: 18 },
   notice: { fontSize: 12, color: colors.primary, fontWeight: '600', lineHeight: 18 },

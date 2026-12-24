@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -11,23 +11,23 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { ThermometerMark, WaveMark } from '../../components/ComponentMarks';
+import { FadeInView } from '../../components/FadeInView';
 import { FormField } from '../../components/FormField';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { SecondaryButton } from '../../components/SecondaryButton';
-import { colors, radii, spacing, typography } from '../../constants/theme';
+import { colors, radii, shadows, spacing, typography } from '../../constants/theme';
+import type { DeviceChoice } from '../../features/smokehouse/deviceChoice';
+import { DevicePicker } from '../../features/smokehouse/DevicePicker';
+import { reconnectSensors } from '../../features/smokehouse/reconnectSensors';
 import { useSmokehouseFlow } from '../../features/smokehouse/SmokehouseFlowContext';
 import { SmokehouseIdInput } from '../../features/smokehouse/SmokehouseIdInput';
-import { Esp32ConnectionCard } from '../../features/smokehouseUsb/Esp32ConnectionCard';
-import { getEsp32Controller, getUsbRelay, useEsp32Usb } from '../../features/smokehouseUsb/useEsp32Usb';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { describeDevice, WIFI_SETUP_KEY } from '../../features/smokehouse/deviceConnection';
-import type { DeviceStatus } from '../../types/smokehouse';
+import { SmokehousePreview } from '../../features/smokehouse/SmokehousePreview';
+import { readSensors } from '../../features/smokehouse/useSensorCheck';
+import { reconnectDeps, refreshAlerts } from '../../features/smokehouse/useSensorConnection';
 import {
-  assignDevice,
   createSmokehouseBatch,
   getSmokehouseBatch,
-  enrollDevice,
-  listDevices,
   SmokehouseApiError,
 } from '../../services/smokehouseApi';
 import type {
@@ -92,9 +92,9 @@ export default function BatchSetup() {
   const { setBatch } = useSmokehouseFlow();
 
   const [mode, setMode] = useState<ReadingMode | null>(null);
-  // Automatic monitoring: how the ESP32 reaches the backend.
-  const [method, setMethod] = useState<'usb' | 'wifi'>('usb');
-  const [wifiDevice, setWifiDevice] = useState<string | null>(null);
+  // Automatic reading: the registered device chosen for this batch.
+  const [deviceUid, setDeviceUid] = useState<string | null>(null);
+  const [choice, setChoice] = useState<DeviceChoice | null>(null);
 
   const [batchCode, setBatchCode] = useState('');
   const [smokehouseId, setSmokehouseId] = useState('');
@@ -119,6 +119,12 @@ export default function BatchSetup() {
       : null;
   const volume = calculateVolume(roofShape, width, length, eave, ridge);
 
+  const layerSheets = Object.fromEntries(
+    LAYER_CODES.map((code) => {
+      const count = Number(layerInputs[code]);
+      return [code, Number.isInteger(count) && count > 0 ? count : null];
+    }),
+  ) as Record<LayerCode, number | null>;
   const sheetCounts = LAYER_CODES.map((code) => Number(layerInputs[code]));
   const totalSheets = sheetCounts.every((n) => Number.isInteger(n) && n > 0)
     ? sheetCounts.reduce((sum, n) => sum + n, 0)
@@ -207,65 +213,47 @@ export default function BatchSetup() {
   }
 
   /**
-   * Automatic monitoring.
-   *  USB:   register the verified ESP32 to this smokehouse (new credential, held
-   *         only by this app), create the batch, assign the ESP32, start the
-   *         10-minute USB relay.
-   *  Wi-Fi: create the batch and assign an ESP32 whose Wi-Fi setup passed its own
-   *         backend test; the ESP32 then sends readings itself (no relay).
+   * Automatic reading: read the sensors once more, create the batch, then
+   * connect the chosen device to it (this also moves the device to the
+   * batch's smokehouse). If only the last step fails, the batch page opens:
+   * it shows the problem and has the Reconnect Sensors button.
    */
   async function startAutomaticBatch(layers: SmokehouseLayerCreate[]) {
+    if (!choice?.ready) return setSubmitError('Choose a connected device first.');
+    const { device, method } = choice;
     setSubmitError(null);
-    const shed = smokehouseId.trim();
-    const usb = getEsp32Controller().getState();
-    if (method === 'usb' && (usb.phase !== 'connected' || !usb.device)) {
-      setSubmitError('The ESP32 is no longer connected. Reconnect it and try again.');
-      return;
-    }
-    if (method === 'wifi' && !wifiDevice) {
-      setSubmitError('Choose an ESP32 that is set up for Wi-Fi.');
-      return;
-    }
     setLoading(true);
-    let created: string | null = null;
     try {
-      let usbToken: string | null = null;
-      let deviceUid = wifiDevice as string;
-      if (method === 'usb' && usb.device) {
-        const credential = await enrollDevice({
-          smokehouse_id: shed,
-          device_uid: usb.device.deviceUid,
-          ...(usb.device.board ? { hardware_model: usb.device.board } : {}),
-          firmware_version: usb.device.firmwareVersion,
-        });
-        usbToken = credential.token;
-        deviceUid = credential.device_uid;
+      if (method === 'usb') {
+        const report = await readSensors();
+        if (!report.ok || report.value.sensors.some((sensor) => sensor.status !== 'ok')) {
+          setSubmitError('A sensor stopped answering. Check the wires and try again. The batch was not started.');
+          return;
+        }
       }
-      const response = await createSmokehouseBatch({
+      const created = await createSmokehouseBatch({
         batch_code: batchCode.trim(),
-        smokehouse_id: shed,
+        smokehouse_id: smokehouseId.trim(),
         layers,
         reading_mode: 'automatic',
         ...(measurement ? { measurement } : {}),
       });
-      created = response.batch_code;
-      await assignDevice(deviceUid, response.batch_code);
-      if (usbToken && usb.device) {
-        await getUsbRelay().start({
-          batchCode: response.batch_code,
-          deviceUid,
-          token: usbToken,
-          firmwareVersion: usb.device.firmwareVersion,
-        });
-      }
-      setBatch(await getSmokehouseBatch(response.batch_code));
+      const outcome = await reconnectSensors(
+        reconnectDeps,
+        { device_uid: device.device_uid, status: 'active', connection_method: method },
+        created.batch_code,
+      );
+      refreshAlerts();
+      setBatch(await getSmokehouseBatch(created.batch_code).catch(() => created));
       router.replace('/smokehouse/layers');
+      if (!outcome.ok) {
+        Alert.alert('Batch started, but the device is not connected', `${outcome.message} Use Reconnect Sensors on the batch page.`);
+      }
     } catch (error) {
-      const prefix = created ? `Batch ${created} was created, but ` : '';
       setSubmitError(
         error instanceof SmokehouseApiError
-          ? `${prefix}${error.message}`
-          : `${prefix}could not reach the backend. Please try again.`,
+          ? error.message
+          : 'Could not reach the backend. Please try again.',
       );
     } finally {
       setLoading(false);
@@ -276,16 +264,15 @@ export default function BatchSetup() {
     const layers = validate();
     if (!layers) return;
     const automatic = mode === 'automatic';
-    const esp32 = getEsp32Controller().getState().device;
 
     const summary = [
       `Batch: ${batchCode.trim()}`,
       `Smokehouse: ${smokehouseId.trim()}`,
       automatic
-        ? method === 'usb'
-          ? `Reading mode: Automatic — ESP32 ${esp32?.deviceUid ?? ''} over USB, every 10 minutes (keep this app open)`
-          : `Reading mode: Automatic — ESP32 ${wifiDevice ?? ''} over Wi-Fi, every 10 minutes`
-        : 'Reading mode: Manual entry',
+        ? `Readings: automatic, every 10 minutes\nDevice: ${choice?.device.device_uid ?? ''}${
+            choice?.method === 'usb' ? '\nKeep the device plugged in and this app open.' : ''
+          }`
+        : 'Readings: typed by you',
       `Layer area: ${(layerArea as number).toFixed(2)} m²`,
       volume !== null
         ? `Volume: ${volume.toFixed(2)} m³ (saved as unverified)`
@@ -296,9 +283,9 @@ export default function BatchSetup() {
       `Total sheets: ${totalSheets}`,
     ].join('\n');
 
-    Alert.alert(automatic ? 'Start automatic monitoring?' : 'Start this batch?', summary, [
+    Alert.alert(automatic ? 'Start automatic reading?' : 'Start this batch?', summary, [
       { text: 'Edit', style: 'cancel' },
-      { text: automatic ? 'Start Monitoring' : 'Start Batch', onPress: () => createBatch(layers) },
+      { text: 'Start batch', onPress: () => createBatch(layers) },
     ]);
   }
 
@@ -307,46 +294,56 @@ export default function BatchSetup() {
   // ------------------------------------------------------------
   if (mode === null) {
     return (
-      <Screen title="Start New Batch" subtitle="How would you like to monitor this batch?">
-        <ModeCard
-          title="Manual Reading"
-          description="Enter temperature and humidity for each layer yourself. Available now."
-          onPress={() => setMode('manual')}
-        />
-        <ModeCard
-          title="Automatic Reading — ESP32"
-          description="An ESP32 with three layer sensors sends readings every 10 minutes."
-          note="Choose USB or Wi-Fi in the next step"
-          onPress={() => setMode('automatic')}
-        />
+      <Screen title="Start a new batch" subtitle="How do you want to take the readings?">
+        <FadeInView>
+          <ModeCard
+            title="Automatic reading"
+            description="Your device reads all 3 layers every 10 minutes."
+            icon={<WaveMark size={30} tone={colors.textOnPrimary} />}
+            featured
+            onPress={() => setMode('automatic')}
+          />
+        </FadeInView>
+        <FadeInView delay={80}>
+          <ModeCard
+            title="Manual reading"
+            description="You type the temperature and humidity of each layer."
+            icon={<ThermometerMark size={32} tone={colors.primary} />}
+            onPress={() => setMode('manual')}
+          />
+        </FadeInView>
       </Screen>
     );
   }
 
   // ------------------------------------------------------------
-  // MANUAL or AUTOMATIC — batch, dimensions, layers, review
+  // MANUAL or AUTOMATIC — device, batch, dimensions, layers, review
   // ------------------------------------------------------------
   const automatic = mode === 'automatic';
+  const firstStep = automatic ? 2 : 1;
   return (
     <Screen
-      title={automatic ? 'Automatic Reading' : 'Manual Reading Batch'}
-      subtitle={
-        automatic
-          ? 'Choose how the ESP32 sends readings. Every 10 minutes they are saved with predictions. Nothing is simulated.'
-          : 'You will enter temperature and humidity readings for each layer.'
-      }
+      title={automatic ? 'Automatic reading' : 'Manual reading'}
+      subtitle={automatic ? 'Choose your device, then fill in the batch.' : 'Fill in the batch. You type the readings later.'}
       onBack={() => setMode(null)}
     >
-      {automatic ? <MethodSelector method={method} onChange={setMethod} /> : null}
-      {automatic && method === 'usb' ? <Esp32ConnectionCard /> : null}
-      {automatic && method === 'usb' ? <AutomaticReadiness /> : null}
-      {automatic && method === 'wifi' ? (
-        <WifiDevicePicker smokehouseId={smokehouseId.trim()} selected={wifiDevice} onSelect={setWifiDevice} />
+      <SmokehousePreview
+        roofShape={roofShape}
+        sheets={layerSheets}
+        totalSheets={totalSheets}
+        area={layerArea}
+        workingSensors={automatic ? (choice?.working ?? []) : null}
+      />
+
+      {automatic ? (
+        <Section step={1} title="Choose your device">
+          <DevicePicker selectedUid={deviceUid} onSelect={setDeviceUid} onChoice={setChoice} />
+        </Section>
       ) : null}
 
-      <View style={styles.card}>
+      <Section step={firstStep} title="Name the batch">
         <FormField
-          label="Batch Code"
+          label="Batch code"
           value={batchCode}
           onChangeText={setBatchCode}
           placeholder="e.g. SH01_B01"
@@ -357,36 +354,37 @@ export default function BatchSetup() {
           onChangeText={setSmokehouseId}
           error={errors.smokehouseId}
         />
-      </View>
+      </Section>
 
-      <View style={styles.card}>
-        <Text style={styles.cardTitle}>Smokehouse floor</Text>
-        <FormField
-          label="Width (m)"
-          value={widthInput}
-          onChangeText={setWidthInput}
-          placeholder="e.g. 4"
-          keyboardType="decimal-pad"
-          error={errors.width}
-        />
-        <FormField
-          label="Length (m)"
-          value={lengthInput}
-          onChangeText={setLengthInput}
-          placeholder="e.g. 6"
-          keyboardType="decimal-pad"
-          error={errors.length}
-        />
-        <ReadOnlyValue
-          label="Layer area (used by the drying-time model)"
-          value={layerArea !== null ? `${layerArea.toFixed(2)} m²` : '— m²'}
-        />
-      </View>
+      <Section step={firstStep + 1} title="Smokehouse size">
+        <View style={styles.pair}>
+          <View style={styles.flex}>
+            <FormField
+              label="Width (m)"
+              value={widthInput}
+              onChangeText={setWidthInput}
+              placeholder="e.g. 4"
+              keyboardType="decimal-pad"
+              error={errors.width}
+            />
+          </View>
+          <View style={styles.flex}>
+            <FormField
+              label="Length (m)"
+              value={lengthInput}
+              onChangeText={setLengthInput}
+              placeholder="e.g. 6"
+              keyboardType="decimal-pad"
+              error={errors.length}
+            />
+          </View>
+        </View>
+        <Fact label="Layer area" value={layerArea !== null ? `${layerArea.toFixed(2)} m²` : '— m²'} />
 
-      <View style={styles.card}>
-        <Text style={styles.cardTitle}>Smokehouse height (optional)</Text>
+        <View style={styles.divider} />
+        <Text style={styles.groupTitle}>Roof and height (optional)</Text>
         <View style={styles.segmentRow}>
-          {(['flat', 'gable'] as const).map((shape) => (
+          {(['gable', 'flat'] as const).map((shape) => (
             <Pressable
               key={shape}
               accessibilityRole="button"
@@ -394,53 +392,47 @@ export default function BatchSetup() {
               onPress={() => setRoofShape(shape)}
               style={[styles.segment, roofShape === shape && styles.segmentSelected]}
             >
-              <Text
-                style={[styles.segmentText, roofShape === shape && styles.segmentTextSelected]}
-              >
-                {shape === 'flat' ? 'Flat roof' : 'Pitched (gable) roof'}
+              <Text style={[styles.segmentText, roofShape === shape && styles.segmentTextSelected]}>
+                {shape === 'flat' ? 'Flat roof' : 'Pitched roof'}
               </Text>
             </Pressable>
           ))}
         </View>
-        <FormField
-          label={roofShape === 'flat' ? 'Height (m)' : 'Wall height to eaves (m)'}
-          value={eaveInput}
-          onChangeText={setEaveInput}
-          placeholder="e.g. 2.4"
-          keyboardType="decimal-pad"
-          error={errors.eave}
-        />
-        {roofShape === 'gable' ? (
-          <FormField
-            label="Height to ridge (m)"
-            value={ridgeInput}
-            onChangeText={setRidgeInput}
-            placeholder="e.g. 3.4"
-            keyboardType="decimal-pad"
-            error={errors.ridge}
-          />
-        ) : null}
-        <ReadOnlyValue
-          label="Calculated volume"
-          value={volume !== null ? `${volume.toFixed(2)} m³` : '— m³'}
-        />
+        <View style={styles.pair}>
+          <View style={styles.flex}>
+            <FormField
+              label={roofShape === 'flat' ? 'Height (m)' : 'Wall height (m)'}
+              value={eaveInput}
+              onChangeText={setEaveInput}
+              placeholder="e.g. 2.4"
+              keyboardType="decimal-pad"
+              error={errors.eave}
+            />
+          </View>
+          {roofShape === 'gable' ? (
+            <View style={styles.flex}>
+              <FormField
+                label="Roof top height (m)"
+                value={ridgeInput}
+                onChangeText={setRidgeInput}
+                placeholder="e.g. 3.4"
+                keyboardType="decimal-pad"
+                error={errors.ridge}
+              />
+            </View>
+          ) : null}
+        </View>
+        <Fact label="Volume" value={volume !== null ? `${volume.toFixed(2)} m³` : '— m³'} />
         <Text style={styles.mutedText}>
-          {roofShape === 'gable'
-            ? 'Gable volume = W × L × wall height + ½ × W × L × (ridge height − wall height), with the ridge running along the length. '
-            : ''}
-          Based on the measurements you entered. If you enter the height, the
-          dimensions are saved with the batch and marked unverified. The current
-          drying-time model does not use the volume.
+          The volume is saved for your records as unverified. It does not change the drying-time estimate.
         </Text>
-      </View>
+      </Section>
 
-      {LAYER_CODES.map((code) => (
-        <View key={code} style={styles.card}>
-          <Text style={styles.cardTitle}>
-            {code} · {LAYER_NAMES[code]}
-          </Text>
+      <Section step={firstStep + 2} title="Rubber sheets in each layer">
+        {[...LAYER_CODES].reverse().map((code) => (
           <FormField
-            label="Number of rubber sheets"
+            key={code}
+            label={`${LAYER_NAMES[code]} (${code})`}
             value={layerInputs[code]}
             onChangeText={(value) =>
               setLayerInputs((previous) => ({ ...previous, [code]: value }))
@@ -449,33 +441,30 @@ export default function BatchSetup() {
             keyboardType="number-pad"
             error={errors[`${code}.sheets`]}
           />
-        </View>
-      ))}
-
-      <ReadOnlyValue
-        label="Total sheets"
-        value={totalSheets !== null ? String(totalSheets) : '—'}
-      />
+        ))}
+        <Fact label="Total sheets" value={totalSheets !== null ? String(totalSheets) : '—'} />
+      </Section>
 
       {submitError ? (
         <View style={styles.errorBox}>
           <Text style={styles.errorText}>{submitError}</Text>
         </View>
       ) : null}
+      {Object.keys(errors).length > 0 ? (
+        <Text style={styles.errorText}>Some details are missing or wrong. Check the fields marked in red.</Text>
+      ) : null}
 
       {loading ? (
         <View style={styles.loadingRow}>
           <ActivityIndicator color={colors.primary} />
-          <Text style={styles.mutedText}>{automatic ? 'Starting automatic monitoring…' : 'Creating batch…'}</Text>
+          <Text style={styles.mutedText}>{automatic ? 'Connecting your device…' : 'Starting the batch…'}</Text>
         </View>
-      ) : automatic && method === 'wifi' ? (
-        wifiDevice ? <PrimaryButton label="Review & Start Wi-Fi Monitoring" onPress={handleReview} /> : <LockedStart text="Start automatic monitoring (choose a Wi-Fi ESP32 first)" />
-      ) : automatic ? (
-        <AutomaticStartButton onPress={handleReview} />
+      ) : automatic && !choice?.ready ? (
+        <LockedStart text={choice ? 'Connect your device to start' : 'Choose a device to start'} />
       ) : (
-        <PrimaryButton label="Review & Start Batch" onPress={handleReview} />
+        <PrimaryButton label="Review and start" onPress={handleReview} />
       )}
-      {automatic ? <PrimaryButton label="Use Manual Reading instead" onPress={() => setMode('manual')} /> : null}
+      {automatic && !loading ? <SecondaryButton label="Use manual reading instead" onPress={() => setMode('manual')} /> : null}
     </Screen>
   );
 }
@@ -516,158 +505,42 @@ function Screen({
 function ModeCard({
   title,
   description,
-  note,
+  icon,
+  featured = false,
   onPress,
 }: {
   title: string;
   description: string;
-  note?: string;
+  icon: ReactNode;
+  featured?: boolean;
   onPress: () => void;
 }) {
   return (
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
-      style={({ pressed }) => [styles.modeCard, pressed && { opacity: 0.85 }]}
+      style={({ pressed }) => [styles.modeCard, featured && styles.modeCardFeatured, pressed && { opacity: 0.85 }]}
     >
-      <View style={styles.stepHeader}>
-        <Text style={styles.modeTitle}>{title}</Text>
-        <Text style={styles.arrow}>{'›'}</Text>
+      <View style={[styles.modeIcon, featured && styles.modeIconFeatured]}>{icon}</View>
+      <View style={styles.flex}>
+        <Text style={[styles.modeTitle, featured && styles.onDark]}>{title}</Text>
+        <Text style={[styles.modeText, featured && styles.onDark]}>{description}</Text>
       </View>
-      <Text style={styles.mutedText}>{description}</Text>
-      {note ? <Text style={styles.stepStatus}>{note}</Text> : null}
+      <Text style={[styles.arrow, featured && styles.onDark]}>{'›'}</Text>
     </Pressable>
   );
 }
 
-function automaticReady(state: ReturnType<typeof useEsp32Usb>['state']): { usb: boolean; sensors: boolean } {
-  const usb = state.phase === 'connected';
-  const sensors = usb && (state.sensorReport?.sensors.every((sensor) => sensor.status === 'ok') ?? false);
-  return { usb, sensors };
-}
-
-/** Readiness for automatic monitoring over USB, from live evidence only. */
-function AutomaticReadiness() {
-  const { state } = useEsp32Usb();
-  const ready = automaticReady(state);
-  const checks = [
-    { label: 'ESP32 verified over USB (firmware handshake)', done: ready.usb },
-    { label: 'All three layer sensors answered (tap "Check sensors")', done: ready.sensors },
-  ];
+function Section({ step, title, children }: { step: number; title: string; children: ReactNode }) {
   return (
     <View style={styles.card}>
-      <Text style={styles.cardTitle}>Ready to start?</Text>
-      {checks.map((check) => (
-        <View key={check.label} style={styles.stepHeader}>
-          <Text style={[styles.mutedText, { flex: 1 }]}>{check.label}</Text>
-          <Text style={styles.stepStatus}>{check.done ? 'Done' : 'Not yet'}</Text>
+      <View style={styles.sectionHeader}>
+        <View style={styles.stepBadge}>
+          <Text style={styles.stepNumber}>{step}</Text>
         </View>
-      ))}
-      <Text style={styles.mutedText}>
-        On start, the ESP32 is registered to your smokehouse (a new credential kept only by this app),
-        assigned to this batch, and read every 10 minutes while it stays connected and this app is open
-        (USB monitoring depends on this phone or the laptop bridge). Missed readings are skipped, never
-        invented. Starting over USB switches off the ESP32's own Wi-Fi sending.
-      </Text>
-    </View>
-  );
-}
-
-function AutomaticStartButton({ onPress }: { onPress: () => void }) {
-  const { state } = useEsp32Usb();
-  const ready = automaticReady(state);
-  if (ready.usb && ready.sensors) {
-    return <PrimaryButton label="Review & Start Automatic Monitoring" onPress={onPress} />;
-  }
-  return (
-    <View
-      accessible
-      accessibilityRole="button"
-      accessibilityState={{ disabled: true }}
-      accessibilityLabel="Start automatic monitoring. Locked until the ESP32 is verified and all three sensors answer."
-      style={styles.lockedButton}
-    >
-      <Text style={styles.lockedButtonText}>Start automatic monitoring</Text>
-    </View>
-  );
-}
-
-function MethodSelector({ method, onChange }: { method: 'usb' | 'wifi'; onChange: (m: 'usb' | 'wifi') => void }) {
-  const option = (value: 'usb' | 'wifi', title: string, text: string) => (
-    <Pressable
-      accessibilityRole="radio"
-      accessibilityState={{ selected: method === value }}
-      onPress={() => onChange(value)}
-      style={[styles.modeCard, method === value && { borderColor: colors.primary, borderWidth: 2 }]}
-    >
-      <Text style={styles.modeTitle}>{title}</Text>
-      <Text style={styles.mutedText}>{text}</Text>
-    </Pressable>
-  );
-  return (
-    <View style={styles.card}>
-      <Text style={styles.cardTitle}>Choose Your ESP32 Connection Method</Text>
-      {option('usb', 'Connect via USB', 'The phone (or laptop bridge + emulator) reads the ESP32 every 10 minutes. No Wi-Fi needed; this app must stay open.')}
-      {option('wifi', 'Connect via Wi-Fi', 'The ESP32 sends readings itself every 10 minutes, also when this app is closed. Set it up once on the Devices screen.')}
-    </View>
-  );
-}
-
-/** ESP32s of this smokehouse whose Wi-Fi setup passed the device's own backend test after their current credential. */
-function WifiDevicePicker({ smokehouseId, selected, onSelect }: { smokehouseId: string; selected: string | null; onSelect: (uid: string | null) => void }) {
-  const [devices, setDevices] = useState<DeviceStatus[] | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const [list, raw] = await Promise.all([listDevices(), AsyncStorage.getItem(WIFI_SETUP_KEY)]);
-        const verified = JSON.parse(raw ?? '{}') as Record<string, string>;
-        const usable = list.devices.filter(
-          (d) =>
-            d.smokehouse_id === smokehouseId &&
-            d.status === 'active' &&
-            d.assigned_batch_status !== 'active' &&
-            !!verified[d.device_uid] &&
-            (!d.credential_issued_at || new Date(verified[d.device_uid]) >= new Date(d.credential_issued_at)),
-        );
-        if (!cancelled) {
-          setDevices(usable);
-          setMessage(null);
-          if (selected && !usable.some((d) => d.device_uid === selected)) onSelect(null);
-        }
-      } catch (error) {
-        if (!cancelled) setMessage(error instanceof SmokehouseApiError ? error.message : 'Could not reach the backend.');
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [smokehouseId, selected, onSelect]);
-  return (
-    <View style={styles.card}>
-      <Text style={styles.cardTitle}>Wi-Fi ESP32</Text>
-      {!smokehouseId ? <Text style={styles.mutedText}>Enter the Smokehouse ID below first.</Text> : null}
-      {message ? <Text style={styles.errorText}>{message}</Text> : null}
-      {smokehouseId && devices && devices.length === 0 ? (
-        <Text style={styles.mutedText}>
-          No ESP32 of {smokehouseId} is set up for Wi-Fi yet (or it is busy with a running batch). Set it up on the Devices
-          screen: register it, choose "Connect via Wi-Fi" and wait until its own connection test passes.
-        </Text>
-      ) : null}
-      {devices?.map((d) => (
-        <Pressable
-          key={d.device_uid}
-          accessibilityRole="radio"
-          accessibilityState={{ selected: selected === d.device_uid }}
-          onPress={() => onSelect(d.device_uid)}
-          style={[styles.modeCard, selected === d.device_uid && { borderColor: colors.primary, borderWidth: 2 }]}
-        >
-          <Text style={styles.modeTitle}>{d.device_uid}</Text>
-          <Text style={styles.mutedText}>{describeDevice(d).connectionLabel} · readings start after the batch is assigned</Text>
-        </Pressable>
-      ))}
-      <PrimaryButton label="Open Devices" onPress={() => router.push('/smokehouse/devices')} />
+        <Text style={styles.cardTitle}>{title}</Text>
+      </View>
+      {children}
     </View>
   );
 }
@@ -680,13 +553,11 @@ function LockedStart({ text }: { text: string }) {
   );
 }
 
-function ReadOnlyValue({ label, value }: { label: string; value: string }) {
+function Fact({ label, value }: { label: string; value: string }) {
   return (
-    <View style={styles.readOnlyField}>
-      <Text style={styles.readOnlyLabel}>{label}</Text>
-      <View style={styles.readOnlyBox}>
-        <Text style={styles.readOnlyValue}>{value}</Text>
-      </View>
+    <View style={styles.fact}>
+      <Text style={styles.factLabel}>{label}</Text>
+      <Text style={styles.factValue}>{value}</Text>
     </View>
   );
 }
@@ -705,7 +576,7 @@ const styles = StyleSheet.create({
     color: colors.primary,
   },
   scrollContent: {
-    paddingHorizontal: spacing.xl,
+    paddingHorizontal: spacing.lg,
     paddingBottom: spacing.xxl,
     gap: spacing.md,
   },
@@ -714,35 +585,54 @@ const styles = StyleSheet.create({
     fontWeight: typography.title.fontWeight,
     color: colors.textPrimary,
   },
-  subtitle: { fontSize: 13, color: colors.textSecondary, lineHeight: 19 },
+  subtitle: { fontSize: 15, color: colors.textSecondary, lineHeight: 22 },
   mutedText: { fontSize: 12, color: colors.textSecondary, lineHeight: 18 },
+  flex: { flex: 1 },
   card: {
     backgroundColor: colors.surface,
     borderRadius: radii.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
     padding: spacing.md,
-    gap: spacing.sm,
+    gap: spacing.md,
+    ...shadows.soft,
   },
-  cardTitle: { fontSize: 15, fontWeight: '700', color: colors.textPrimary },
-  modeCard: {
-    backgroundColor: colors.surface,
-    borderRadius: radii.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: spacing.lg,
-    gap: spacing.xs,
-    minHeight: 96,
-  },
-  modeTitle: { fontSize: 17, fontWeight: '700', color: colors.textPrimary },
-  arrow: { fontSize: 22, fontWeight: '700', color: colors.primary },
-  stepHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+  sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm + 4 },
+  stepBadge: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: colors.primary,
     alignItems: 'center',
-    gap: spacing.sm,
+    justifyContent: 'center',
   },
-  stepStatus: { fontSize: 12, fontWeight: '600', color: colors.textSecondary },
+  stepNumber: { fontSize: 15, fontWeight: '800', color: colors.textOnPrimary },
+  cardTitle: { fontSize: 17, fontWeight: '700', color: colors.textPrimary, flexShrink: 1 },
+  groupTitle: { fontSize: 14, fontWeight: '700', color: colors.textPrimary },
+  divider: { height: 1, backgroundColor: colors.border },
+  pair: { flexDirection: 'row', gap: spacing.md },
+  modeCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    minHeight: 124,
+    borderRadius: radii.lg,
+    backgroundColor: colors.surface,
+    padding: spacing.lg,
+    ...shadows.soft,
+  },
+  modeCardFeatured: { backgroundColor: colors.primary },
+  modeIcon: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: '#EAF4ED',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  modeIconFeatured: { backgroundColor: colors.accent },
+  modeTitle: { fontSize: 19, fontWeight: '700', color: colors.textPrimary },
+  modeText: { marginTop: spacing.xs, fontSize: 14, lineHeight: 20, color: colors.textSecondary },
+  onDark: { color: colors.textOnPrimary },
+  arrow: { fontSize: 26, fontWeight: '700', color: colors.primary },
   lockedButton: {
     minHeight: 56,
     borderRadius: radii.pill,
@@ -767,21 +657,9 @@ const styles = StyleSheet.create({
   segmentSelected: { backgroundColor: colors.primary, borderColor: colors.primary },
   segmentText: { fontSize: 13, fontWeight: '600', color: colors.textPrimary },
   segmentTextSelected: { color: colors.textOnPrimary },
-  readOnlyField: { gap: spacing.xs },
-  readOnlyLabel: { fontSize: 13, fontWeight: '600', color: colors.textPrimary },
-  readOnlyBox: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radii.md,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    backgroundColor: colors.background,
-  },
-  readOnlyValue: {
-    fontSize: typography.body.fontSize,
-    fontWeight: '700',
-    color: colors.textPrimary,
-  },
+  fact: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm },
+  factLabel: { fontSize: 14, color: colors.textSecondary },
+  factValue: { fontSize: 17, fontWeight: '700', color: colors.textPrimary },
   errorBox: {
     backgroundColor: colors.surface,
     borderWidth: 1,

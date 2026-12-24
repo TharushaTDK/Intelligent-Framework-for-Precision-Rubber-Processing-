@@ -1,59 +1,43 @@
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { colors, radii, shadows, spacing } from '../../constants/theme';
 import { enrollDevice, SmokehouseApiError } from '../../services/smokehouseApi';
-import type { DeviceStatus, SmokehouseDashboardBatch } from '../../types/smokehouse';
-import { usbStatus } from '../smokehouseUsb/statusText';
-import { useEsp32Usb } from '../smokehouseUsb/useEsp32Usb';
-import { reconnectSensors } from './reconnectSensors';
-import { reconnectDeps, refreshAlerts } from './useSensorConnection';
+import type { DeviceStatus } from '../../types/smokehouse';
+import { NO_SMOKEHOUSE_YET } from './deviceChoice';
+import { HelpButton, UsbHelp } from './UsbHelp';
+import type { SensorCheckState } from './useSensorCheck';
 
 interface AddDevicePanelProps {
   devices: DeviceStatus[];
-  /** Running automatic batches. */
-  batches: SmokehouseDashboardBatch[];
+  sensors: SensorCheckState;
   onDone: (message: string) => void;
   onClose: () => void;
 }
 
-/** Add the ESP32 that is plugged in now and, if wanted, connect it to a batch. */
-export function AddDevicePanel({ devices, batches, onDone, onClose }: AddDevicePanelProps) {
-  const { state: usb, controller } = useEsp32Usb();
-  const [batchCode, setBatchCode] = useState<string | null>(null);
-  const [smokehouseId, setSmokehouseId] = useState('');
+/** Register the plugged-in ESP32 once its sensors answer. The batch is chosen later. */
+export function AddDevicePanel({ devices, sensors, onDone, onClose }: AddDevicePanelProps) {
+  const { usb, controller, check, checkNow } = sensors;
+  const plugged = usb.phase === 'connected' ? usb.device : null;
+  const known = devices.some((item) => item.device_uid === plugged?.deviceUid);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const plugged = usb.phase === 'connected' ? usb.device : null;
-  const known = plugged ? devices.some((item) => item.device_uid === plugged.deviceUid) : false;
-  const batch = batches.find((item) => item.batch_code === batchCode) ?? null;
-  const replaced = batch ? devices.find((item) => item.assigned_batch_code === batch.batch_code) : undefined;
-
   async function add() {
     if (!plugged) return;
-    const shed = batch?.smokehouse_id ?? smokehouseId.trim();
-    if (!shed) return setError('Choose a running batch, or type the Smokehouse ID.');
     setBusy(true);
     setError(null);
     try {
       await enrollDevice({
-        smokehouse_id: shed,
+        smokehouse_id: NO_SMOKEHOUSE_YET,
         device_uid: plugged.deviceUid,
         ...(plugged.board ? { hardware_model: plugged.board } : {}),
         firmware_version: plugged.firmwareVersion,
       });
-      if (!batch) return onDone(`ESP32 ${plugged.deviceUid} added to ${shed}. Choose it when you start an automatic batch.`);
-      const outcome = await reconnectSensors(
-        reconnectDeps,
-        { device_uid: plugged.deviceUid, status: 'active', connection_method: 'usb' },
-        batch.batch_code,
-      );
-      refreshAlerts();
-      onDone(outcome.ok ? `ESP32 added. ${outcome.message}` : `ESP32 added, but not connected to ${batch.batch_code}. ${outcome.message}`);
+      onDone('Device connected successfully. You can now choose it when you start a new batch.');
     } catch (e) {
-      setError(e instanceof SmokehouseApiError ? e.message : 'The backend could not be reached. Try again.');
+      setError(e instanceof SmokehouseApiError ? e.message : 'The device could not be saved. Check the connection and try again.');
     } finally {
       setBusy(false);
     }
@@ -62,63 +46,35 @@ export function AddDevicePanel({ devices, batches, onDone, onClose }: AddDeviceP
   return (
     <View style={styles.card}>
       <View style={styles.row}>
-        <Text style={styles.title}>Add new ESP32</Text>
+        <Text style={styles.title}>Add device</Text>
         <Pressable accessibilityRole="button" onPress={onClose} hitSlop={12}>
           <Text style={styles.link}>Close</Text>
         </Pressable>
       </View>
 
-      {!plugged || known ? (
+      {!plugged ? (
         <>
-          <Text style={styles.text}>
-            {known ? `The plugged-in ESP32 (${plugged?.deviceUid}) is already in your list. Unplug it and plug in the new one.` : '1. Plug the new ESP32 into USB.\n2. Wait until it is found here.'}
-          </Text>
-          <Text style={styles.muted}>
-            {usbStatus(usb).title}. {usbStatus(usb).detail}
-          </Text>
-          <Pressable accessibilityRole="button" style={styles.chip} onPress={() => controller.retry()}>
-            <Text style={styles.chipText}>Search again</Text>
-          </Pressable>
+          <Text style={styles.text}>Plug in your device with the USB cable. It is found by itself.</Text>
+          <UsbHelp usb={usb} controller={controller} />
         </>
+      ) : known ? (
+        <Text style={styles.text}>This device is already in your list. To add another one, unplug it and plug in the new device.</Text>
       ) : (
         <>
-          <View style={styles.found}>
-            <Text style={styles.foundText}>✓ New ESP32 found: {plugged.deviceUid}</Text>
+          <View style={[styles.status, check.kind === 'ok' && styles.statusOk, check.kind === 'problem' && styles.statusProblem]} accessibilityLiveRegion="polite">
+            {check.kind === 'checking' ? <ActivityIndicator color={colors.primary} /> : null}
+            <View style={styles.flex}>
+              <Text style={[styles.statusTitle, check.kind === 'problem' && styles.problemText]}>
+                {check.kind === 'ok' ? '✓ ' : ''}
+                {check.title}
+              </Text>
+              <Text style={styles.text}>{check.detail}</Text>
+            </View>
           </View>
-          <Text style={styles.label}>Connect it to a running batch</Text>
-          <View style={styles.chips}>
-            {batches.map((item) => {
-              const on = item.batch_code === batchCode;
-              return (
-                <Pressable
-                  key={item.batch_code}
-                  accessibilityRole="radio"
-                  accessibilityState={{ checked: on }}
-                  style={[styles.chip, on && styles.chipOn]}
-                  onPress={() => setBatchCode(on ? null : item.batch_code)}
-                >
-                  <Text style={[styles.chipText, on && styles.chipTextOn]}>{item.batch_code}</Text>
-                </Pressable>
-              );
-            })}
-            {batches.length === 0 ? <Text style={styles.muted}>No automatic batch is running.</Text> : null}
-          </View>
-          {replaced ? <Text style={styles.muted}>It replaces {replaced.device_uid} in this batch.</Text> : null}
-          {!batch ? (
-            <>
-              <Text style={styles.label}>Or only add it to a smokehouse</Text>
-              <TextInput
-                value={smokehouseId}
-                onChangeText={setSmokehouseId}
-                placeholder="Smokehouse ID, e.g. SH01"
-                autoCapitalize="none"
-                autoCorrect={false}
-                style={styles.input}
-              />
-            </>
-          ) : null}
           {error ? <Text style={styles.error}>{error}</Text> : null}
-          {busy ? <ActivityIndicator color={colors.primary} /> : <PrimaryButton label="Add device" onPress={() => void add()} />}
+          {busy ? <ActivityIndicator color={colors.primary} /> : null}
+          {!busy && check.kind === 'ok' ? <PrimaryButton label="Save device" onPress={() => void add()} /> : null}
+          {!busy && check.kind === 'problem' ? <HelpButton label="Check again" onPress={() => void checkNow()} /> : null}
         </>
       )}
     </View>
@@ -126,20 +82,16 @@ export function AddDevicePanel({ devices, batches, onDone, onClose }: AddDeviceP
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: colors.surface, borderRadius: radii.lg, padding: spacing.md, gap: spacing.sm + 2, ...shadows.soft },
+  flex: { flex: 1 },
+  card: { backgroundColor: colors.surface, borderRadius: radii.lg, padding: spacing.md, gap: spacing.sm + 4, ...shadows.soft },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   title: { fontSize: 17, fontWeight: '800', color: colors.textPrimary },
-  label: { fontSize: 13, fontWeight: '700', color: colors.textPrimary },
   text: { fontSize: 14, color: colors.textPrimary, lineHeight: 21 },
-  muted: { fontSize: 12, color: colors.textSecondary, lineHeight: 18 },
   error: { fontSize: 13, fontWeight: '600', color: colors.critical, lineHeight: 19 },
-  link: { fontSize: 13, fontWeight: '700', color: colors.primary },
-  found: { backgroundColor: '#EAF4ED', borderRadius: radii.md, padding: spacing.sm + 4 },
-  foundText: { fontSize: 14, fontWeight: '700', color: colors.primaryDark },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  chip: { alignSelf: 'flex-start', borderWidth: 1.5, borderColor: colors.primary, borderRadius: radii.pill, paddingHorizontal: spacing.md, paddingVertical: 10 },
-  chipOn: { backgroundColor: colors.primary },
-  chipText: { fontSize: 13, fontWeight: '700', color: colors.primary },
-  chipTextOn: { color: colors.textOnPrimary },
-  input: { borderWidth: 1, borderColor: colors.border, borderRadius: radii.md, paddingHorizontal: spacing.md, paddingVertical: 10, fontSize: 14, color: colors.textPrimary, backgroundColor: colors.background },
+  link: { fontSize: 14, fontWeight: '700', color: colors.primary },
+  status: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm + 4, borderRadius: radii.md, padding: spacing.md, backgroundColor: colors.background },
+  statusOk: { backgroundColor: '#EAF4ED' },
+  statusProblem: { backgroundColor: '#FDECEA' },
+  statusTitle: { fontSize: 16, fontWeight: '800', color: colors.primaryDark },
+  problemText: { color: colors.critical },
 });
