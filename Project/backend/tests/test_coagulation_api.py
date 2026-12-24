@@ -48,8 +48,8 @@ def clean_database():
 
 @pytest.fixture(autouse=True)
 def real_alert_interval(monkeypatch):
-    # alert tests use the real 30 minute interval even if .env sets a short one
-    monkeypatch.setattr(coagulation_service, "ALERT_INTERVAL_MINUTES", 30)
+    # alert tests use the 10 second interval even if .env sets another one
+    monkeypatch.setattr(coagulation_service, "ALERT_INTERVAL_SECONDS", 10)
 
 
 @pytest.fixture
@@ -216,26 +216,26 @@ def start_batch(rec_id: int, started: datetime):
     ).json()
 
 
-def test_alerts_every_30_minutes(estate_drc):
+def test_alerts_every_10_seconds(estate_drc):
     rec = create(["coagulation_time"]).json()
-    started = (datetime.now(timezone.utc) - timedelta(minutes=70)).replace(microsecond=0)
+    started = (datetime.now(timezone.utc) - timedelta(seconds=25)).replace(microsecond=0)
     body = start_batch(rec["id"], started)
 
     alerts = body["alerts"]
     times = [datetime.fromisoformat(a["alert_at"]) for a in alerts]
     expected_done = datetime.fromisoformat(body["expected_completion_at"])
 
-    assert body["alert_interval_minutes"] == 30
-    assert times[0] == started + timedelta(minutes=30)
+    assert body["alert_interval_seconds"] == 10
+    assert times[0] == started + timedelta(seconds=10)
     assert all(a["type"] == "progress" for a in alerts[:-1])
-    assert all(b - a == timedelta(minutes=30) for a, b in zip(times[:-1], times[1:-1]))
+    assert all(b - a == timedelta(seconds=10) for a, b in zip(times[:-1], times[1:-1]))
     assert alerts[-1]["type"] == "due" and times[-1] == expected_done
-    assert times[-2] < expected_done <= times[-2] + timedelta(minutes=30)
-    assert datetime.fromisoformat(body["next_alert_at"]) == started + timedelta(minutes=90)
+    assert times[-2] < expected_done <= times[-2] + timedelta(seconds=10)
+    assert datetime.fromisoformat(body["next_alert_at"]) == started + timedelta(seconds=30)
     assert rec["id"] and f"batch #{rec['id']}" in alerts[0]["message"]
 
 
-def test_overdue_alert_repeats_every_30_minutes(estate_drc):
+def test_overdue_alert_repeats_every_10_seconds(estate_drc):
     rec = create(["coagulation_time"]).json()
     body = start_batch(rec["id"], datetime.now(timezone.utc) - timedelta(hours=24))
 
@@ -244,8 +244,8 @@ def test_overdue_alert_repeats_every_30_minutes(estate_drc):
     next_at = datetime.fromisoformat(body["next_alert_at"])
     expected_done = datetime.fromisoformat(body["expected_completion_at"])
     now = datetime.now(timezone.utc)
-    assert now < next_at <= now + timedelta(minutes=30)
-    assert (next_at - expected_done) % timedelta(minutes=30) == timedelta(0)
+    assert now < next_at <= now + timedelta(seconds=10)
+    assert (next_at - expected_done) % timedelta(seconds=10) == timedelta(0)
 
 
 def test_no_alerts_before_start(estate_drc):
@@ -292,7 +292,7 @@ def test_alerts_stop_after_complete_or_cancel(estate_drc):
 
 def test_past_and_upcoming_alerts_are_marked(estate_drc):
     rec = create(["coagulation_time"]).json()
-    body = start_batch(rec["id"], datetime.now(timezone.utc) - timedelta(minutes=65))
+    body = start_batch(rec["id"], datetime.now(timezone.utc) - timedelta(seconds=25))
     flags = [a["is_past"] for a in body["alerts"]]
     assert flags[:2] == [True, True]
     assert not any(flags[2:])
@@ -311,8 +311,8 @@ def test_two_estates_have_independent_alerts(monkeypatch):
     assert a["drc"] != b["drc"]
     assert a["coagulation_time_hours"] != b["coagulation_time_hours"]
 
-    body_a = start_batch(a["id"], now - timedelta(minutes=40))
-    body_b = start_batch(b["id"], now - timedelta(minutes=20))
+    body_a = start_batch(a["id"], now - timedelta(seconds=40))
+    body_b = start_batch(b["id"], now - timedelta(seconds=25))
 
     def expected_done(body):
         return datetime.fromisoformat(body["started_at"]) + timedelta(hours=body["coagulation_time_hours"])

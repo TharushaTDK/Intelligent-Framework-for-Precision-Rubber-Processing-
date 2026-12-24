@@ -10,6 +10,7 @@ import {
   formatAcid,
   formatDate,
 } from '../../features/latex/BatchSummaryCard';
+import { DensityCard } from '../../features/latex/DensityCard';
 import { Banner, Card, LatexScreen } from '../../features/latex/ui';
 import { getRecommendation, toReadableMessage } from '../../services/latexApi';
 import type { CoagulationRecommendationResponse } from '../../types/latex';
@@ -49,7 +50,8 @@ export default function BatchDetails() {
       eyebrow={batch ? `Batch #${batch.id}` : 'Batch'}
       title="Batch Details"
       footer={
-        batch?.status === 'recommended' ? (
+        // the guide needs the time, so a batch without a density reading asks for it first
+        batch?.status === 'recommended' && batch.coagulation_time_hours !== null ? (
           <PrimaryButton
             label="Start Step-by-Step Guide  ›"
             onPress={() => router.push({ pathname: '/latex/guide', params: { id: String(batch.id) } })}
@@ -69,6 +71,10 @@ export default function BatchDetails() {
       {batch ? (
         <>
           <BatchSummaryCard batch={batch} />
+
+          {batch.status === 'recommended' && batch.coagulation_time_hours === null ? (
+            <DensityCard batch={batch} onSaved={setBatch} onError={setError} />
+          ) : null}
 
           <Card>
             <Text style={styles.cardTitle}>Timeline</Text>

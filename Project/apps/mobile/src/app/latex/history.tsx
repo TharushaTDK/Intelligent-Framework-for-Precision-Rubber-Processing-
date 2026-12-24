@@ -95,7 +95,7 @@ export default function BatchHistory() {
   const running = items.filter((item) => item.status === 'in_progress').length;
 
   return (
-    <SafeAreaView style={styles.root} edges={['top', 'bottom']}>
+    <SafeAreaView style={styles.root} edges={['top']}>
       <FlatList
         data={shown}
         keyExtractor={(item) => String(item.id)}

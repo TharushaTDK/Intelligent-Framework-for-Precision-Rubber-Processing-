@@ -252,7 +252,7 @@ class CoagulationRecommendationResponse(BaseModel):
     # live timer values, worked out when the record is read
     time_remaining_hours: float | None = None
     is_due: bool | None = None
-    alert_interval_minutes: int | None = None
+    alert_interval_seconds: int | None = None
     next_alert_at: datetime | None = None
     alerts: list[CoagulationAlert] = []
     progress_pct: float | None = None

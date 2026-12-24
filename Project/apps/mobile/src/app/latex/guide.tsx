@@ -79,7 +79,13 @@ export default function BatchGuide() {
         <Banner
           tone="warn"
           title="Density reading needed"
-          text="Enter the density of the latex and water mixture on the batch page to get the coagulation time first."
+          text="Enter the density of the latex and water mixture to get the coagulation time first."
+        />
+      ) : null}
+      {batch && !hasTime ? (
+        <SecondaryButton
+          label="Enter Density Reading"
+          onPress={() => router.replace({ pathname: '/latex/details', params: { id: String(batch.id) } })}
         />
       ) : null}
 
