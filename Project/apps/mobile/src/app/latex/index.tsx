@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { colors, radii, spacing } from '../../constants/theme';
-import { formatAcid } from '../../features/latex/BatchSummaryCard';
+import { AcidStockCard } from '../../features/latex/AcidStockCard';
 import {
   ActionTile,
   Banner,
@@ -53,6 +53,7 @@ export default function LatexHome() {
   const now = useNow();
   const [running, setRunning] = useState<CoagulationRecommendationResponse[]>([]);
   const [stock, setStock] = useState<AcidStockResponse | null>(null);
+  const [recent, setRecent] = useState<CoagulationRecommendationResponse[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   // reload whenever the page is shown again
@@ -65,17 +66,17 @@ export default function LatexHome() {
       getAcidStock()
         .then(setStock)
         .catch(() => setStock(null));
+      // recent batches feed the 7 day acid chart
+      listRecommendations(200)
+        .then((res) => setRecent(res.items))
+        .catch(() => setRecent([]));
     }, []),
   );
-
-  const stockShare =
-    stock?.stock_mL != null && stock.average_batch_acid_mL
-      ? stock.stock_mL / (stock.average_batch_acid_mL * 5)
-      : 0;
 
   return (
     <LatexScreen
       eyebrow="Component 2 · Coagulation"
+      backLabel="Main menu"
       title="Let's Set the Latex"
       subtitle="Water, acid and coagulation time for every batch, with a guide and a live timer."
     >
@@ -97,22 +98,7 @@ export default function LatexHome() {
       )}
 
       <SectionTitle>Acid stock</SectionTitle>
-      <Pressable accessibilityRole="button" onPress={() => router.push('/latex/stock')}>
-        <Card style={stock?.low_stock ? styles.stockLow : undefined}>
-          <View style={styles.runningTop}>
-            <Text style={styles.stockValue}>
-              🧪 {stock?.stock_mL != null ? formatAcid(stock.stock_mL) : 'Not entered'}
-            </Text>
-            <Text style={styles.link}>Update ›</Text>
-          </View>
-          {stock?.stock_mL != null ? (
-            <ProgressBar value={stockShare} color={stock.low_stock ? tints.danger.strong : tints.acid.strong} />
-          ) : null}
-          <Text style={[styles.stockMessage, stock?.low_stock && { color: tints.danger.strong }]}>
-            {stock?.message ?? 'Prepared 1% formic acid solution on hand.'}
-          </Text>
-        </Card>
-      </Pressable>
+      <AcidStockCard stock={stock} batches={recent} onOpen={() => router.push('/latex/stock')} />
 
       <SectionTitle>Tools</SectionTitle>
       <View style={styles.grid}>
@@ -190,24 +176,6 @@ const styles = StyleSheet.create({
   emptyText: {
     fontSize: 13,
     color: colors.textSecondary,
-  },
-  stockLow: {
-    borderColor: tints.danger.strong,
-  },
-  stockValue: {
-    fontSize: 20,
-    fontWeight: '800',
-    color: colors.textPrimary,
-  },
-  stockMessage: {
-    fontSize: 13,
-    color: colors.textSecondary,
-    fontWeight: '600',
-  },
-  link: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: colors.primary,
   },
   grid: {
     flexDirection: 'row',

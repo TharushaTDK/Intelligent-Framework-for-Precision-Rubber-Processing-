@@ -1051,11 +1051,12 @@
         </form>
 
         <details>
-            <summary>Correct the total (after a spill or a wrong count)</summary>
+            <summary>Is the app amount different from your jar? Correct the total</summary>
+            <p class="hint">Use this only if the amount shown here is not the same as the solution in your jar, for example after a spill or a wrong entry. Measure what is left in the jar and enter it. The app will use this new amount.</p>
             <form id="stockForm">
                 <div class="row">
                     <div class="field">
-                        <label for="stockInput">Total 1% acid solution in the jar now</label>
+                        <label for="stockInput">How much 1% acid solution is in the jar now?</label>
                         <div class="input-wrap">
                             <input id="stockInput" type="number" min="0" max="100000" step="1" placeholder="e.g. 2150" required>
                             <span class="unit">mL</span>
@@ -1082,7 +1083,7 @@
         </div>
         <div class="slider-field">
             <label for="wiDensity">Density meter reading <b id="wiDensityText">0.9870 g/cm³</b></label>
-            <input id="wiDensity" type="range" min="0.983" max="0.9905" step="0.0005" value="0.987">
+            <input id="wiDensity" type="range" min="0.98" max="1" step="0.0005" value="0.987">
         </div>
         <div class="slider-field">
             <label>Dry rubber content (from the chosen location) <b id="wiDrcText">—</b></label>
@@ -1237,6 +1238,10 @@
 
     function time(value) {
         return new Date(value).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    }
+
+    function timeSec(value) {
+        return new Date(value).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
     }
 
     function pinKey(point) {
@@ -1595,11 +1600,11 @@
             card.append(alertBox);
 
             const details = make("details");
-            details.append(make("summary", `Alert schedule (every ${b.alert_interval_minutes} min)`));
+            details.append(make("summary", `Alert schedule (every ${b.alert_interval_seconds} s)`));
             const timeline = make("ul", null, "timeline");
             b.alerts.forEach(a => {
                 const li = make("li", null, new Date(a.alert_at) <= Date.now() ? "done" : "");
-                li.append(make("b", time(a.alert_at)), make("span", a.message));
+                li.append(make("b", timeSec(a.alert_at)), make("span", a.message));
                 timeline.append(li);
             });
             details.append(timeline);
@@ -1772,7 +1777,7 @@
         close.onclick = () => toast.remove();
         toast.append(icon("bell"), text, close);
         $("toasts").prepend(toast);
-        setTimeout(() => toast.remove(), 20000);
+        setTimeout(() => toast.remove(), 8000);
 
         beep();
         if ("Notification" in window && Notification.permission === "granted") {
@@ -1782,7 +1787,7 @@
 
     setInterval(tickAll, 1000);
 
-    // alert lists come from the server, refresh running batches every minute
+    // alert lists come from the server, refresh running batches every 10 s
     setInterval(async () => {
         const running = [...batches.values()].filter(b => b.status === "in_progress");
         if (!running.length) return;
@@ -1793,7 +1798,7 @@
         } catch {
             // keep the current view if the server is briefly unreachable
         }
-    }, 60000);
+    }, 10000);
 
     async function setStatus(b, status) {
         try {

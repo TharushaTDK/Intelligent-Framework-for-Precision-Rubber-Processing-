@@ -6,8 +6,8 @@ import { listRecommendations } from '../../services/latexApi';
 import type { CoagulationAlert, CoagulationRecommendationResponse } from '../../types/latex';
 
 // alert lists come from the server, the clock check runs on the phone
-const REFRESH_MS = 60000;
-const CHECK_MS = 5000;
+const REFRESH_MS = 10000;
+const CHECK_MS = 1000;
 // alerts older than this were missed while the app was closed, so they stay quiet
 const FRESH_MS = 2 * 60000;
 

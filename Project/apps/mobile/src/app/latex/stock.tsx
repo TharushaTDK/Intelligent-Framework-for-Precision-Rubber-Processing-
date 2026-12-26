@@ -16,12 +16,13 @@ const STOCK_MAX = 100000;
 export default function AcidStock() {
   const [stock, setStock] = useState<AcidStockResponse | null>(null);
   const [added, setAdded] = useState('');
-  const [total, setTotal] = useState('');
-  const [showCorrect, setShowCorrect] = useState(false);
-  const [fieldError, setFieldError] = useState<{ added?: string; total?: string }>({});
+  const [fieldError, setFieldError] = useState<string | undefined>();
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [showCorrect, setShowCorrect] = useState(false);
+  const [total, setTotal] = useState('');
+  const [totalError, setTotalError] = useState<string | undefined>();
 
   useFocusEffect(
     useCallback(() => {
@@ -31,22 +32,41 @@ export default function AcidStock() {
     }, []),
   );
 
-  async function save(kind: 'added' | 'total') {
-    const text = kind === 'added' ? added : total;
-    const value = Number(text);
-    const min = kind === 'added' ? 1 : 0;
-    if (!text.trim() || !Number.isFinite(value) || value < min || value > STOCK_MAX) {
-      setFieldError({ [kind]: 'Enter the amount in mL, for example 1000.' });
+  async function save() {
+    const value = Number(added);
+    if (!added.trim() || !Number.isFinite(value) || value < 1 || value > STOCK_MAX) {
+      setFieldError('Enter the amount in mL, for example 1000.');
       return;
     }
-    setFieldError({});
+    setFieldError(undefined);
     setError(null);
     setSaving(true);
     try {
-      setStock(kind === 'added' ? await addAcidStock(value) : await setAcidStock(value));
+      setStock(await addAcidStock(value));
       setAdded('');
+      setSaved(`✓ ${formatAcid(value)} added to the stock`);
+    } catch (err) {
+      setError(toReadableMessage(err));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  // only for when the jar really holds a different amount, e.g. after a spill
+  async function saveTotal() {
+    const value = Number(total);
+    if (!total.trim() || !Number.isFinite(value) || value < 0 || value > STOCK_MAX) {
+      setTotalError('Enter the amount in mL, for example 2150.');
+      return;
+    }
+    setTotalError(undefined);
+    setError(null);
+    setSaving(true);
+    try {
+      setStock(await setAcidStock(value));
       setTotal('');
-      setSaved(kind === 'added' ? `✓ ${formatAcid(value)} added to the stock` : '✓ Total saved');
+      setShowCorrect(false);
+      setSaved(`✓ Total set to ${formatAcid(value)}`);
     } catch (err) {
       setError(toReadableMessage(err));
     } finally {
@@ -111,27 +131,33 @@ export default function AcidStock() {
           }}
           placeholder="e.g. 1000"
           keyboardType="decimal-pad"
-          error={fieldError.added}
+          error={fieldError}
         />
         {addedValue > 0 ? (
           <Text style={styles.sumText}>
             {formatAcid(current)} + {formatAcid(addedValue)} = {formatAcid(current + addedValue)}
           </Text>
         ) : null}
-        {saving ? <ActivityIndicator color={colors.primary} /> : <PrimaryButton label="Add to Stock" onPress={() => save('added')} />}
+        {saving ? <ActivityIndicator color={colors.primary} /> : <PrimaryButton label="Add to Stock" onPress={save} />}
         {saved ? <Text style={styles.savedText}>{saved}</Text> : null}
-      </Card>
 
-      <Card>
-        <Pressable accessibilityRole="button" onPress={() => setShowCorrect((v) => !v)} style={styles.correctHead}>
-          <Text style={styles.cardTitle}>✏️ Correct the total</Text>
-          <Text style={styles.toggle}>{showCorrect ? 'Hide' : 'Show'}</Text>
+        <Pressable accessibilityRole="button" onPress={() => setShowCorrect((v) => !v)} style={styles.correctLink}>
+          <Text style={styles.correctText}>
+            {showCorrect ? 'Hide ▴' : 'Is the app amount different from your jar? Correct it ▾'}
+          </Text>
         </Pressable>
-        <Text style={styles.cardText}>Only if the jar has a different amount, e.g. after a spill or a wrong count.</Text>
         {showCorrect ? (
-          <>
+          <View style={styles.correctBox}>
+            <Text style={styles.correctTitle}>✏️ Correct the total</Text>
+            <Text style={styles.cardText}>
+              Use this only if the amount shown in the app is not the same as the solution in your jar.
+            </Text>
+            <Text style={styles.cardText}>For example: some acid spilled, or you typed a wrong amount before.</Text>
+            <Text style={styles.cardText}>
+              Measure the solution left in the jar and enter it here. The app will use this new amount.
+            </Text>
             <FormField
-              label="Total in the jar now (mL)"
+              label="How much is in the jar now? (mL)"
               value={total}
               onChangeText={(text) => {
                 setTotal(text);
@@ -139,10 +165,10 @@ export default function AcidStock() {
               }}
               placeholder="e.g. 2150"
               keyboardType="decimal-pad"
-              error={fieldError.total}
+              error={totalError}
             />
-            {saving ? null : <SecondaryButton label="Set Total" onPress={() => save('total')} />}
-          </>
+            {saving ? null : <SecondaryButton label="Set Total" onPress={saveTotal} />}
+          </View>
         ) : null}
       </Card>
 
@@ -152,6 +178,7 @@ export default function AcidStock() {
         <Text style={styles.cardText}>• Starting a batch timer takes that batch's acid from the stock.</Text>
         <Text style={styles.cardText}>• A batch cannot start if the stock is less than it needs.</Text>
         <Text style={styles.cardText}>• You are warned when only one batch is left.</Text>
+        <Text style={styles.cardText}>• If the app amount is not the same as your jar, tap "Correct it" and enter the real amount.</Text>
       </Card>
 
       {error ? <Banner tone="danger" text={error} /> : null}
@@ -237,15 +264,26 @@ const styles = StyleSheet.create({
     color: tints.acid.strong,
     textAlign: 'center',
   },
-  correctHead: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+  correctLink: {
+    alignSelf: 'center',
+    paddingVertical: spacing.xs,
   },
-  toggle: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: colors.primary,
+  correctText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: colors.textSecondary,
+    textDecorationLine: 'underline',
+  },
+  correctBox: {
+    gap: spacing.sm,
+    backgroundColor: tints.acid.soft,
+    borderRadius: radii.md,
+    padding: spacing.md,
+  },
+  correctTitle: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: colors.textPrimary,
   },
   savedText: {
     textAlign: 'center',
