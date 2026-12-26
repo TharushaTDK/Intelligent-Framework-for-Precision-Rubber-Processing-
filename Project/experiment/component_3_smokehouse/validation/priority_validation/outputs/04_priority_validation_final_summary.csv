@@ -1,0 +1,10 @@
+Check,Value,Criterion,Result,Note,Source
+Risk ranking ROC-AUC,0.995517,>= 0.8,PASS,95% batch interval 0.991-0.999; ranking by temperature alone gives 0.959,01_ranking_checks.csv
+"Warning recall - Refitted model, all 12 batches",0.858974,>= 0.8 (project guardrail),PASS,,01_ranking_checks.csv
+"Critical recall - Refitted model, all 12 batches",0.583333,>= 0.5 (project guardrail),PASS,,01_ranking_checks.csv
+"Warning recall - Deployed model, 2 held-out batches",0.923611,>= 0.8 (project guardrail),PASS,,01_ranking_checks.csv
+"Critical recall - Deployed model, 2 held-out batches",0.388889,>= 0.5 (project guardrail),NOT MET,,01_ranking_checks.csv
+Past elevated-risk episodes detected,0.9875,>= 0.8,PASS,79/80; median delay 0 min,02_episode_checks.csv
+Alert episodes matching a real episode,0.456647,>= 0.5,NOT MET,"94 false alerts, 1.6 per batch-day",02_episode_checks.csv
+Riskiest layer ranked first,0.991597,> hottest-layer rule 0.983,PASS,"119 hours, 7 batches; random = 0.443",03_layer_priority_checks.csv
+Slower-drying layer identified (mean of layer pairs),0.898194,>= 0.6,PASS,27 layer pairs; chance = 0.5; always 'lower layer first' = 0.963,03_layer_priority_checks.csv

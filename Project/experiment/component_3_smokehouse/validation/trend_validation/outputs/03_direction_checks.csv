@@ -1,0 +1,3 @@
+Check,Value,Criterion,Result,Note
+6 h windows with falling predicted time,0.996891,>= 0.9,PASS,
+Median predicted/actual slope ratio,0.998043,within 1 +/- 0.2,PASS,36/36 sequences within tolerance

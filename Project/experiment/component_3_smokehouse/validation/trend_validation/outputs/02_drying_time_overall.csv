@@ -1,0 +1,5 @@
+Predictor,Rows,MAE_h,RMSE_h,Bias_h,R2
+"Refitted model, all 12 batches",24463,3.27415,4.14734,0.0526541,0.984642
+"Naive clock, all 12 batches",24463,9.37256,10.6537,-0.680219,0.898658
+"Deployed model, 2 held-out batches",4058,3.82603,4.39511,-0.981019,0.982799
+"Naive clock, 2 held-out batches",4058,11.4966,11.9951,-0.302442,0.871879

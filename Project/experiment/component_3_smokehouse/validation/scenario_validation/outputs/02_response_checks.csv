@@ -1,0 +1,5 @@
+Check,Value,Criterion,Result,Note
+Fire risk: humidity response direction,1,>= 0.6,PASS,20 layer/time bands
+Remaining time: humidity response direction,1,>= 0.6,PASS,29 layer/time bands
+Fire risk: temperature response direction,1,>= 0.6,PASS,20 layer/time bands
+Remaining time: temperature response direction,0.827586,>= 0.6,PASS,29 layer/time bands

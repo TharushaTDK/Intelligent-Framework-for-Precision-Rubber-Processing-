@@ -1,0 +1,4 @@
+Check,Value,Criterion,Result,Note
+Historical temperature effect keeps its sign without any one batch,0.666667,>= 0.8,NOT MET,-0.11 h per °C
+Actual and predicted controlled effect have the same sign,0.25,>= 0.8,NOT MET,predicted 0.27 h per °C
+Model what-if (+1 °C) has the sign of the historical effect (1 = yes),1,= 1,PASS,what-if -0.49 h per °C
