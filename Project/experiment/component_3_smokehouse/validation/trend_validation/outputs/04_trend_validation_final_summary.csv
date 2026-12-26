@@ -1,0 +1,8 @@
+Check,Value,Criterion,Result,Note,Source
+Layer sequences with falling humidity,1,>= 0.8,PASS,36 sequences,01_sensor_trend_checks.csv
+Layer sequences with rising temperature in first 24 h,1,>= 0.8,PASS,36 sequences,01_sensor_trend_checks.csv
+"Drying-time R2, leave-one-batch-out",0.984642,>= 0.9,PASS,,02_drying_time_checks.csv
+"Drying-time MAE in hours, leave-one-batch-out",3.27415,< naive clock 9.37,PASS,95% batch interval 2.46-4.31 h; better than clock in 11/12 batches,02_drying_time_checks.csv
+"Drying-time MAE in hours, deployed model on held-out batches",3.82603,< naive clock 11.50,PASS,2 batches only,02_drying_time_checks.csv
+6 h windows with falling predicted time,0.996891,>= 0.9,PASS,,03_direction_checks.csv
+Median predicted/actual slope ratio,0.998043,within 1 +/- 0.2,PASS,36/36 sequences within tolerance,03_direction_checks.csv

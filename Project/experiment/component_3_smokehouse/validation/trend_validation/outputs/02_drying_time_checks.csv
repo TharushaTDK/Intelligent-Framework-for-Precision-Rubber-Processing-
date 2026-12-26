@@ -1,0 +1,4 @@
+Check,Value,Criterion,Result,Note
+"Drying-time R2, leave-one-batch-out",0.984642,>= 0.9,PASS,
+"Drying-time MAE in hours, leave-one-batch-out",3.27415,< naive clock 9.37,PASS,95% batch interval 2.46-4.31 h; better than clock in 11/12 batches
+"Drying-time MAE in hours, deployed model on held-out batches",3.82603,< naive clock 11.50,PASS,2 batches only

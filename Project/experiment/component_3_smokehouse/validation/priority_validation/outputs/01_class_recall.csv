@@ -1,0 +1,7 @@
+Scope,Class,Rows,Predicted,Recall,Precision
+"Refitted model, all 12 batches",Normal,23371,22605,0.964828,0.997523
+"Refitted model, all 12 batches",Warning,936,1648,0.858974,0.487864
+"Refitted model, all 12 batches",Critical,156,210,0.583333,0.433333
+"Deployed model, 2 held-out batches",Normal,3752,3533,0.938699,0.996886
+"Deployed model, 2 held-out batches",Warning,288,505,0.923611,0.526733
+"Deployed model, 2 held-out batches",Critical,18,20,0.388889,0.35

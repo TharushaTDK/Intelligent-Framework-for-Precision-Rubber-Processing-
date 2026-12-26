@@ -1,0 +1,2 @@
+Check,Value,Criterion,Result,Note
+Drying-time direction in matched batch pairs,0.9,>= 0.6,PASS,50 pairs (not independent); warmer batch really finished earlier in 86%

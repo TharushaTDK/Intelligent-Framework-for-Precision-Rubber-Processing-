@@ -1,0 +1,9 @@
+Check,Value,Criterion,Result,Note
+"Historical support, scenario T-2",0.703758,>= 0.8,NOT MET,
+"Historical support, scenario T-1",0.935822,>= 0.8,PASS,
+"Historical support, scenario T+1",0.946315,>= 0.8,PASS,
+"Historical support, scenario T+2",0.711811,>= 0.8,NOT MET,
+"Historical support, scenario H-5",0.813568,>= 0.8,PASS,
+"Historical support, scenario H+5",0.779161,>= 0.8,NOT MET,
+"Historical support, scenario T+2_H-5",0.834065,>= 0.8,PASS,
+"Historical support, scenario T-2_H+5",0.840166,>= 0.8,PASS,
