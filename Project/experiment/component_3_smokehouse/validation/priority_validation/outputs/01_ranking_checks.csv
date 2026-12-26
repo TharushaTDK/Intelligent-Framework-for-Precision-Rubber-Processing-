@@ -1,0 +1,6 @@
+Check,Value,Criterion,Result,Note
+Risk ranking ROC-AUC,0.995517,>= 0.8,PASS,95% batch interval 0.991-0.999; ranking by temperature alone gives 0.959
+"Warning recall - Refitted model, all 12 batches",0.858974,>= 0.8 (project guardrail),PASS,
+"Critical recall - Refitted model, all 12 batches",0.583333,>= 0.5 (project guardrail),PASS,
+"Warning recall - Deployed model, 2 held-out batches",0.923611,>= 0.8 (project guardrail),PASS,
+"Critical recall - Deployed model, 2 held-out batches",0.388889,>= 0.5 (project guardrail),NOT MET,

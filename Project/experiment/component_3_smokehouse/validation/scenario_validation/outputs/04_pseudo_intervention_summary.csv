@@ -1,0 +1,3 @@
+Direction,Events,Actual_Risk_Up,Actual_Risk_Down,Mean_Predicted_Risk_Change
+Cooler,169,0.0177515,0.100592,-0.0665045
+Warmer,245,0.0489796,0.00408163,0.0938945

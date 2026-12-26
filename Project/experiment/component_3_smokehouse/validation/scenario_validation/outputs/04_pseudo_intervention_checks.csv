@@ -1,0 +1,2 @@
+Check,Value,Criterion,Result,Note
+Risk change direction after natural temperature moves,0.969697,>= 0.6,PASS,"33 changes in 414 events, 8 batches"

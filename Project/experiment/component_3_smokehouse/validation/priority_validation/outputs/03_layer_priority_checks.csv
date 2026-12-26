@@ -1,0 +1,3 @@
+Check,Value,Criterion,Result,Note
+Riskiest layer ranked first,0.991597,> hottest-layer rule 0.983,PASS,"119 hours, 7 batches; random = 0.443"
+Slower-drying layer identified (mean of layer pairs),0.898194,>= 0.6,PASS,27 layer pairs; chance = 0.5; always 'lower layer first' = 0.963

@@ -1,0 +1,3 @@
+Check,Value,Criterion,Result,Note
+Drying-time effects with >= 80 % model agreement on direction,0.920694,>= 0.8,PASS,27892 non-negligible state/scenario effects
+Fire-risk effects with >= 80 % model agreement on direction,0.997931,>= 0.8,PASS,10149 non-negligible state/scenario effects

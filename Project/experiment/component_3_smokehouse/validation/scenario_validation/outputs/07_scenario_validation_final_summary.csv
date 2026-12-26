@@ -1,0 +1,20 @@
+Check,Value,Criterion,Result,Note,Source
+"Historical support, scenario T-2",0.703758,>= 0.8,NOT MET,,01_support_checks.csv
+"Historical support, scenario T-1",0.935822,>= 0.8,PASS,,01_support_checks.csv
+"Historical support, scenario T+1",0.946315,>= 0.8,PASS,,01_support_checks.csv
+"Historical support, scenario T+2",0.711811,>= 0.8,NOT MET,,01_support_checks.csv
+"Historical support, scenario H-5",0.813568,>= 0.8,PASS,,01_support_checks.csv
+"Historical support, scenario H+5",0.779161,>= 0.8,NOT MET,,01_support_checks.csv
+"Historical support, scenario T+2_H-5",0.834065,>= 0.8,PASS,,01_support_checks.csv
+"Historical support, scenario T-2_H+5",0.840166,>= 0.8,PASS,,01_support_checks.csv
+Fire risk: humidity response direction,1,>= 0.6,PASS,20 layer/time bands,02_response_checks.csv
+Remaining time: humidity response direction,1,>= 0.6,PASS,29 layer/time bands,02_response_checks.csv
+Fire risk: temperature response direction,1,>= 0.6,PASS,20 layer/time bands,02_response_checks.csv
+Remaining time: temperature response direction,0.827586,>= 0.6,PASS,29 layer/time bands,02_response_checks.csv
+Drying-time effects with >= 80 % model agreement on direction,0.920694,>= 0.8,PASS,27892 non-negligible state/scenario effects,03_robustness_checks.csv
+Fire-risk effects with >= 80 % model agreement on direction,0.997931,>= 0.8,PASS,10149 non-negligible state/scenario effects,03_robustness_checks.csv
+Risk change direction after natural temperature moves,0.969697,>= 0.6,PASS,"33 changes in 414 events, 8 batches",04_pseudo_intervention_checks.csv
+Drying-time direction in matched batch pairs,0.9,>= 0.6,PASS,50 pairs (not independent); warmer batch really finished earlier in 86%,05_matched_checks.csv
+Historical temperature effect keeps its sign without any one batch,0.666667,>= 0.8,NOT MET,-0.11 h per °C,06_controlled_checks.csv
+Actual and predicted controlled effect have the same sign,0.25,>= 0.8,NOT MET,predicted 0.27 h per °C,06_controlled_checks.csv
+Model what-if (+1 °C) has the sign of the historical effect (1 = yes),1,= 1,PASS,what-if -0.49 h per °C,06_controlled_checks.csv
