@@ -14,9 +14,9 @@ import { Banner, Card, LatexScreen, StatTile, ValueSlider, tints } from '../../f
 import { listRecommendations, previewRecommendation, toReadableMessage } from '../../services/latexApi';
 import type { CoagulationPreviewResponse } from '../../types/latex';
 
-// volume and density ranges of the Component 2 training data
+// volume and density slider ranges
 const VOLUME = { min: 1.0, max: 2.0, step: 0.1 };
-const DENSITY = { min: 0.983, max: 0.9905, step: 0.0005 };
+const DENSITY = { min: 0.98, max: 1.0, step: 0.0005 };
 
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
 

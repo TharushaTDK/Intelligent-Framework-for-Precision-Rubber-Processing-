@@ -67,11 +67,13 @@ type ScreenProps = {
   children: ReactNode;
   footer?: ReactNode;
   showBack?: boolean;
+  backLabel?: string;
 };
 
-export function LatexScreen({ title, subtitle, eyebrow, children, footer, showBack = true }: ScreenProps) {
+export function LatexScreen({ title, subtitle, eyebrow, children, footer, showBack = true, backLabel = 'Back' }: ScreenProps) {
+  // the tab bar below takes care of the bottom edge
   return (
-    <SafeAreaView style={styles.root} edges={['top', 'bottom']}>
+    <SafeAreaView style={styles.root} edges={['top']}>
       <ScrollView
         contentContainerStyle={styles.scroll}
         keyboardShouldPersistTaps="handled"
@@ -80,7 +82,7 @@ export function LatexScreen({ title, subtitle, eyebrow, children, footer, showBa
         <View style={styles.hero}>
           {showBack ? (
             <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.back}>
-              <Text style={styles.backLabel}>{'‹  Back'}</Text>
+              <Text style={styles.backLabel}>{`‹  ${backLabel}`}</Text>
             </Pressable>
           ) : null}
           {eyebrow ? <Text style={styles.eyebrow}>{eyebrow}</Text> : null}

@@ -136,7 +136,9 @@ export default function BatchTimer() {
               <Text style={styles.cardTitle}>🔔 Next reminders</Text>
               {upcoming.map((alert) => (
                 <View key={alert.alert_at + alert.type} style={styles.alertRow}>
-                  <Text style={styles.alertTime}>{formatClock(alert.alert_at)}</Text>
+                  <Text style={styles.alertTime}>
+                    {new Date(alert.alert_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' })}
+                  </Text>
                   <Text style={styles.alertText}>{alert.type === 'due' ? 'Time to check the pan' : alert.message.split(': ').pop()}</Text>
                 </View>
               ))}

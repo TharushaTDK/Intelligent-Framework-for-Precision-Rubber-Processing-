@@ -54,8 +54,8 @@ NEED_DENSITY = "Enter the density meter reading after adding the water to get th
 NEED_TEMPERATURE = "No weather temperature for this batch, enter the temperature with the density reading."
 
 class _AlertSettings(BaseSettings):
-    # set COAGULATION_ALERT_INTERVAL_MINUTES in .env to a small value only for quick local testing
-    coagulation_alert_interval_minutes: int = Field(default=30, ge=1)
+    # set COAGULATION_ALERT_INTERVAL_SECONDS in .env to change how often alerts come
+    coagulation_alert_interval_seconds: int = Field(default=10, ge=1)
 
     model_config = SettingsConfigDict(
         env_file=PROJECT_ROOT / ".env",
@@ -64,7 +64,7 @@ class _AlertSettings(BaseSettings):
     )
 
 
-ALERT_INTERVAL_MINUTES = _AlertSettings().coagulation_alert_interval_minutes
+ALERT_INTERVAL_SECONDS = _AlertSettings().coagulation_alert_interval_seconds
 
 # small allowance for phone and server clocks being slightly apart
 CLOCK_TOLERANCE = timedelta(minutes=5)
@@ -717,11 +717,11 @@ def build_alert_schedule(
     record: CoagulationRecommendation,
     now: datetime,
 ) -> list[CoagulationAlert]:
-    """Progress alert every 30 min after start, then a due alert at the expected time."""
+    """Progress alert every 10 s after start, then a due alert at the expected time."""
     if record.started_at is None or record.expected_completion_at is None:
         return []
 
-    step = timedelta(minutes=ALERT_INTERVAL_MINUTES)
+    step = timedelta(seconds=ALERT_INTERVAL_SECONDS)
     due = record.expected_completion_at
     label = _batch_label(record)
 
@@ -759,8 +759,8 @@ def next_alert(
     for alert in schedule:
         if alert.alert_at > now:
             return alert.alert_at
-    # overdue and not completed yet, keep reminding every 30 min
-    step = timedelta(minutes=ALERT_INTERVAL_MINUTES)
+    # overdue and not completed yet, keep reminding every 10 s
+    step = timedelta(seconds=ALERT_INTERVAL_SECONDS)
     passed = (now - record.expected_completion_at) // step + 1
     return record.expected_completion_at + passed * step
 
@@ -854,7 +854,7 @@ def to_response(
         steps=build_steps(record),
         time_remaining_hours=remaining,
         is_due=is_due,
-        alert_interval_minutes=ALERT_INTERVAL_MINUTES if alerts else None,
+        alert_interval_seconds=ALERT_INTERVAL_SECONDS if alerts else None,
         next_alert_at=next_alert_at,
         alerts=alerts,
         progress_pct=progress,
