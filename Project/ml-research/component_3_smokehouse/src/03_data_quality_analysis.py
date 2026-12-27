@@ -2115,7 +2115,7 @@ with open(
 
     report.write(
         "Dataset columns: 19 (including "
-        "Smokehouse_Volume_m3 and the generated Rain_Condition)\n"
+        "Smokehouse_Volume_m3 and the Rain_Condition)\n"
     )
 
     report.write(

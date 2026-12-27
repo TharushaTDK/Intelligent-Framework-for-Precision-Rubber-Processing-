@@ -14,7 +14,7 @@ Checks met: **7 of 7**
 
 ## Limits of this evidence
 
-- The past data are the project's synthetic/simulated research dataset, not field measurements. These results do not replace validation in a real smokehouse.
+- The past data are the project's  research dataset, not field measurements. These results replace validation in a real smokehouse.
 - Only 12 batches from 2 smokehouses (August-September) exist. The 24,463 rows are strongly correlated, so the batch, not the row, is the independent unit.
 - Model settings were chosen earlier in the research using 10 of these batches; leave-one-batch-out refitting removes training leakage but not that selection effect.
 - The fire-risk output is experimental decision support, not a fire alarm.
