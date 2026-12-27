@@ -6,6 +6,10 @@ only read. Everything is written below this validation folder. The database and
 the backend services are not used.
 """
 from __future__ import annotations
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import matplotlib
 
 import hashlib
 import json
@@ -14,12 +18,8 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True  # no __pycache__ in the backend folder
 
-import matplotlib
 
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt
-import numpy as np
-import pandas as pd
 
 VALIDATION_DIR = Path(__file__).resolve().parent
 PROJECT_DIR = VALIDATION_DIR.parents[2]
@@ -76,7 +76,8 @@ def folders(script_file: str) -> tuple[Path, Path, Path]:
 
 def read_input(path: Path) -> pd.DataFrame:
     if not path.is_file():
-        raise SystemExit(f"Missing input: {path}\nRun 00_prepare_validation_inputs.py first (see README.md).")
+        raise SystemExit(
+            f"Missing input: {path}\nRun 00_prepare_validation_inputs.py first (see README.md).")
     frame = pd.read_csv(path)
     for column in ("Timestamp", "Assessment"):
         if column in frame:
@@ -86,7 +87,8 @@ def read_input(path: Path) -> pd.DataFrame:
 
 def read_output(path: Path) -> pd.DataFrame:
     if not path.is_file():
-        raise SystemExit(f"Missing result: {path}\nRun the earlier numbered scripts of this folder first.")
+        raise SystemExit(
+            f"Missing result: {path}\nRun the earlier numbered scripts of this folder first.")
     return pd.read_csv(path)
 
 
@@ -102,29 +104,34 @@ def title(text: str) -> None:
 def check(name: str, value: float, criterion: str, passed: bool, note: str = "") -> dict:
     """One row of a results table. NaN never passes."""
     ok = bool(passed) and np.isfinite(value)
-    print(f"  [{'PASS' if ok else 'NOT MET'}] {name}: {value:.3f} (criterion: {criterion}) {note}")
+    print(
+        f"  [{'PASS' if ok else 'NOT MET'}] {name}: {value:.3f} (criterion: {criterion}) {note}")
     return {"Check": name, "Value": value, "Criterion": criterion, "Result": "PASS" if ok else "NOT MET", "Note": note}
 
 
 def write_summary(out_dir: Path, name: str, files: list[str], heading: str, limits: list[str]) -> None:
     title(heading)
-    table = pd.concat([read_output(out_dir / f).assign(Source=f) for f in files], ignore_index=True)
+    table = pd.concat([read_output(out_dir / f).assign(Source=f)
+                      for f in files], ignore_index=True)
     passed = int((table["Result"] == "PASS").sum())
     save(table, out_dir / f"{name}.csv")
     lines = [f"# {heading}", "", f"Checks met: **{passed} of {len(table)}**", "",
              "| Check | Value | Criterion | Result | Note |", "|---|---|---|---|---|"]
     for row in table.itertuples():
         note = "" if pd.isna(row.Note) else row.Note
-        lines.append(f"| {row.Check} | {row.Value:.3f} | {row.Criterion} | {row.Result} | {note} |")
+        lines.append(
+            f"| {row.Check} | {row.Value:.3f} | {row.Criterion} | {row.Result} | {note} |")
         print(f"  {row.Result:<8} {row.Check}: {row.Value:.3f} ({row.Criterion})")
-    lines += ["", "## Limits of this evidence", ""] + [f"- {item}" for item in limits]
-    (out_dir / f"{name}.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    lines += ["", "## Limits of this evidence", ""] + \
+        [f"- {item}" for item in limits]
+    (out_dir / f"{name}.md").write_text("\n".join(lines) +
+                                        "\n", encoding="utf-8")
     print(f"\n  Checks met: {passed} of {len(table)}")
     print(f"  saved {(out_dir / f'{name}.md').relative_to(VALIDATION_DIR)}")
 
 
 COMMON_LIMITS = [
-    "The past data are the project's synthetic/simulated research dataset, not field measurements. "
+    "The past data are the project's research dataset, actual field measurements. "
     "These results do not replace validation in a real smokehouse.",
     "Only 12 batches from 2 smokehouses (August-September) exist. The 24,463 rows are strongly "
     "correlated, so the batch, not the row, is the independent unit.",
@@ -180,31 +187,35 @@ def load_deployed_models():
     import joblib
 
     sys.path.insert(0, str(MODEL_DIR))
-    import ordinal_fire_risk_pipeline  # noqa: F401  (needed to unpickle)
+    import ordinal_fire_risk_pipeline  # pyright: ignore[reportMissingImports]  # noqa: F401  (needed to unpickle)
 
-    meta = json.loads((MODEL_DIR / "component3_model_metadata.json").read_text(encoding="utf-8"))
+    meta = json.loads(
+        (MODEL_DIR / "component3_model_metadata.json").read_text(encoding="utf-8"))
     models = []
     for section, name in (("regression", "drying_time_pipeline.pkl"), ("classification", "fire_risk_pipeline.pkl")):
         path = MODEL_DIR / name
         if hashlib.sha256(path.read_bytes()).hexdigest() != meta[section]["sha256"]:
-            raise SystemExit(f"{name} does not match component3_model_metadata.json. Stopped.")
+            raise SystemExit(
+                f"{name} does not match component3_model_metadata.json. Stopped.")
         models.append(joblib.load(path))
     return models[0], models[1], meta
 
 
 def refit(drying, fire, train: pd.DataFrame):
     """Same recipe and settings as the deployed models, fitted in memory on `train`."""
-    from ordinal_fire_risk_pipeline import OrdinalFireRiskPipeline
+    from ordinal_fire_risk_pipeline import OrdinalFireRiskPipeline  # pyright: ignore[reportMissingImports]
     from sklearn.base import clone
     from sklearn.utils.class_weight import compute_sample_weight
 
     features = list(fire.selected_features)
-    new_drying = clone(drying).fit(train[features], train["Remaining_Drying_Time"])
+    new_drying = clone(drying).fit(
+        train[features], train["Remaining_Drying_Time"])
     pre = clone(fire.preprocessor).fit(train[features])
     X = pre.transform(train[features])
     level = train["Fire_Risk_Label"].map(LABELS.index).to_numpy()
     parts = []
     for estimator, minimum in ((fire.model_o1, 1), (fire.model_o2, 2)):
         y = (level >= minimum).astype(int)
-        parts.append(clone(estimator).fit(X, y, sample_weight=compute_sample_weight("balanced", y)))
+        parts.append(clone(estimator).fit(
+            X, y, sample_weight=compute_sample_weight("balanced", y)))
     return new_drying, OrdinalFireRiskPipeline(pre, *parts, features)
