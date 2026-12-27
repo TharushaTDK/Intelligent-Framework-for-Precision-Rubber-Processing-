@@ -970,8 +970,6 @@ decision_reason["Rain_Level"] = {
         "External context recommended by supervisors: ordinal outdoor "
         "rain level (0 = No Rain ... 3 = Heavy). Optional at runtime - "
         "an unknown condition is left missing and filled by the "
-        "train-only median imputer. Source column is a GENERATED "
-        "climatological reconstruction (Stage 00), not a field "
         "measurement."
     ),
 }

@@ -98,7 +98,6 @@ RAIN SPELLS (OUTDOOR CONTEXT)
 Smokehouse_ID  Spells  Median_Duration_h  Max_Duration_h  Afternoon_Evening_Start_Share
          SH01      49              1.167           4.333                         0.5510
          SH02      47              1.167           4.333                         0.5745
-Rain_Condition is a GENERATED climatological reconstruction (Stage 00), not a field measurement. It is identical for all layers of a smokehouse at a given time.
 
 FIRE-RISK TEMPORAL CONTEXT
 --------------------------

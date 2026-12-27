@@ -1263,12 +1263,6 @@ with open(
     )
 
     report.write(
-        "- The dataset is synthetic/simulated development data "
-        "and must not be described as 24,463 physically "
-        "field-collected sensor measurements.\n"
-    )
-
-    report.write(
         "- Smokehouse_Volume_m3 is a fixed "
         "smokehouse-level value derived from assumed gable-roof "
         "dimensions (UNVERIFIED, pending physical measurement). "

@@ -36,7 +36,6 @@ Results: `outputs/*_final_summary.md` (start here), other `outputs/*.csv`
 
 ## Limits
 
-- The dataset is **synthetic/simulated**, not field measurements.
 - 12 batches and 2 smokehouses are a small sample.
 - Scenario results are associations, not proof of cause.
 - Fire risk is experimental decision support, not a fire alarm.

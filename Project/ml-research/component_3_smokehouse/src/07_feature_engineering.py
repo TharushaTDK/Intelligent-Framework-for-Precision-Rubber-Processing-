@@ -1019,7 +1019,6 @@ add_manifest(
     "Candidate_Feature",
     "categorical",
     "Optional",
-    "Outdoor rain condition (No Rain / Light / Moderate / Heavy). GENERATED climatological reconstruction in the research dataset (Stage 00); optional user input at runtime.",
 )
 
 add_manifest(

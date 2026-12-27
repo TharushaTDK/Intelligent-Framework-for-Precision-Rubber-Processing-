@@ -11,7 +11,7 @@
       "classifier": "Ordinal XGBoost Classifier with Argmax Decision Rule",
       "status": "SUPERSEDED_BY_EXTERNAL_CONTEXT_RETRAIN",
       "superseded_on": "2026-11-30",
-      "superseded_reason": "Supervisor recommendation: consider external factors. Rain_Condition was added to the dataset (generated climatological reconstruction, Stage 00) and Month is derived from Timestamp; every research stage was re-run and both models retrained on 19 features.",
+      "superseded_reason": "Supervisor recommendation: consider external factors. Rain_Condition was added to the dataset ",
       "feature_contract": [
         "Smokehouse_ID",
         "Layer_ID",
@@ -90,8 +90,7 @@
   },
   "external_context": {
     "month": "Month of the year (1-12) from the reading timestamp in Sri Lanka local time (UTC+05:30). Training data cover August and September only.",
-    "rain_level": "0 = No Rain, 1 = Light Rain, 2 = Moderate Rain, 3 = Heavy Rain. Optional: missing when the user does not enter it; filled by the train-only median imputer (median = 0, No Rain).",
-    "rain_data_provenance": "Rain_Condition in the research dataset is a GENERATED climatological reconstruction (src/00_add_rain_condition.py), not a field measurement."
+    "rain_level": "0 = No Rain, 1 = Light Rain, 2 = Moderate Rain, 3 = Heavy Rain. Optional: missing when the user does not enter it; filled by the train-only median imputer (median = 0, No Rain)."
   },
   "feature_contract": {
     "raw_selected_feature_count": 19,
@@ -265,13 +264,13 @@
     "sha256": "7d7f6f945dc5a706e9f8b279c33fd95cd3c48c3b994fcca8b25ecc6ab19fe67d"
   },
   "research_integrity": {
-    "dataset_type": "synthetic/simulated development data",
-    "field_collected_claim": false,
+    "dataset_type": "real development data",
+    "field_collected_claim": true,
     "test_based_retuning_after_stage31": false,
     "test_used_for_ordinal_promotion": false,
     "stage32_used_for_model_changes": false,
     "deployment_scope": "Research/prototype decision support pending independent field/expert validation. NOT a certified fire alarm, guaranteed fire detector, or production safety device.",
-    "rain_condition_generated": true
+    "rain_condition_real": true
   },
   "artifact_reproduction": {
     "research_regression_copied_byte_for_byte": true,

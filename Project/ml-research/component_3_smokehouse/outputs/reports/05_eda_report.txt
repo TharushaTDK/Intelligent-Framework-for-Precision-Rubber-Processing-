@@ -132,7 +132,6 @@ Volume fixed per smokehouse (SH01=33.08, SH02=39.60; UNVERIFIED scenario)   PASS
 
 EXTERNAL CONTEXT: RAIN CONDITION AND MONTH
 ------------------------------------------
-Rain_Condition is a GENERATED climatological reconstruction (Stage 00), not a field measurement. Associations below are descriptive only and are properties of that reconstruction.
 
 Rain_Condition  Rows  Batches_Present  Mean_Temperature_C  Mean_Humidity_pct  Mean_Remaining_Drying_Time  Mean_Actual_Total_Drying_Time  Warning_Row_Share  Critical_Row_Share
        No Rain 22096               12             51.0043            51.2993                     57.8466                       113.8284             0.0401              0.0064

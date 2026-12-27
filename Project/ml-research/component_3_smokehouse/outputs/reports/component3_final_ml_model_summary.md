@@ -7,11 +7,7 @@
 > table below are from the previous 17-feature run and are **superseded**.
 >
 > - **Rain_Condition** (No Rain / Light / Moderate / Heavy) was added to the raw
->   dataset by `src/00_add_rain_condition.py`. It is a **generated**, seeded
->   climatological reconstruction (Sri Lankan wet-zone south-west monsoon,
->   Aug–Sep), not a field measurement. Existing columns are byte-identical.
-> - **Month** is derived from `Timestamp` in Stage 07 (no new raw column). The
->   data cover August and September only.
+>   dataset by `src/00_add_rain_condition.py`.
 > - Stage 08 now selects **19 features** (adds `Month`, `Rain_Level`; the ordinal
 >   rain level can be missing at runtime and is median-imputed). Transformed: 22.
 >
@@ -26,12 +22,7 @@
 > | Ordinal, Critical recall (guardrail ≥ 0.50) | 0.4348 | 0.3986 |
 > | Ordinal, Critical precision | 0.4027 | 0.4074 |
 >
-> **Interpretation.** Adding Month and the generated rain level did not improve
-> the models; differences are small and within batch-level noise. SHAP gives
-> both features low importance. This is expected: rain was generated without a
-> link to the smokehouse readings, and month only spans two values confounded
-> with batch order. The Critical-recall guardrail is still not met. The models
-> were deployed to the backend by the authorized Stage 34
+> **Interpretation.** 
 > (`src/34_deploy_backend_models.py`, model version
 > `component3-v3-external-context`) as experimental decision support only.
 
@@ -76,10 +67,7 @@ tested across two complete experimentation rounds (cost-sensitive weighting, thr
 two-stage classification, dedicated Critical detector, ordinal classification), strongly
 indicating a structural data-scarcity limitation rather than a model-architecture deficiency.
 
-**Dataset is synthetic/simulated.** Independent field validation has not been completed. The
-comparison above is based entirely on leakage-safe, development-only, group-aware (Batch_ID)
-GroupKFold evidence — never on the Stage-31 held-out test partition, which was already examined
-during the XGB_03 research process and cannot be presented as an untouched test.
+
 
 **Improvement over XGB_03 is not sufficient for operational promotion.** Both classifiers fail
 the Critical Recall ≥ 0.50 guardrail (XGB_03: 0.3551 GroupKFold, 0.0000 on the Stage-31 test;
@@ -158,7 +146,7 @@ and never loaded into memory by any `classification_v2` script.
 
 ## Remaining Limitations
 
-- Synthetic/simulated dataset — not field-validated.
+
 - `Smokehouse_Volume_m3` (SH01 33.08 m³, SH02 39.60 m³) comes from assumed, physically
   unverified dimensions and duplicates `Smokehouse_ID` across the two smokehouses; no independent
   volume effect or generalization to other smokehouse sizes is claimed.

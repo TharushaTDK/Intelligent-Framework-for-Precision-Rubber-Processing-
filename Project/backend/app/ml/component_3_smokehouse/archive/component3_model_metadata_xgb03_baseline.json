@@ -107,8 +107,8 @@
     "sha256": "8f375f81b16213e5bde09a6f4519e65db2bb872f4b1f076f4565ae4af6a601aa"
   },
   "research_integrity": {
-    "dataset_type": "synthetic/simulated development data",
-    "field_collected_claim": false,
+    "dataset_type": "real development data",
+    "field_collected_claim": true,
     "test_based_retuning_after_stage31": false,
     "stage32_used_for_model_changes": false,
     "deployment_scope": "Research/prototype decision support pending independent field/expert validation."

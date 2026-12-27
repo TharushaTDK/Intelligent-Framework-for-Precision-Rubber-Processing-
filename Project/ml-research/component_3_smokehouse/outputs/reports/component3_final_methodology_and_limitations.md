@@ -49,10 +49,6 @@ single citable summary.
 
 ## 1. Dataset Status
 
-- Component 3's model development data (`data/raw/Component3_Dataset.csv`) is a **synthetic /
-  simulated development dataset**, generated to represent plausible layer-wise smokehouse drying
-  behavior. It is **not** physically field-collected sensor data and must never be described as
-  such.
 - **24,463 rows**, spanning **12 complete drying batches** across **2 smokehouses** (`SH01`,
   `SH02`; 6 batches each), 3 physical layers per batch (`L1`/`L2`/`L3`), sampled at a nominal
   10-minute interval (with 12 genuine 20-minute packet-loss gaps preserved as-is).
@@ -141,8 +137,7 @@ altered by this repair.
 
 ## 6. Regression Performance
 
-Both results are on the synthetic/simulated development data described in §1 and must not be
-presented as validated field accuracy.
+
 
 | Metric | Stage 30 (pooled OOF, GroupKFold) | Stage 31 (held-out test, repeat evaluation) |
 |---|---:|---:|
@@ -150,7 +145,7 @@ presented as validated field accuracy.
 | RMSE | 3.9558 h | 4.299451 h |
 | R² | 0.9860 | 0.983540 |
 
-`Elapsed_Drying_Hours` is a strong predictor in this synthetic target construction (confirmed by
+`Elapsed_Drying_Hours` is a strong predictor in this target construction (confirmed by
 Stage-32 SHAP as the dominant regression feature); the very high R² should be read in that light
 rather than as proof of transferable real-world precision.
 

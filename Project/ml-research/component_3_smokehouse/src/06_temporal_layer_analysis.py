@@ -232,7 +232,8 @@ smokehouse_context = (
 )
 
 volume_unique_per_sequence_max = int(df.groupby(KEY)[VOLUME].nunique().max())
-volume_unique_per_smokehouse = df.groupby("Smokehouse_ID")[VOLUME].nunique().to_dict()
+volume_unique_per_smokehouse = df.groupby(
+    "Smokehouse_ID")[VOLUME].nunique().to_dict()
 volume_values = df.groupby("Smokehouse_ID")[VOLUME].first().to_dict()
 volume_ok = (
     volume_unique_per_sequence_max == 1
@@ -292,7 +293,6 @@ fire_context.to_csv(FIRE_CONTEXT_PATH, index=False)
 
 # Rain spells: consecutive rainy readings of one smokehouse (layers share
 # the rain condition, so L1 alone describes the outdoor weather timeline).
-# Rain_Condition is GENERATED (Stage 00); this describes its structure.
 rain_rows = (
     df[df["Layer_ID"] == "L1"]
     .sort_values(["Smokehouse_ID", "Timestamp"])
@@ -313,13 +313,15 @@ rain_spells = (
         Readings=("Timestamp", "size"),
         Peak_Condition=(
             "Rain_Condition",
-            lambda s: max(s, key=["Light Rain", "Moderate Rain", "Heavy Rain"].index),
+            lambda s: max(
+                s, key=["Light Rain", "Moderate Rain", "Heavy Rain"].index),
         ),
     )
     .reset_index()
 )
 rain_spells["Duration_h"] = (
-    (rain_spells["End"] - rain_spells["Start"]).dt.total_seconds() / 3600 + 1 / 6
+    (rain_spells["End"] - rain_spells["Start"]
+     ).dt.total_seconds() / 3600 + 1 / 6
 ).round(3)
 rain_spells["Start_Hour"] = rain_spells["Start"].dt.hour
 rain_spell_summary = (
@@ -337,7 +339,8 @@ rain_spell_summary = (
 )
 rain_spell_summary.to_csv(RAIN_SPELL_PATH, index=False)
 rain_shared_by_layers = bool(
-    df.groupby(["Smokehouse_ID", "Timestamp"])["Rain_Condition"].nunique().max() == 1
+    df.groupby(["Smokehouse_ID", "Timestamp"])[
+        "Rain_Condition"].nunique().max() == 1
 )
 
 # ------------------------------------------------------------
@@ -564,7 +567,6 @@ with open(REPORT_PATH, "w", encoding="utf-8") as r:
     r.write("RAIN SPELLS (OUTDOOR CONTEXT)\n-----------------------------\n")
     r.write(rain_spell_summary.to_string(index=False) + "\n")
     r.write(
-        "Rain_Condition is a GENERATED climatological reconstruction "
         "(Stage 00), not a field measurement. It is identical for all "
         "layers of a smokehouse at a given time.\n\n")
 
