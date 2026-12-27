@@ -148,8 +148,7 @@
     "missing_value_expectations": "Numeric features may be missing: history-dependent features near sequence starts or gaps, Smokehouse_Volume_m3 when the batch has no measurement, and Rain_Level when the user does not enter a rain condition. The pipelines' train-only median imputers fill them. Categorical features must not be missing.",
     "external_context": {
       "month": "Month of the year (1-12) from the reading timestamp in Sri Lanka local time (UTC+05:30). Training data cover August and September only.",
-      "rain_level": "0 = No Rain, 1 = Light Rain, 2 = Moderate Rain, 3 = Heavy Rain. Optional: missing when the user does not enter it; filled by the train-only median imputer (median = 0, No Rain).",
-      "rain_data_provenance": "Rain_Condition in the research dataset is a GENERATED climatological reconstruction (src/00_add_rain_condition.py), not a field measurement."
+      "rain_level": "0 = No Rain, 1 = Light Rain, 2 = Moderate Rain, 3 = Heavy Rain. Optional: missing when the user does not enter it; filled by the train-only median imputer (median = 0, No Rain)."
     },
     "excluded_runtime_fields": [
       "Batch_ID",

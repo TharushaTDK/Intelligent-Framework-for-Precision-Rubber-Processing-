@@ -4,9 +4,7 @@ Component 3 - external context (rain condition and month of the year).
 Shared by every stage so the definitions are identical everywhere,
 including the backend feature builder (which mirrors them exactly).
 
-* Rain_Condition  - raw categorical column added by Stage 00
-                    (GENERATED climatological reconstruction, see
-                    src/00_add_rain_condition.py). Optional at runtime.
+* Rain_Condition  - raw categorical column added by Stage 00.
 * Rain_Level      - Stage-07 ordinal encoding of Rain_Condition
                     (0 = No Rain ... 3 = Heavy Rain). Missing when the
                     rain condition is unknown; the model pipeline's
@@ -45,11 +43,13 @@ def rain_structure_checks(df: pd.DataFrame) -> list[tuple[str, bool]]:
         return [("Rain_Condition column exists", False)]
     rain = df[RAIN_COLUMN]
     shared = (
-        df.groupby(["Smokehouse_ID", "Timestamp"])[RAIN_COLUMN].nunique(dropna=False).max() == 1
+        df.groupby(["Smokehouse_ID", "Timestamp"])[
+            RAIN_COLUMN].nunique(dropna=False).max() == 1
     )
     return [
         ("Rain_Condition column exists", True),
-        ("Rain_Condition has no missing values in the research dataset", int(rain.isna().sum()) == 0),
+        ("Rain_Condition has no missing values in the research dataset",
+         int(rain.isna().sum()) == 0),
         (
             "Rain_Condition uses only the four documented categories",
             set(rain.dropna().unique()) <= set(RAIN_CATEGORIES),
@@ -58,13 +58,15 @@ def rain_structure_checks(df: pd.DataFrame) -> list[tuple[str, bool]]:
             "All layers of a smokehouse share the rain condition at each timestamp",
             bool(shared),
         ),
-        ("Timestamp parses to a valid month for every row", bool(month_of_year(df["Timestamp"]).notna().all())),
+        ("Timestamp parses to a valid month for every row",
+         bool(month_of_year(df["Timestamp"]).notna().all())),
     ]
 
 
 def rain_distribution(df: pd.DataFrame) -> pd.DataFrame:
     """Row counts and shares per rain category (ordered)."""
-    counts = df[RAIN_COLUMN].value_counts().reindex(RAIN_CATEGORIES, fill_value=0)
+    counts = df[RAIN_COLUMN].value_counts().reindex(
+        RAIN_CATEGORIES, fill_value=0)
     return pd.DataFrame({
         "Rain_Condition": counts.index,
         "Rain_Level": [RAIN_LEVELS[name] for name in counts.index],

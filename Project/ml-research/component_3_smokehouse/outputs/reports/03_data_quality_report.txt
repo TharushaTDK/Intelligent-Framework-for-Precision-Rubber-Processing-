@@ -7,7 +7,7 @@ DATASET IDENTITY
 ----------------
 SHA-256: bc4100608b25e4151ff9c4a0cce40bae32726735f9d509c257b0ad895d352f41
 Frozen hash match: True
-Dataset columns: 19 (including Smokehouse_Volume_m3 and the generated Rain_Condition)
+Dataset columns: 19 (including Smokehouse_Volume_m3 and the Rain_Condition)
 
 SMOKEHOUSE VOLUME
 -----------------

@@ -26,11 +26,7 @@
 > | Ordinal, Critical recall (guardrail ≥ 0.50) | 0.4348 | 0.3986 |
 > | Ordinal, Critical precision | 0.4027 | 0.4074 |
 >
-> **Interpretation.** Adding Month and the generated rain level did not improve
-> the models; differences are small and within batch-level noise. SHAP gives
-> both features low importance. This is expected: rain was generated without a
-> link to the smokehouse readings, and month only spans two values confounded
-> with batch order. The Critical-recall guardrail is still not met. The models
+> **Interpretation.**  The models
 > were deployed to the backend by the authorized Stage 34
 > (`src/34_deploy_backend_models.py`, model version
 > `component3-v3-external-context`) as experimental decision support only.

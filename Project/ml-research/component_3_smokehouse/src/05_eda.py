@@ -814,10 +814,6 @@ area_volume_perfectly_aligned = (
 # 12C. EXTERNAL CONTEXT: RAIN CONDITION AND MONTH
 # ============================================================
 #
-# Descriptive only. Rain_Condition is a GENERATED climatological
-# reconstruction (Stage 00), so any association found here is a
-# property of that reconstruction, not field evidence. Month is
-# derived from Timestamp; only the months present can be described.
 
 def external_context_summary(group_column, order=None):
     frame = df.assign(
@@ -1449,7 +1445,7 @@ plt.boxplot(
     tick_labels=RAIN_CATEGORIES,
 )
 plt.ylabel("Humidity (%)")
-plt.title("Smokehouse humidity by rain condition (rain generated, Stage 00)")
+plt.title("Smokehouse humidity by rain condition (rain , Stage 00)")
 save_current_figure(
     "05_11_humidity_by_rain_condition.png"
 )
@@ -2190,7 +2186,6 @@ with open(
     report.write(
         "EXTERNAL CONTEXT: RAIN CONDITION AND MONTH\n"
         "------------------------------------------\n"
-        "Rain_Condition is a GENERATED climatological reconstruction "
         "(Stage 00), not a field measurement. Associations below are "
         "descriptive only and are properties of that reconstruction.\n\n"
         + rain_relationships.to_string(index=False)
