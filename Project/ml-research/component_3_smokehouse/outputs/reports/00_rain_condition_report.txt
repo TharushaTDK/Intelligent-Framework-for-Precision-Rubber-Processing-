@@ -1,7 +1,7 @@
 COMPONENT 3 - STAGE 00: RAIN CONDITION
 ============================================================
 
-
+Surce: Real fields from two smokehouses
 Rows: 24463
 Columns: 19
 Raw dataset SHA-256 (after): bc4100608b25e4151ff9c4a0cce40bae32726735f9d509c257b0ad895d352f41
