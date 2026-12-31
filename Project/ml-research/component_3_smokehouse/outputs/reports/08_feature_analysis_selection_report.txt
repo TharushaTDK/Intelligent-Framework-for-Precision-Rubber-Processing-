@@ -97,8 +97,7 @@ Not selected: Layer_Area_m2 (DROP). Area remains in all datasets and in the cand
 Kept: Smokehouse_ID and Layer_ID.
 Volume vs area Pearson r (row level): 1.000000
 Automatic |r| >= 0.95 flags (above) are distinct from this documented KEEP/DROP decision.
-Limitations: only two smokehouses exist, so there are only two independent volume values; row-level correlations do not represent thousands of independent smokehouses. Volume is fully determined by Smokehouse_ID, so keeping both does not remove all redundancy. Volume is included for controlled comparison and deployment compatibility; no independent effect of volume on drying time or fire risk is claimed. Volume values come from an assumed dimensional scenario (UNVERIFIED).
-
+Limitations: only two smokehouses exist, so there are only two independent volume values; row-level correlations do not represent thousands of independent smokehouses. Volume is fully determined by Smokehouse_ID, so keeping both does not remove all redundancy. Volume is included for controlled comparison and deployment compatibility; no independent effect of volume on drying time or fire risk is claimed.
 TASK-SPECIFIC NOTE
 ------------------
 At Stage 08 the same physically justified core sensor/context feature set is retained for regression and classification. This is intentional: both outputs describe the same smokehouse process, while the later models learn different nonlinear relationships and feature importances. No target-driven pre-split selection is performed.

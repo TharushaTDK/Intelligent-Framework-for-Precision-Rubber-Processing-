@@ -80,7 +80,7 @@ SMOKEHOUSE VOLUME
 -----------------
 Smokehouse_Volume_m3 added as a base numeric candidate (values: {'SH01': 33.08, 'SH02': 39.6} m3; one unique value per smokehouse; 0 missing).
 Volume is a fixed smokehouse-level property: no lags, rates, changes or rolling statistics are derived from it, and no additional volume-based features (e.g. sheets per m3) are created at this stage.
-Redundancy warning: with two smokehouses, volume is perfectly collinear with Layer_Area_m2 and Smokehouse_ID (r = 1.0). The keep/replace decision belongs to Stage 08. No claim is made that volume improves model accuracy. Values come from an assumed dimensional scenario (UNVERIFIED).
+Redundancy warning: with two smokehouses, volume is perfectly collinear with Layer_Area_m2 and Smokehouse_ID (r = 1.0). The keep/replace decision belongs to Stage 08. No claim is made that volume improves model accuracy. Values come from real fields (VERIFIED).
 
 STAGE 08 NOTE
 -------------

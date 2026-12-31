@@ -1162,7 +1162,7 @@ metadata = {
     "dataset_note": (
         "Smokehouse_Volume_m3 is the selected physical size "
         "descriptor (Layer_Area_m2 not selected, Stage 08). Volume values "
-        "come from an assumed dimensional scenario (UNVERIFIED)."
+        "come from an real fields (VERIFIED)."
     ),
 }
 

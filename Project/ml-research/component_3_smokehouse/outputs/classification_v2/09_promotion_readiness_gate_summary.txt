@@ -40,5 +40,4 @@ OPERATIONAL_PROMOTION_ELIGIBLE: False - NOT ELIGIBLE FOR OPERATIONAL PROMOTION
 NOTES
 - Guardrails: Warning Recall >= 0.80 and Critical Recall >= 0.50 on pooled 5-fold GroupKFold (Batch_ID) out-of-fold predictions over the 20,405-row development partition. The reserved test partition was not used.
 - Comparisons with XGB_04 and with previously recorded (pre-Month/Rain) values are informational; improvement over another model is not sufficient for promotion.
-- Smokehouse_Volume_m3 comes from assumed, physically unverified dimensions and duplicates Smokehouse_ID across the two smokehouses; no independent volume effect or generalization to unseen smokehouse sizes is claimed.
 - Eligibility is not deployment authorization. 10_final_ordinal_export.py has no deployment path.

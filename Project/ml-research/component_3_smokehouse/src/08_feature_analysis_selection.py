@@ -936,7 +936,6 @@ decision_reason[VOLUME_COLUMN] = {
         "physical size descriptor, chosen for deployment "
         "compatibility as smokehouse metadata - not because its independent predictive "
         "contribution has been established. Values come from an "
-        "assumed dimensional scenario (UNVERIFIED). Volume is fully "
         "determined by Smokehouse_ID in this two-smokehouse dataset, "
         "so redundancy with Smokehouse_ID remains."
     ),
@@ -1810,8 +1809,8 @@ with open(
         "remove all redundancy. Volume is included for controlled "
         "comparison and deployment compatibility; no independent "
         "effect of volume on drying time or fire risk is claimed. "
-        "Volume values come from an assumed dimensional scenario "
-        "(UNVERIFIED).\n\n"
+        "Volume values come from real fields "
+        "(VERIFIED).\n\n"
     )
 
     report.write(

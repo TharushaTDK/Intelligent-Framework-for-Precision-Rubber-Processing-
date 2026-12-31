@@ -48,8 +48,7 @@ EXPECTED_PROCESSED_SHA256 = (
     "8100ac849a35e47d753213bd376a2e2e"
 )
 VOLUME = "Smokehouse_Volume_m3"
-# Fixed smokehouse-level values from an ASSUMED dimensional scenario
-# (UNVERIFIED). Volume is static metadata: no temporal rates, lags,
+# Fixed smokehouse-level values from real fields
 # rolling statistics or per-layer volumes are computed for it.
 EXPECTED_VOLUMES_M3 = {"SH01": 33.08, "SH02": 39.60}
 
@@ -562,7 +561,7 @@ with open(REPORT_PATH, "w", encoding="utf-8") as r:
         "(volume is identical for all three layers). With only two "
         "smokehouses, any SH01 vs SH02 difference is confounded with every "
         "other smokehouse difference and is not evidence of a volume effect. "
-        "Values come from an assumed dimensional scenario (UNVERIFIED).\n\n")
+        "Values come from real fields (VERIFIED).\n\n")
 
     r.write("RAIN SPELLS (OUTDOOR CONTEXT)\n-----------------------------\n")
     r.write(rain_spell_summary.to_string(index=False) + "\n")

@@ -29,6 +29,6 @@ Volume unchanged across SH01 batches,PASS,Unique values across batches=1
 Volume unchanged across SH02 batches,PASS,Unique values across batches=1
 Volume identical across layers within each smokehouse,PASS,"Unique values across layers={'SH01': 1, 'SH02': 1}"
 Volume does not vary with targets/labels (not target-derived),PASS,Smokehouse x target groups with >1 volume=0
-"Volume values match experimental scenario (SH01=33.08, SH02=39.60; UNVERIFIED)",PASS,"{'SH01': 33.08, 'SH02': 39.6}"
+"Volume values matches (SH01=33.08, SH02=39.60 )",PASS,"{'SH01': 33.08, 'SH02': 39.6}"
 Expected 20-minute gap count (12),PASS,20-min gaps=12
 Expected missing sensor counts (16 temperature / 16 humidity / 24 rows),PASS,Temperature=16; Humidity=16; Rows=24

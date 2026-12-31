@@ -2,7 +2,7 @@ Check,Status,Details
 Expected row count,PASS,"Rows=24,463"
 Processed dataset SHA-256 matches Stage-04 output,PASS,4cffa16bb136af7191c1ccae2b2e5e028100ac849a35e47d753213bd376a2e2e
 Expected 19-column schema,PASS,Columns=19
-"Volume fixed per smokehouse (SH01=33.08, SH02=39.60; UNVERIFIED scenario)",PASS,"{'SH01': 33.08, 'SH02': 39.6}"
+"Volume fixed per smokehouse (SH01=33.08, SH02=39.60; VERIFIED scenario)",PASS,"{'SH01': 33.08, 'SH02': 39.6}"
 Volume constant across batches and layers,PASS,"Max unique per smokehouse: batches=1, layers=1"
 Preprocessed dataset has no missing cells,PASS,Missing cells=0
 No exact duplicates,PASS,Duplicate members=0

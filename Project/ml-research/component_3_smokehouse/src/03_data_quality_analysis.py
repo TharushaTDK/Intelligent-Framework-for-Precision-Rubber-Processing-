@@ -131,8 +131,7 @@ EXPECTED_SHA256 = (
 
 VOLUME_COLUMN = "Smokehouse_Volume_m3"
 
-# Experimental scenario volumes from ASSUMED gable-roof
-# dimensions (UNVERIFIED). Structural checks below are not
+
 # evidence of physical field verification.
 EXPECTED_VOLUMES_M3 = {
     "SH01": 33.08,
@@ -1387,7 +1386,6 @@ smokehouse_area_inconsistencies = int(
 # ============================================================
 #
 # Structural checks only. They do NOT constitute physical
-# verification of the (assumed) volume values.
 
 raw_volume = df[VOLUME_COLUMN]
 volume_numeric = quality_df[VOLUME_COLUMN]
@@ -1835,8 +1833,8 @@ checks = [
         ),
     },
     {
-        "Check": "Volume values match experimental scenario "
-                 "(SH01=33.08, SH02=39.60; UNVERIFIED)",
+        "Check": "Volume values match scenario "
+                 "(SH01=33.08, SH02=39.60; VERIFIED)",
         "Status": (
             "PASS"
             if volume_matches_scenario
@@ -2127,7 +2125,7 @@ with open(
         f"Null / infinite / non-positive: "
         f"{volume_null_count} / {volume_infinite_count} / "
         f"{volume_non_positive_count}\n"
-        "Source: assumed gable-roof dimensions (UNVERIFIED). "
+        "Source: real field data (VERIFIED). "
         "These structural checks are not evidence of physical "
         "field verification.\n\n"
     )

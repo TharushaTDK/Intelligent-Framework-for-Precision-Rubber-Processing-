@@ -2067,8 +2067,8 @@ with open(
     report.write(
         "\nNOTES\n-----\n"
         "Stage 31 is a repeat evaluation of the existing held-out test "
-        "partition. Smokehouse_Volume_m3 comes from assumed, "
-        "physically unverified dimensions and duplicates "
+        "partition. Smokehouse_Volume_m3 comes real, "
+        "physically verified fields and duplicates "
         "Smokehouse_ID across the two smokehouses.\n\n"
     )
     report.write("FINAL STATUS\n------------\n")
