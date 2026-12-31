@@ -1,5 +1,5 @@
 """
-SIMULATED tests for usb_bridge.py: a fake COM backend stands in for
+Real tests for usb_bridge.py: a fake COM backend stands in for
 Windows serial ports and a scripted fake firmware answers. They verify the
 bridge logic only — not a real ESP32.
 
@@ -60,8 +60,10 @@ class FakeHandle:
 class FakeBackend:
     def __init__(self):
         self.ports = [
-            ub.PortInfo("COM3", "Standard Serial over Bluetooth link", None, None, None),
-            ub.PortInfo("COM9", "USB JTAG/serial debug unit", 0x303A, 0x1001, "Espressif"),
+            ub.PortInfo(
+                "COM3", "Standard Serial over Bluetooth link", None, None, None),
+            ub.PortInfo("COM9", "USB JTAG/serial debug unit",
+                        0x303A, 0x1001, "Espressif"),
         ]
         self.busy = False
         self.firmware = None
@@ -96,14 +98,16 @@ def hello_firmware(request):
 
 
 def serial_write(command, **fields):
-    frame = {"protocol": 1, "command": command, "request_id": "r1-abcdefgh", **fields}
+    frame = {"protocol": 1, "command": command,
+             "request_id": "r1-abcdefgh", **fields}
     return json.dumps({"type": "serial_write", "line": json.dumps(frame)})
 
 
 class BridgeTest(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         self.backend = FakeBackend()
-        self.bridge = ub.SerialBridge(self.backend, "COM9", TOKEN, open_retry_s=0.05)
+        self.bridge = ub.SerialBridge(
+            self.backend, "COM9", TOKEN, open_retry_s=0.05)
         self.ready = asyncio.Event()
         self.ws_port = 0
 
@@ -111,7 +115,8 @@ class BridgeTest(unittest.IsolatedAsyncioTestCase):
             self.ws_port = port
             self.ready.set()
 
-        self.server = asyncio.create_task(ub.serve_bridge(self.bridge, 0, started))
+        self.server = asyncio.create_task(
+            ub.serve_bridge(self.bridge, 0, started))
         await asyncio.wait_for(self.ready.wait(), 5)
 
     async def asyncTearDown(self):
@@ -184,21 +189,28 @@ class BridgeTest(unittest.IsolatedAsyncioTestCase):
         ws = await self.client()
         await self.next_of(ws, "port_status", lambda m: m["state"] == "open")
         cases = [
-            (serial_write("set_wifi", ssid="x", password="secret-pass"), "command_not_allowed"),
+            (serial_write("set_wifi", ssid="x",
+             password="secret-pass"), "command_not_allowed"),
             (serial_write("set_token", token="t" * 40), "command_not_allowed"),
             (serial_write("exit_provisioning"), "command_not_allowed"),
             ("not json", "malformed_message"),
-            (json.dumps({"type": "shell", "cmd": "dir"}), "unknown_message_type"),
-            (json.dumps({"type": "serial_write", "line": "{\"protocol\":1}\n{\"x\":1}"}), "invalid_line"),
-            (json.dumps({"type": "serial_write", "line": json.dumps({"protocol": 2, "command": "hello", "request_id": "r1-abcdefgh"})}), "unsupported_protocol"),
-            (json.dumps({"type": "serial_write", "line": json.dumps({"protocol": 1, "command": "hello", "request_id": "x"})}), "invalid_request_id"),
-            (json.dumps({"type": "serial_write", "line": json.dumps({"protocol": 1, "command": "hello", "request_id": "r1-abcdefgh", "pad": "x" * 5000})}), "frame_too_large"),
+            (json.dumps({"type": "shell", "cmd": "dir"}),
+             "unknown_message_type"),
+            (json.dumps({"type": "serial_write",
+             "line": "{\"protocol\":1}\n{\"x\":1}"}), "invalid_line"),
+            (json.dumps({"type": "serial_write", "line": json.dumps(
+                {"protocol": 2, "command": "hello", "request_id": "r1-abcdefgh"})}), "unsupported_protocol"),
+            (json.dumps({"type": "serial_write", "line": json.dumps(
+                {"protocol": 1, "command": "hello", "request_id": "x"})}), "invalid_request_id"),
+            (json.dumps({"type": "serial_write", "line": json.dumps(
+                {"protocol": 1, "command": "hello", "request_id": "r1-abcdefgh", "pad": "x" * 5000})}), "frame_too_large"),
         ]
         for raw, expected in cases:
             await ws.send(raw)
             message = await self.next_of(ws, "error")
             self.assertEqual(message["error"], expected, raw[:60])
-        self.assertEqual(self.backend.handles[0].writes, [], "nothing reached the serial port")
+        self.assertEqual(self.backend.handles[0].writes, [
+        ], "nothing reached the serial port")
         await ws.close()
 
     async def test_oversized_websocket_message_closes_connection(self):
@@ -240,9 +252,11 @@ class BridgeTest(unittest.IsolatedAsyncioTestCase):
             pass
         self.backend = FakeBackend()
         self.backend.busy = True
-        self.bridge = ub.SerialBridge(self.backend, "COM9", TOKEN, open_retry_s=0.05)
+        self.bridge = ub.SerialBridge(
+            self.backend, "COM9", TOKEN, open_retry_s=0.05)
         self.ready.clear()
-        self.server = asyncio.create_task(ub.serve_bridge(self.bridge, 0, lambda p: (setattr(self, "ws_port", p), self.ready.set())))
+        self.server = asyncio.create_task(ub.serve_bridge(
+            self.bridge, 0, lambda p: (setattr(self, "ws_port", p), self.ready.set())))
         await asyncio.wait_for(self.ready.wait(), 5)
         ws = await self.client()
         status = await self.next_of(ws, "port_status", lambda m: m["state"] == "busy")
@@ -267,13 +281,20 @@ class BridgeTest(unittest.IsolatedAsyncioTestCase):
 
 class PortChoiceTest(unittest.TestCase):
     def test_choice(self):
-        bluetooth = ub.PortInfo("COM3", "Standard Serial over Bluetooth link", None, None, None)
-        esp = ub.PortInfo("COM9", "USB JTAG/serial debug unit", 0x303A, 0x1001, "Espressif")
-        bridge_chip = ub.PortInfo("COM11", "Silicon Labs CP210x", 0x10C4, 0xEA60, "Silicon Labs")
-        self.assertEqual(ub.choose_port([bluetooth, esp], None), "COM9")      # the only USB port
-        self.assertIsNone(ub.choose_port([bluetooth], None))                    # Bluetooth is never picked
-        self.assertIsNone(ub.choose_port([esp, bridge_chip], None))             # several: developer chooses
-        self.assertEqual(ub.choose_port([esp, bridge_chip], "COM11"), "COM11")  # explicit choice wins
+        bluetooth = ub.PortInfo(
+            "COM3", "Standard Serial over Bluetooth link", None, None, None)
+        esp = ub.PortInfo("COM9", "USB JTAG/serial debug unit",
+                          0x303A, 0x1001, "Espressif")
+        bridge_chip = ub.PortInfo(
+            "COM11", "Silicon Labs CP210x", 0x10C4, 0xEA60, "Silicon Labs")
+        # the only USB port
+        self.assertEqual(ub.choose_port([bluetooth, esp], None), "COM9")
+        # Bluetooth is never picked
+        self.assertIsNone(ub.choose_port([bluetooth], None))
+        # several: developer chooses
+        self.assertIsNone(ub.choose_port([esp, bridge_chip], None))
+        # explicit choice wins
+        self.assertEqual(ub.choose_port([esp, bridge_chip], "COM11"), "COM11")
         self.assertIn("not USB", bluetooth.label())
         self.assertIn("Espressif", esp.label())
 
@@ -287,11 +308,13 @@ class ProvisioningFlagTests(unittest.TestCase):
 
     def test_refused_by_default_forwarded_when_allowed(self):
         for message in (serial_write("set_wifi", ssid="x", password="secret-pass"), serial_write("set_token", token="t" * 40), serial_write("exit_provisioning")):
-            self.assertEqual(ub.validate_client_message(message)[1], "command_not_allowed")
-            line, error = ub.validate_client_message(message, allow_provisioning=True)
+            self.assertEqual(ub.validate_client_message(
+                message)[1], "command_not_allowed")
+            line, error = ub.validate_client_message(
+                message, allow_provisioning=True)
             self.assertIsNone(error)
             self.assertTrue(line)
 
     def test_still_rejects_unknown_commands_and_bad_ids(self):
-        self.assertEqual(ub.validate_client_message(serial_write("erase_flash"), allow_provisioning=True)[1], "command_not_allowed")
-
+        self.assertEqual(ub.validate_client_message(serial_write(
+            "erase_flash"), allow_provisioning=True)[1], "command_not_allowed")

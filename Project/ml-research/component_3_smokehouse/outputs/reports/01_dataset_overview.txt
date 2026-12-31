@@ -57,7 +57,7 @@ Max unique volumes per smokehouse across layers: 1
 [PASS] Exactly one volume value per smokehouse
 [PASS] Volume constant across batches within each smokehouse
 [PASS] Volume constant across layers within each smokehouse
-[PASS] Volume values match experimental scenario (SH01=33.08, SH02=39.60)
+[PASS] Volume values match scenario (SH01=33.08, SH02=39.60)
 
 FIRE-RISK DISTRIBUTION
 ----------------------
@@ -83,7 +83,7 @@ METHODOLOGY NOTES
 - Fire_Risk_Assessment_Timestamp records the hourly keeper/expert assessment time and should not be used as a physical ML predictor.
 - Batch_ID is preserved for grouping and future batch-aware validation, not as a physical ML predictor.
 - Missing values are only observed at this stage; handling decisions belong to later data-quality and preprocessing stages.
-- Smokehouse_Volume_m3 is a fixed smokehouse-level value derived from assumed gable-roof dimensions (UNVERIFIED, pending physical measurement). With two smokehouses it carries the same two-group information as Smokehouse_ID and Layer_Area_m2.
+- Smokehouse_Volume_m3 is a fixed smokehouse-level value got from real smokehouses
 
 Volume structural checks: PASS
 

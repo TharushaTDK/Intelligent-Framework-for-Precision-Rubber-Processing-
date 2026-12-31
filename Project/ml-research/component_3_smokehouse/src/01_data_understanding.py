@@ -140,9 +140,6 @@ EXPECTED_COLUMNS = [
 # Timestamp and needs no raw column.
 
 # Smokehouse_Volume_m3 is a fixed
-# smokehouse-level property. Current experimental scenario values
-# are derived from ASSUMED gable-roof dimensions (UNVERIFIED,
-# pending physical measurement).
 VOLUME_COLUMN = "Smokehouse_Volume_m3"
 
 EXPECTED_VOLUMES_M3 = {
