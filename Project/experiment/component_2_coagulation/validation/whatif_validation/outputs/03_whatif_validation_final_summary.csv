@@ -1,0 +1,5 @@
+Check,Value,Criterion,Result,Note,Source
+water_increases_with_volume,1,>= 0.7,PASS,"30 of 30 base batches, matches historical correlation 0.979",01_volume_sensitivity_checks.csv
+acid_increases_with_volume,1,>= 0.7,PASS,"30 of 30 base batches, matches historical correlation 0.559",01_volume_sensitivity_checks.csv
+density_direction_matches_history,1,>= 0.7,PASS,"30 of 30 base batches, historical partial correlation -0.559 (raw correlation -0.094)",02_density_sensitivity_checks.csv
+density_response_is_smooth,1,>= 0.80,PASS,share of base batches where no single 0.0005 density step changes the prediction by more than 25% of its mean - a slider that jumps around would read as broken,02_density_sensitivity_checks.csv

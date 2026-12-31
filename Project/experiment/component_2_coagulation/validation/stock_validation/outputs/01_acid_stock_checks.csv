@@ -1,0 +1,13 @@
+Check,Value,Criterion,Result,Note
+no_stock_row_message,1,>= 1.0,PASS,Enter how much prepared 1% acid solution you have.
+average_batch_acid_matches_latest_N,248.08,== 248.0800,PASS,latest 10 of 14 started batches
+batches_left_empty,1,>= 1.0,PASS,"stock=0.0, expected_left=0, got=0"
+low_stock_flag_empty,1,>= 1.0,PASS,"expected=True, got=True"
+batches_left_left==0,1,>= 1.0,PASS,"stock=223.3, expected_left=0, got=0"
+low_stock_flag_left==0,1,>= 1.0,PASS,"expected=True, got=True"
+batches_left_left==1,1,>= 1.0,PASS,"stock=372.1, expected_left=1, got=1"
+low_stock_flag_left==1,1,>= 1.0,PASS,"expected=True, got=True"
+batches_left_left>=2,1,>= 1.0,PASS,"stock=1240.4, expected_left=5, got=5"
+low_stock_flag_left>=2,1,>= 1.0,PASS,"expected=False, got=False"
+add_acid_stock_adds_on_top,1,>= 1.0,PASS,"expected 1250.0, got 1250.0"
+set_acid_stock_replaces_total,1,>= 1.0,PASS,"expected 400.0, got 400.0"

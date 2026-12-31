@@ -1,0 +1,3 @@
+Check,Value,Criterion,Result,Note
+density_direction_matches_history,1,>= 0.7,PASS,"30 of 30 base batches, historical partial correlation -0.559 (raw correlation -0.094)"
+density_response_is_smooth,1,>= 0.80,PASS,share of base batches where no single 0.0005 density step changes the prediction by more than 25% of its mean - a slider that jumps around would read as broken

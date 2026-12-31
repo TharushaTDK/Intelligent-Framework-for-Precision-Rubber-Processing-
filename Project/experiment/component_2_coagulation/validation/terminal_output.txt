@@ -1,0 +1,188 @@
+
+==============================================================================
+STEP 1 - WATER / ACID MODEL (MODEL 1) ACCURACY ON THE HELD-OUT TEST SPLIT
+==============================================================================
+  model version: component2-water-acid-v3 | test batches: 372
+  [PASS] water_amount_L_R2: 0.9788 (criterion: >= 0.9) 
+  [PASS] water_amount_L_MAE: 0.0761 (criterion: <= 0.15 L) 
+  [PASS] water_amount_L_matches_model_card_MAE: 0.0761 (criterion: within 10% of 0.0761) reproduced=0.0761, card=0.0761
+  [PASS] water_amount_L_matches_model_card_R2: 0.9788 (criterion: within 10% of 0.9788) reproduced=0.9788, card=0.9788
+  saved accuracy_validation\figures\01_water_amount_L_predicted_vs_actual.png
+  [PASS] prepared_1pct_formic_acid_solution_mL_R2: 0.9754 (criterion: >= 0.9) 
+  [PASS] prepared_1pct_formic_acid_solution_mL_MAE: 6.4053 (criterion: <= 15.0 mL) 
+  [PASS] prepared_1pct_formic_acid_solution_mL_matches_model_card_MAE: 6.4053 (criterion: within 10% of 6.4053) reproduced=6.4053, card=6.4053
+  [PASS] prepared_1pct_formic_acid_solution_mL_matches_model_card_R2: 0.9754 (criterion: within 10% of 0.9754) reproduced=0.9754, card=0.9754
+  saved accuracy_validation\figures\01_prepared_1pct_formic_acid_solution_mL_predicted_vs_actual.png
+  saved accuracy_validation\outputs\01_water_acid_checks.csv
+  saved accuracy_validation\outputs\01_water_acid_predictions.csv
+
+==============================================================================
+STEP 2 - COAGULATION TIME MODEL (MODEL 2) ACCURACY ON THE HELD-OUT TEST SPLIT
+==============================================================================
+  model version: component2-coagulation-time-v3 | test batches: 372
+  [PASS] time_isolated_R2: 0.9343 (criterion: >= 0.85) 
+  [PASS] time_isolated_MAE: 9.3050 (criterion: <= 20.0 min) 
+  [PASS] time_end_to_end_R2: 0.9272 (criterion: >= 0.85) 
+  [PASS] time_end_to_end_MAE: 10.0301 (criterion: <= 20.0 min) 
+  [PASS] time_isolated_matches_model_card_MAE: 9.3050 (criterion: within 10% of 9.305) card=9.305
+  [PASS] end_to_end_extra_MAE_from_chaining: 0.7251 (criterion: <= 5 min) extra minutes of error from using Model 1's predicted water/acid instead of the farmer's actual amounts
+  saved accuracy_validation\figures\02_coagulation_time_predicted_vs_actual.png
+  saved accuracy_validation\figures\02_chaining_error_comparison.png
+  saved accuracy_validation\outputs\02_coagulation_time_checks.csv
+  saved accuracy_validation\outputs\02_coagulation_time_predictions.csv
+
+==============================================================================
+Component 2 accuracy validation - final summary
+==============================================================================
+  saved accuracy_validation\outputs\03_accuracy_validation_final_summary.csv
+  PASS     water_amount_L_R2: 0.9788 (>= 0.9)
+  PASS     water_amount_L_MAE: 0.0761 (<= 0.15 L)
+  PASS     water_amount_L_matches_model_card_MAE: 0.0761 (within 10% of 0.0761)
+  PASS     water_amount_L_matches_model_card_R2: 0.9788 (within 10% of 0.9788)
+  PASS     prepared_1pct_formic_acid_solution_mL_R2: 0.9754 (>= 0.9)
+  PASS     prepared_1pct_formic_acid_solution_mL_MAE: 6.4053 (<= 15.0 mL)
+  PASS     prepared_1pct_formic_acid_solution_mL_matches_model_card_MAE: 6.4053 (within 10% of 6.4053)
+  PASS     prepared_1pct_formic_acid_solution_mL_matches_model_card_R2: 0.9754 (within 10% of 0.9754)
+  PASS     time_isolated_R2: 0.9343 (>= 0.85)
+  PASS     time_isolated_MAE: 9.3050 (<= 20.0 min)
+  PASS     time_end_to_end_R2: 0.9272 (>= 0.85)
+  PASS     time_end_to_end_MAE: 10.0301 (<= 20.0 min)
+  PASS     time_isolated_matches_model_card_MAE: 9.3050 (within 10% of 9.305)
+  PASS     end_to_end_extra_MAE_from_chaining: 0.7251 (<= 5 min)
+
+  Checks met: 14 of 14
+  saved accuracy_validation\outputs\03_accuracy_validation_final_summary.md
+
+
+==============================================================================
+STEP 1 - ALERT SCHEDULE TIMING, AGAINST REAL PREDICTED DURATIONS
+==============================================================================
+  batches: 60 | predicted durations: 2.18-5.51 h | alert interval: 10 s
+  saved alert_validation\outputs\01_alert_schedule_detail.csv
+  [PASS] alerts_after_start: 1.0000 (criterion: >= 100%) 480 of 480 cases
+  [PASS] alert_spacing_exact: 1.0000 (criterion: >= 100%) 480 of 480 cases
+  [PASS] alert_count_matches_formula: 1.0000 (criterion: >= 100%) 480 of 480 cases
+  [PASS] due_alert_at_expected_time: 1.0000 (criterion: >= 100%) 480 of 480 cases
+  [PASS] is_past_flag_correct: 1.0000 (criterion: >= 100%) 480 of 480 cases
+  [PASS] progress_percent_correct: 1.0000 (criterion: >= 100%) 480 of 480 cases
+  [PASS] time_remaining_hours_correct: 1.0000 (criterion: >= 100%) 480 of 480 cases
+  [PASS] is_due_flag_correct: 1.0000 (criterion: >= 100%) 480 of 480 cases
+  [PASS] next_alert_overdue_formula: 1.0000 (criterion: >= 100%) 480 of 480 cases
+  saved alert_validation\outputs\01_alert_schedule_checks.csv
+
+==============================================================================
+STEP 2 - COAGULATION STAGE BOUNDARIES
+==============================================================================
+  saved alert_validation\outputs\02_stage_boundary_detail.csv
+  saved alert_validation\outputs\02_stage_boundary_points.csv
+  [PASS] stage_matches_spec_on_grid: 1.0000 (criterion: >= 100%) 1501 of 1501 grid points
+  [PASS] stage_matches_spec_at_boundaries: 1.0000 (criterion: >= 100%) 9 of 9 boundary points
+  [PASS] stage_number_never_goes_backwards: 1.0000 (criterion: >= 1.0) 
+  saved alert_validation\outputs\02_stage_checks.csv
+
+==============================================================================
+Component 2 alert and stage validation - final summary
+==============================================================================
+  saved alert_validation\outputs\03_alert_validation_final_summary.csv
+  PASS     alerts_after_start: 1.0000 (>= 100%)
+  PASS     alert_spacing_exact: 1.0000 (>= 100%)
+  PASS     alert_count_matches_formula: 1.0000 (>= 100%)
+  PASS     due_alert_at_expected_time: 1.0000 (>= 100%)
+  PASS     is_past_flag_correct: 1.0000 (>= 100%)
+  PASS     progress_percent_correct: 1.0000 (>= 100%)
+  PASS     time_remaining_hours_correct: 1.0000 (>= 100%)
+  PASS     is_due_flag_correct: 1.0000 (>= 100%)
+  PASS     next_alert_overdue_formula: 1.0000 (>= 100%)
+  PASS     stage_matches_spec_on_grid: 1.0000 (>= 100%)
+  PASS     stage_matches_spec_at_boundaries: 1.0000 (>= 100%)
+  PASS     stage_number_never_goes_backwards: 1.0000 (>= 1.0)
+
+  Checks met: 12 of 12
+  saved alert_validation\outputs\03_alert_validation_final_summary.md
+
+
+==============================================================================
+STEP 1 - VOLUME WHAT-IF SENSITIVITY, AGAINST HISTORICAL RELATIONSHIPS
+==============================================================================
+  saved whatif_validation\outputs\01_volume_sweep_detail.csv
+  historical correlation: volume-water=0.979, volume-acid=0.559
+  saved whatif_validation\outputs\01_volume_per_batch_direction.csv
+  [PASS] water_increases_with_volume: 1.0000 (criterion: >= 0.7) 30 of 30 base batches, matches historical correlation 0.979
+  [PASS] acid_increases_with_volume: 1.0000 (criterion: >= 0.7) 30 of 30 base batches, matches historical correlation 0.559
+  saved whatif_validation\outputs\01_volume_sensitivity_checks.csv
+  saved whatif_validation\figures\01_volume_vs_water.png
+
+==============================================================================
+STEP 2 - DENSITY WHAT-IF SENSITIVITY, AGAINST HISTORICAL RELATIONSHIPS
+==============================================================================
+  historical correlation density-time: raw=-0.094, partial (controlling for drc/volume/temperature)=-0.559 (sign -1) over density range 0.9827-0.9905
+  saved whatif_validation\outputs\02_density_sweep_detail.csv
+  saved whatif_validation\outputs\02_density_per_batch_direction.csv
+  [PASS] density_direction_matches_history: 1.0000 (criterion: >= 0.7) 30 of 30 base batches, historical partial correlation -0.559 (raw correlation -0.094)
+  [PASS] density_response_is_smooth: 1.0000 (criterion: >= 0.80) share of base batches where no single 0.0005 density step changes the prediction by more than 25% of its mean - a slider that jumps around would read as broken
+  saved whatif_validation\outputs\02_density_sensitivity_checks.csv
+  saved whatif_validation\figures\02_density_vs_time.png
+
+==============================================================================
+Component 2 what-if slider validation - final summary
+==============================================================================
+  saved whatif_validation\outputs\03_whatif_validation_final_summary.csv
+  PASS     water_increases_with_volume: 1.0000 (>= 0.7)
+  PASS     acid_increases_with_volume: 1.0000 (>= 0.7)
+  PASS     density_direction_matches_history: 1.0000 (>= 0.7)
+  PASS     density_response_is_smooth: 1.0000 (>= 0.80)
+
+  Checks met: 4 of 4
+  saved whatif_validation\outputs\03_whatif_validation_final_summary.md
+
+
+==============================================================================
+STEP 1 - ACID STOCK MATH (average usage, batches left, messages)
+==============================================================================
+  [PASS] no_stock_row_message: 1.0000 (criterion: >= 1.0) Enter how much prepared 1% acid solution you have.
+  [PASS] average_batch_acid_matches_latest_N: 248.0800 (criterion: == 248.0800) latest 10 of 14 started batches
+  [PASS] batches_left_empty: 1.0000 (criterion: >= 1.0) stock=0.0, expected_left=0, got=0
+  [PASS] low_stock_flag_empty: 1.0000 (criterion: >= 1.0) expected=True, got=True
+  [PASS] batches_left_left==0: 1.0000 (criterion: >= 1.0) stock=223.3, expected_left=0, got=0
+  [PASS] low_stock_flag_left==0: 1.0000 (criterion: >= 1.0) expected=True, got=True
+  [PASS] batches_left_left==1: 1.0000 (criterion: >= 1.0) stock=372.1, expected_left=1, got=1
+  [PASS] low_stock_flag_left==1: 1.0000 (criterion: >= 1.0) expected=True, got=True
+  [PASS] batches_left_left>=2: 1.0000 (criterion: >= 1.0) stock=1240.4, expected_left=5, got=5
+  [PASS] low_stock_flag_left>=2: 1.0000 (criterion: >= 1.0) expected=False, got=False
+  [PASS] add_acid_stock_adds_on_top: 1.0000 (criterion: >= 1.0) expected 1250.0, got 1250.0
+  [PASS] set_acid_stock_replaces_total: 1.0000 (criterion: >= 1.0) expected 400.0, got 400.0
+  saved stock_validation\outputs\01_acid_stock_checks.csv
+
+==============================================================================
+STEP 2 - BATCH STATUS TRANSITIONS
+==============================================================================
+  saved stock_validation\outputs\02_status_transition_detail.csv
+  [PASS] transition_table_enforced_correctly: 1.0000 (criterion: >= 100%) 12 of 12 (current, target) pairs
+  [PASS] start_sets_started_at_and_due_time: 1.0000 (criterion: >= 100%) 1 recommended-to-in_progress transitions
+  [PASS] completion_computes_actual_time_correctly: 1.0000 (criterion: >= 100%) 1 in_progress-to-completed transitions
+  saved stock_validation\outputs\02_status_transition_checks.csv
+
+==============================================================================
+Component 2 acid stock and batch workflow validation - final summary
+==============================================================================
+  saved stock_validation\outputs\03_stock_validation_final_summary.csv
+  PASS     no_stock_row_message: 1.0000 (>= 1.0)
+  PASS     average_batch_acid_matches_latest_N: 248.0800 (== 248.0800)
+  PASS     batches_left_empty: 1.0000 (>= 1.0)
+  PASS     low_stock_flag_empty: 1.0000 (>= 1.0)
+  PASS     batches_left_left==0: 1.0000 (>= 1.0)
+  PASS     low_stock_flag_left==0: 1.0000 (>= 1.0)
+  PASS     batches_left_left==1: 1.0000 (>= 1.0)
+  PASS     low_stock_flag_left==1: 1.0000 (>= 1.0)
+  PASS     batches_left_left>=2: 1.0000 (>= 1.0)
+  PASS     low_stock_flag_left>=2: 1.0000 (>= 1.0)
+  PASS     add_acid_stock_adds_on_top: 1.0000 (>= 1.0)
+  PASS     set_acid_stock_replaces_total: 1.0000 (>= 1.0)
+  PASS     transition_table_enforced_correctly: 1.0000 (>= 100%)
+  PASS     start_sets_started_at_and_due_time: 1.0000 (>= 100%)
+  PASS     completion_computes_actual_time_correctly: 1.0000 (>= 100%)
+
+  Checks met: 15 of 15
+  saved stock_validation\outputs\03_stock_validation_final_summary.md
+
+All validation scripts finished. Read the *_final_summary.md files in the outputs folders.
