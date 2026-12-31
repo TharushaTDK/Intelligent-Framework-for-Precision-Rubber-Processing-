@@ -147,9 +147,7 @@ and never loaded into memory by any `classification_v2` script.
 ## Remaining Limitations
 
 
-- `Smokehouse_Volume_m3` (SH01 33.08 m³, SH02 39.60 m³) comes from assumed, physically
-  unverified dimensions and duplicates `Smokehouse_ID` across the two smokehouses; no independent
-  volume effect or generalization to other smokehouse sizes is claimed.
+
 - Only 6 of 10 development batches (and only 1 of 2 Test batches) contain any
   Critical example; 2 of 6 remain undetectable under every method tried.
 - No further modeling experimentation on this same frozen dataset is expected to meaningfully

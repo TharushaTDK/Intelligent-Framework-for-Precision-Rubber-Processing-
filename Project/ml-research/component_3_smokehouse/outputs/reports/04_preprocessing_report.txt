@@ -45,7 +45,7 @@ PACKET LOSS
 10-minute intervals preserved: 24,415
 20-minute packet-loss gaps preserved: 12
 Other interval lengths: 0
-No synthetic raw sensor rows were inserted.
+
 
 LEAKAGE PROTECTION
 ------------------

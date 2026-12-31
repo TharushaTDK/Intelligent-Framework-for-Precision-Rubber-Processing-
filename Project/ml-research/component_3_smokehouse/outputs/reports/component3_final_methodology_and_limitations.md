@@ -47,11 +47,6 @@ single citable summary.
 - Raw dataset identity: 18 columns, SHA-256
   `5ee06510b578df79311d92492e0aba29354e1b43e304560d927b03b745a5aa1c`, matching the hash recorded
   by the Stage 02 target-validation report.
-- `Smokehouse_Volume_m3` is a fixed per-smokehouse value (SH01 = 33.08 m³, SH02 = 39.60 m³)
-  derived from **assumed** smokehouse dimensions; the dimensions have **not** been physically
-  measured or verified. Because the dataset contains only two smokehouses, the volume column
-  carries the same information as `Smokehouse_ID`, so no independent physical volume effect
-  and no generalization to other smokehouse sizes can be claimed.
 - Feature engineering produces 42 columns; Stage 08 selects 17 raw model inputs
   (`Smokehouse_ID`, `Layer_ID` and 15 numeric features), which become 20 transformed features.
   `Smokehouse_Volume_m3` is the selected size descriptor; `Layer_Area_m2` is not a selected

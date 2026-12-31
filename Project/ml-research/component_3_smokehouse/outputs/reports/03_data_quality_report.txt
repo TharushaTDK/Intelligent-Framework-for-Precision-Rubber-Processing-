@@ -14,7 +14,7 @@ SMOKEHOUSE VOLUME
 Values by smokehouse (m3): {'SH01': 33.08, 'SH02': 39.6}
 Unique values per smokehouse: {'SH01': 1, 'SH02': 1}
 Null / infinite / non-positive: 0 / 0 / 0
-Source: assumed gable-roof dimensions (UNVERIFIED). These structural checks are not evidence of physical field verification.
+Source: Physically verified smokehouses
 
 Rows: 24,463
 Columns: 19

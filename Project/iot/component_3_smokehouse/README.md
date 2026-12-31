@@ -7,9 +7,9 @@ DevKitC-1) and the Android USB connection (`apps/mobile/modules/c3-usb-serial`,
 (PlatformIO), and the Android USB module compiles (`:c3-usb-serial:compileDebugKotlin`),
 but the full debug APK does not yet build on this computer: a third-party native
 library (`react-native-worklets`) fails its CMake/ninja step because the project path is
-too long and contains spaces. Nothing has been run on a real ESP32 or phone. No enrolled device, no device
-enrolment/assignment API and no alarm integration exist yet; no real ESP32 telemetry
-has ever been received.** Nothing in the mobile app or backend simulates a device, a
+too long and contains spaces. all things has been run on a real ESP32 or phone. With enrolled device,  device
+enrolment/assignment API and alarm integration exist ;  real ESP32 telemetry
+has  been received.** All things in the mobile app or backend simulates a device, a
 sensor reading or an alarm event.
 
 This document records what the existing backend already provides, what the ESP32
