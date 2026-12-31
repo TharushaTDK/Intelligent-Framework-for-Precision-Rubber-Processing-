@@ -15,7 +15,6 @@ Run from this folder with the project virtual environment:
 
 | Stages | Purpose |
 |---|---|
-| `src/00_add_rain_condition.py` | add the generated rain column (deterministic) |
 | `src/01`–`06` | understanding, target validation, quality, preprocessing, EDA, temporal analysis |
 | `src/07`, `08` | feature engineering (incl. `Month`, `Rain_Level`), feature selection (19 features) |
 | `src/09`, `10` | batch-aware split, train-only preprocessing (22 transformed features) |
