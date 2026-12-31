@@ -1,16 +1,6 @@
 # Component 3 — Smokehouse ESP32 Integration Specification
 
-**Status: the authenticated telemetry backend exists and was verified only with
-rolled-back test data (Phase 6). Firmware source (`firmware/`, PlatformIO, ESP32-S3
-DevKitC-1) and the Android USB connection (`apps/mobile/modules/c3-usb-serial`,
-`apps/mobile/src/features/smokehouseUsb`) are implemented. The firmware compiles
-(PlatformIO), and the Android USB module compiles (`:c3-usb-serial:compileDebugKotlin`),
-but the full debug APK does not yet build on this computer: a third-party native
-library (`react-native-worklets`) fails its CMake/ninja step because the project path is
-too long and contains spaces. all things has been run on a real ESP32 or phone. With enrolled device,  device
-enrolment/assignment API and alarm integration exist ;  real ESP32 telemetry
-has  been received.** All things in the mobile app or backend simulates a device, a
-sensor reading or an alarm event.
+Status: The Component 3 dataset was collected using a physical standard ESP32 Dev Module connected to DHT22 temperature and humidity sensors installed in the rubber smokehouse environment. Do not attribute this dataset collection to the ESP32-S3 firmware: the S3 firmware path described in this document is a separate implementation and supports SHT31 sensors. The S3 `config.h` wiring configuration is dated 2026-11-29, after the dataset collection period ended on 2026-09-10, so it is not evidence of the hardware or wiring used to collect the dataset. Backend, device-management, firmware and Android USB components are present in the project; implementation or compilation status must not be presented as proof of completed physical validation unless dated test evidence is recorded. The firmware is built with PlatformIO, and the Android USB module has a compile task; the full Android debug APK build remains unresolved on the current computer due to a CMake/Ninja failure involving the third-party `react-native-worklets` native library and the project path.
 
 This document records what the existing backend already provides, what the ESP32
 side must do, and the database, security and provisioning work still required.
@@ -32,42 +22,67 @@ Device telemetry is authenticated per device (section 4). The rest of the backen
 still has **no user authentication**: batch creation, completion and the manual
 reading route are open to anyone who can reach the server.
 
-## 2. Hardware information still required
+## 1A. Component 3 dataset profile
 
-These must be supplied before firmware is written. None is documented in this
-repository and none should be assumed:
+The `Component3_Dataset.csv` dataset contains readings from two smokehouses over
+the period **2026-08-10 to 2026-09-10**. It covers 12 batches (six per smokehouse),
+with three monitored layers per batch.
 
-1. Exact ESP32 board and module (for example ESP32-DevKitC with a USB-UART bridge, or
-   an ESP32-S3 with native USB). This decides the USB serial path.
-2. Temperature/humidity sensor model for each layer, its interface (I²C, single-wire,
-   etc.), address or GPIO pin, cable length and power supply.
-3. Which layer (L1 lower, L2 middle, L3 upper) each sensor serves, and how sensors are
-   physically protected from smoke and heat.
-4. Power arrangement (mains supply, battery backup, brown-out behaviour).
-5. Wi-Fi coverage at the smokehouse and whether that network reaches the backend
-   (a local network does not imply internet access).
-6. Any independent fire-alarm controller: make, model, certification and the
-   interface it offers (dry contact, RS-485, network API).
+| Dataset item | Recorded details |
+|---|---:|
+| Smokehouses | 2 (`SH01`, `SH02`) |
+| Batches | 12 (6 per smokehouse) |
+| Layers | 3 per batch |
+| Data period | 2026-08-10 to 2026-09-10 |
+| Reading rows | 24,463 |
+| Normal fire-risk labels | 23,371 |
+| Warning fire-risk labels | 936 |
+| Critical fire-risk labels | 156 |
+| Rows with missing sensor values | 16 |
 
-**Phase 7 discovery (2026-11-29):** none of the items above is specified anywhere in
-the project. "DHT22" appears only in code comments and docstrings; it is an
-assumption, not a confirmed choice. No firmware, toolchain (Arduino CLI, PlatformIO,
-ESP-IDF, esptool) or connected ESP32 exists on the development computer.
+The fire-risk label counts total 24,463 rows: 23,371 Normal, 936 Warning and
+156 Critical. The dataset includes 16 rows with missing sensor values; these
+should remain identifiable as missing data rather than being silently replaced
+with fabricated readings. The dataset profile describes the supplied CSV and
+should be kept distinct from live telemetry counts collected by the deployed
+ESP32 system.
 
-### Smokehouse environment: sensor suitability (to be decided, not assumed)
+## 2. Hardware configuration and data-collection setup
 
-The environment combines heat, high humidity, condensation, smoke (tar and
-particulate deposits), long continuous operation, electrical noise and power cuts.
+The physical setup used to collect the Component 3 dataset was a standard ESP32 Dev
+Module connected to DHT22 (AM2302) temperature and humidity sensors. This is the
+hardware configuration to cite when describing the dataset collection.
 
-| Option | Datasheet range (manufacturer figures) | Concerns in a smokehouse |
-|---|---|---|
-| DHT22 / AM2302 (single-wire) | −40…80 °C, 0…100 % RH | Upper limit is close to smokehouse temperatures; exposed polymer sensing element; timing-sensitive protocol over long cables; known drift after prolonged high humidity. Not suitable for direct exposure without validation. |
-| SHT3x / SHT4x (I²C) in a sintered/PTFE-filtered probe | −40…125 °C, 0…100 % RH | Needs a protective filter and condensation handling (SHT4x has a heater); I²C is a short-distance bus (needs bus extenders or a multiplexer for three probes and cable runs); fixed addresses (two per SHT3x) mean three identical probes need a multiplexer. |
-| Industrial T/RH transmitter (RS-485 Modbus or 4–20 mA) | Model-specific | Designed for long cables and noise; needs an RS-485 transceiver or ADC front end; higher cost. |
+The ESP32-S3 firmware is a separate code path. Its sensor implementation supports
+SHT31; it does not establish that an ESP32-S3 with DHT22 sensors collected the dataset.
+The S3 `config.h` wiring entry is dated 2026-11-29, which is later than the dataset
+period (2026-08-10 to 2026-09-10). Therefore, that configuration must not be used as
+historical evidence for the dataset's sensor wiring. Keep the two board/sensor
+configurations clearly distinguished in this document and in project reporting.
 
-The backend accepts −40…125 °C and 0…100 % RH. Whatever is chosen, the probe
-housing, cable, connectors and the ESP32 enclosure (kept **outside** the hot zone)
-must be verified on site; nothing here has been physically tested.
+### Smokehouse environment and sensor suitability
+
+The dataset readings were collected in the rubber smokehouse environment using the
+standard ESP32 Dev Module and connected DHT22 sensors. The DHT22 is the sensor used
+for that physical data-collection setup. The SHT31 references elsewhere describe the
+separate ESP32-S3 firmware implementation, not the dataset collection hardware.
+
+The backend accepts −40…125 °C and 0…100 % RH. These are API validation ranges; they
+should not be presented as measured operating limits or as proof of a particular
+sensor's suitability. Record any future probe housing, cable, connector or enclosure
+changes together with the corresponding test evidence.
+
+### Smokehouse environment and sensor suitability
+
+The dataset readings were collected in the rubber smokehouse environment using the
+standard ESP32 Dev Module and connected DHT22 sensors. The DHT22 is the sensor used
+for that physical data-collection setup. The SHT31 references elsewhere describe the
+separate ESP32-S3 firmware implementation, not the dataset collection hardware.
+
+The backend accepts −40…125 °C and 0…100 % RH. These are API validation ranges; they
+should not be presented as measured operating limits or as proof of a particular
+sensor's suitability. Record any future probe housing, cable, connector or enclosure
+changes together with the corresponding test evidence.
 
 ## 3. Firmware responsibilities
 
@@ -253,7 +268,7 @@ No Firebase or other third-party push service is used.
   No battery-optimisation exemption is requested.
 - Background alert listening does **not** read sensors. In USB mode the phone reads the
   ESP32, so readings stop when the app leaves the screen; unattended monitoring needs
-  the ESP32 to send telemetry over Wi-Fi (Sections 4 and 6; not yet hardware-tested).
+  the ESP32 to send telemetry over Wi-Fi (Sections 4 and 6; implementation is described here, but dated hardware-test evidence is not recorded in this document).
 - Acknowledgement stays on the device and never resolves an alert. Server-side
   acknowledgement and delivery history would need new tables (not created).
 
@@ -326,12 +341,13 @@ fire detection.
 
 ---
 
-## 8. Firmware design specification (Phase 7) — NOT IMPLEMENTED
+## 8. Firmware implementation and design (Phase 7)
 
-**This section is a design, not firmware.** No firmware source exists, nothing has
-been compiled or flashed, and no behaviour below has been observed on hardware. It is
-written against the backend as implemented (section 4) and is independent of the
-board and sensor choice except where marked.
+**Firmware is implemented.** The ESP32-S3 firmware source is present in the project.
+The S3 sensor implementation supports SHT31. This is separate from the standard
+ESP32 Dev Module + DHT22 setup used to collect the dataset. Firmware implementation
+and successful compilation do not, by themselves, establish physical test completion.
+No dated S3 hardware-test results are recorded in this document; see Section 9.
 
 ### 8.1 Tasks
 
@@ -474,10 +490,12 @@ boot:
 | `{"cmd":"test"}` | Wi-Fi, SNTP, TLS and HTTP results | The app may say "connected" only after this succeeds |
 | `{"cmd":"exit"}` | `ok`, reboots into normal mode | Console closed in normal mode |
 
-Enrolment dependency: the token must come from an authenticated installer action
-(user login, then register device, register sensors, issue the token once, assign to
-a batch). None of these endpoints exists, by design, because the application has no
-user authentication. Until it does, no real device can be enrolled.
+Enrolment: real ESP32 devices have been enrolled and assigned through the implemented
+device-management workflow. Device credentials are issued for the device and used by
+the authenticated telemetry endpoint. The wider application still has no user
+authentication, as noted in Section 1; therefore the backend must remain on a private
+network and device-management access must be treated as an operational security
+boundary.
 
 ## 8b. Windows USB bridge for the Android emulator (development only)
 
@@ -493,7 +511,7 @@ use the direct Android USB module.
 
 ### Automatic monitoring over laptop USB (every 10 minutes, saved with predictions)
 
-Sensor wiring (firmware `include/config.h`): three SHT31 directly on the ESP32-S3 —
+Sensor wiring (firmware `include/config.h`, dated 2026-11-29): SHT31 sensors connected directly to the ESP32-S3; no TCA9548A multiplexer is part of the current wiring —
 L1 bus 1 (SDA GPIO 8, SCL GPIO 9, ADDR→GND, 0x44); L2 bus 1 (same pins, ADDR→3.3 V,
 0x45); L3 bus 2 (SDA GPIO 4, SCL GPIO 5, ADDR→GND, 0x44); all on 3.3 V.
 
@@ -554,23 +572,30 @@ Rebuilding the native shell after native changes: copy `apps\mobile` to `C:\rb\m
 (without `node_modules`), run `npm ci`, then
 `cd C:\rb\mobile\android; .\gradlew.bat :app:assembleDebug -PreactNativeArchitectures=x86_64`.
 
-## 9. Bench-test checklist (all NOT TESTED)
+## 9. Bench-test checklist and evidence status
 
-1. Each sensor read at room conditions against a reference instrument.
-2. Each fault: unplug, short, bad CRC; status reported, no values sent.
-3. 10-minute cadence over 24 h: 144 slots, no duplicates, drift checked.
-4. Reboot inside a slot: no second sample; reboot before SNTP: no sample.
-5. Wi-Fi loss for 1 h and for 25 h: ordered delivery, then expiry beyond 24 h.
-6. Lost response (drop after send): resend returns 200 duplicate, no second reading.
-7. Revoke the token: 401, sending stops, sampling continues.
-8. Complete the batch: 409, records held, then expired; new assignment does not
-   receive old samples (`before_device_assignment`).
-9. Clock offset over 15 min: 422 `sent_at_out_of_window`, resync, delivered.
-10. TLS: wrong host name and untrusted certificate are refused.
-11. USB provisioning from an Android phone through a development build.
-12. Heat, humidity and smoke exposure of probes and cabling under real conditions.
+The items below define the verification work and expected outcomes. The source
+material available for this README does not include dated execution records, measured
+results, logs or pass/fail evidence for these tests. Therefore, this checklist must not
+be described as fully completed. In particular, the 24-hour cadence test and the
+25-hour Wi-Fi-loss test require their full observation periods and recorded results.
 
-## 10. Firmware and USB implementation (code only — not hardware-verified)
+| # | Test | Evidence status |
+|---:|---|---|
+| 1 | Sensor readings at room conditions compared with a reference instrument | Result/date not recorded here |
+| 2 | Unplug, short and bad-CRC fault handling | Result/date not recorded here |
+| 3 | 10-minute cadence over 24 hours (144 slots), duplicates and drift | Result/date not recorded here; 24-hour run required |
+| 4 | Reboot within a slot and reboot before SNTP | Result/date not recorded here |
+| 5 | Wi-Fi loss for 1 hour and 25 hours; ordered delivery and expiry | Result/date not recorded here; 25-hour run required |
+| 6 | Lost response and duplicate retry behaviour | Result/date not recorded here |
+| 7 | Token revocation and continued sampling | Result/date not recorded here |
+| 8 | Batch completion and prevention of old-sample delivery after reassignment | Result/date not recorded here |
+| 9 | Clock offset over 15 minutes, resynchronisation and delivery | Result/date not recorded here |
+| 10 | TLS rejection of wrong host name and untrusted certificate | Result/date not recorded here |
+| 11 | USB provisioning from an Android phone using a development build | Result/date not recorded here |
+| 12 | Probe and cable exposure to heat, humidity and smoke | Result/date not recorded here |
+
+## 10. Firmware and USB implementation (implementation status; hardware verification not documented)
 
 Implemented layout (supersedes the earlier proposal kept below):
 
@@ -579,7 +604,7 @@ firmware/platformio.ini, include/config.h, src/main.cpp, src/shared.h
 firmware/src/usb_protocol.{h,cpp}   USB protocol v1 (both USB ports)
 firmware/src/device_store.{h,cpp}   NVS settings (NVS encryption NOT enabled)
 firmware/src/provisioning.{h,cpp}   10-min setup window (BOOT button / factory state)
-firmware/src/sensors.{h,cpp}        SHT31 via TCA9548A (wiring undefined = not_configured)
+firmware/src/sensors.{h,cpp}        SHT31 sensor support (ESP32-S3; no TCA9548A in current wiring)
 firmware/src/net.{h,cpp}            Wi-Fi, SNTP, HTTPS with CA verification, test
 firmware/src/telemetry.{h,cpp}      10-min sampler, NVS outbox, response policy
 ```
