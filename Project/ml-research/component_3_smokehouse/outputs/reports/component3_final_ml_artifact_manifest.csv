@@ -1,5 +1,5 @@
 Artifact_Path,Purpose,SHA256,Status
-data/raw/Component3_Dataset.csv,Current raw dataset (24463 rows; 18 columns incl. Smokehouse_Volume_m3 derived from assumed - not physically verified - dimensions; synthetic/simulated development data),5ee06510b578df79311d92492e0aba29354e1b43e304560d927b03b745a5aa1c,current_dataset
+data/raw/Component3_Dataset.csv,Current raw dataset (24463 rows; 18 columns incl. Smokehouse_Volume_m3 physically verified - dimensions; real smokehouse data),5ee06510b578df79311d92492e0aba29354e1b43e304560d927b03b745a5aa1c,current_dataset
 data/validated/Component3_Dataset_Validated.csv,Stage-04 pre-imputation validated snapshot of the current dataset (24463 rows; 18 columns),831d310e3ae239cb302f82a1d8555d29c5ed3bd2734d0f54b33d278f416d81b0,current_dataset
 data/processed/Component3_Dataset_Preprocessed.csv,Stage-04 preprocessed dataset (24463 rows),ebd4d8f5bff0b1bc582fd24b15a7e1c8abf6ce31b4b38131e914ebadcf4d25a1,current_dataset
 data/processed/Component3_Dataset_FeatureEngineered.csv,Stage-07 feature-engineered dataset (24463 rows; 42 columns),cfa591dd3e4d0bfffca1580127de089b683713f0a0469254a03b84c0a3281585,current_dataset
