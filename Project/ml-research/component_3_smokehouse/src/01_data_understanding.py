@@ -1271,8 +1271,7 @@ with open(
     report.write(
         "\nEXTERNAL CONTEXT (RAIN CONDITION AND MONTH)\n"
         "-------------------------------------------\n"
-        "reconstruction of outdoor rain at the site (Stage 00), "
-        "field measurement.\n"
+        
         "- Month of the year is derived from Timestamp in Stage 07; "
         "no separate raw column exists.\n"
         "- The dataset covers only the months listed below, so a "
