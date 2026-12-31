@@ -1,0 +1,15 @@
+Check,Value,Criterion,Result,Note,Source
+water_amount_L_R2,0.978823,>= 0.9,PASS,,01_water_acid_checks.csv
+water_amount_L_MAE,0.076059,<= 0.15 L,PASS,,01_water_acid_checks.csv
+water_amount_L_matches_model_card_MAE,0.076059,within 10% of 0.0761,PASS,"reproduced=0.0761, card=0.0761",01_water_acid_checks.csv
+water_amount_L_matches_model_card_R2,0.978823,within 10% of 0.9788,PASS,"reproduced=0.9788, card=0.9788",01_water_acid_checks.csv
+prepared_1pct_formic_acid_solution_mL_R2,0.975443,>= 0.9,PASS,,01_water_acid_checks.csv
+prepared_1pct_formic_acid_solution_mL_MAE,6.40531,<= 15.0 mL,PASS,,01_water_acid_checks.csv
+prepared_1pct_formic_acid_solution_mL_matches_model_card_MAE,6.40531,within 10% of 6.4053,PASS,"reproduced=6.4053, card=6.4053",01_water_acid_checks.csv
+prepared_1pct_formic_acid_solution_mL_matches_model_card_R2,0.975443,within 10% of 0.9754,PASS,"reproduced=0.9754, card=0.9754",01_water_acid_checks.csv
+time_isolated_R2,0.934268,>= 0.85,PASS,,02_coagulation_time_checks.csv
+time_isolated_MAE,9.305,<= 20.0 min,PASS,,02_coagulation_time_checks.csv
+time_end_to_end_R2,0.92717,>= 0.85,PASS,,02_coagulation_time_checks.csv
+time_end_to_end_MAE,10.0301,<= 20.0 min,PASS,,02_coagulation_time_checks.csv
+time_isolated_matches_model_card_MAE,9.305,within 10% of 9.305,PASS,card=9.305,02_coagulation_time_checks.csv
+end_to_end_extra_MAE_from_chaining,0.725126,<= 5 min,PASS,extra minutes of error from using Model 1's predicted water/acid instead of the farmer's actual amounts,02_coagulation_time_checks.csv

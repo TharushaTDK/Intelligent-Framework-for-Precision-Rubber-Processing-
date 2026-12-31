@@ -1,0 +1,10 @@
+threshold,side,progress,stage_number,expected_number,match
+0.25,below,0.249,1,1,True
+0.25,at,0.25,2,2,True
+0.25,above,0.251,2,2,True
+0.6,below,0.599,2,2,True
+0.6,at,0.6,3,3,True
+0.6,above,0.601,3,3,True
+1,below,0.999,3,3,True
+1,at,1,4,4,True
+1,above,1.001,4,4,True

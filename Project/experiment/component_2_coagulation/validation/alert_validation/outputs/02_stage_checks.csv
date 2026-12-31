@@ -1,0 +1,4 @@
+Check,Value,Criterion,Result,Note
+stage_matches_spec_on_grid,1,>= 100%,PASS,1501 of 1501 grid points
+stage_matches_spec_at_boundaries,1,>= 100%,PASS,9 of 9 boundary points
+stage_number_never_goes_backwards,1,>= 1.0,PASS,

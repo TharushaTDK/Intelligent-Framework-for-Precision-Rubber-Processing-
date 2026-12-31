@@ -1,0 +1,4 @@
+Check,Value,Criterion,Result,Note
+transition_table_enforced_correctly,1,>= 100%,PASS,"12 of 12 (current, target) pairs"
+start_sets_started_at_and_due_time,1,>= 100%,PASS,1 recommended-to-in_progress transitions
+completion_computes_actual_time_correctly,1,>= 100%,PASS,1 in_progress-to-completed transitions

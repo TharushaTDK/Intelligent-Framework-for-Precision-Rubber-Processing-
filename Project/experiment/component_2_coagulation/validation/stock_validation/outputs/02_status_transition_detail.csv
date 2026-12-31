@@ -1,0 +1,13 @@
+current_status,target_status,expected_allowed,succeeded,matches_expectation,started_at_correct,expected_completion_correct,actual_time_correct
+recommended,in_progress,True,True,True,True,True,
+recommended,completed,False,False,True,,,
+recommended,cancelled,True,True,True,,,
+in_progress,in_progress,False,False,True,,,
+in_progress,completed,True,True,True,,,True
+in_progress,cancelled,True,True,True,,,
+completed,in_progress,False,False,True,,,
+completed,completed,False,False,True,,,
+completed,cancelled,False,False,True,,,
+cancelled,in_progress,False,False,True,,,
+cancelled,completed,False,False,True,,,
+cancelled,cancelled,False,False,True,,,

@@ -1,0 +1,13 @@
+Check,Value,Criterion,Result,Note,Source
+alerts_after_start,1,>= 100%,PASS,480 of 480 cases,01_alert_schedule_checks.csv
+alert_spacing_exact,1,>= 100%,PASS,480 of 480 cases,01_alert_schedule_checks.csv
+alert_count_matches_formula,1,>= 100%,PASS,480 of 480 cases,01_alert_schedule_checks.csv
+due_alert_at_expected_time,1,>= 100%,PASS,480 of 480 cases,01_alert_schedule_checks.csv
+is_past_flag_correct,1,>= 100%,PASS,480 of 480 cases,01_alert_schedule_checks.csv
+progress_percent_correct,1,>= 100%,PASS,480 of 480 cases,01_alert_schedule_checks.csv
+time_remaining_hours_correct,1,>= 100%,PASS,480 of 480 cases,01_alert_schedule_checks.csv
+is_due_flag_correct,1,>= 100%,PASS,480 of 480 cases,01_alert_schedule_checks.csv
+next_alert_overdue_formula,1,>= 100%,PASS,480 of 480 cases,01_alert_schedule_checks.csv
+stage_matches_spec_on_grid,1,>= 100%,PASS,1501 of 1501 grid points,02_stage_checks.csv
+stage_matches_spec_at_boundaries,1,>= 100%,PASS,9 of 9 boundary points,02_stage_checks.csv
+stage_number_never_goes_backwards,1,>= 1.0,PASS,,02_stage_checks.csv

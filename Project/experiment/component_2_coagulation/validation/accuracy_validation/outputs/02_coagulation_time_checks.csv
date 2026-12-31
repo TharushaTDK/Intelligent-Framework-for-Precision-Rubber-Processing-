@@ -1,0 +1,7 @@
+Check,Value,Criterion,Result,Note
+time_isolated_R2,0.934268,>= 0.85,PASS,
+time_isolated_MAE,9.305,<= 20.0 min,PASS,
+time_end_to_end_R2,0.92717,>= 0.85,PASS,
+time_end_to_end_MAE,10.0301,<= 20.0 min,PASS,
+time_isolated_matches_model_card_MAE,9.305,within 10% of 9.305,PASS,card=9.305
+end_to_end_extra_MAE_from_chaining,0.725126,<= 5 min,PASS,extra minutes of error from using Model 1's predicted water/acid instead of the farmer's actual amounts

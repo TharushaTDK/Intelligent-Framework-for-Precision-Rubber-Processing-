@@ -1,0 +1,3 @@
+Check,Value,Criterion,Result,Note
+water_increases_with_volume,1,>= 0.7,PASS,"30 of 30 base batches, matches historical correlation 0.979"
+acid_increases_with_volume,1,>= 0.7,PASS,"30 of 30 base batches, matches historical correlation 0.559"
