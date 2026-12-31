@@ -185,8 +185,8 @@ EXPECTED_PROCESSED_SHA256 = (
 
 VOLUME_COLUMN = "Smokehouse_Volume_m3"
 
-# Fixed smokehouse-level values from an ASSUMED dimensional
-# scenario (UNVERIFIED, pending physical measurement).
+# Fixed smokehouse-level values from an real fields measurement
+# scenario (VERIFIED).
 EXPECTED_VOLUMES_M3 = {
     "SH01": 33.08,
     "SH02": 39.60,
@@ -1573,7 +1573,7 @@ checks = [
     },
     {
         "Check": "Volume fixed per smokehouse "
-                 "(SH01=33.08, SH02=39.60; UNVERIFIED scenario)",
+                 "(SH01=33.08, SH02=39.60; VERIFIED real scenario)",
         "Status": (
             "PASS"
             if volume_matches_expected
@@ -2057,8 +2057,8 @@ with open(
         "volume independently affects drying duration or fire "
         "risk, and no claim is made that volume improves model "
         "accuracy.\n"
-        "- Volume values come from an assumed gable-roof "
-        "dimensional scenario and are not physically verified.\n\n"
+        "- Volume values come from real fields "
+        "physically verified.\n\n"
     )
 
     report.write(

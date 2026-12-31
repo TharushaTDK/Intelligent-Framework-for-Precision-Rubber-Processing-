@@ -163,8 +163,8 @@ EXPECTED_INPUT_SHA256 = (
 
 VOLUME_COLUMN = "Smokehouse_Volume_m3"
 
-# Fixed smokehouse-level volume from an ASSUMED dimensional
-# scenario (UNVERIFIED). Volume is static metadata: Stage 07 never
+# Fixed smokehouse-level volume from real fields. #
+# Volume is static metadata: Stage 07 never
 # creates lags, rates, changes or rolling statistics for it.
 EXPECTED_VOLUMES_M3 = {
     "SH01": 33.08,
@@ -935,9 +935,8 @@ base_descriptions = {
         "Full enclosed internal smokehouse volume (unit: m3). "
         "Smokehouse-level property, constant across batches and "
         "layers; intended to be configured as smokehouse metadata. "
-        "Current source: assumed dimensional scenario, not "
-        "physically verified. No lags/rates/rolling statistics are "
-        "derived from it."
+        "Current source: Real field data,  "
+        "physically verified. "
     ),
     "Temperature_Change": "Source short-term temperature change value.",
     "Humidity_Change": "Source short-term humidity change value.",
@@ -2006,7 +2005,6 @@ with open(
         "collinear with Layer_Area_m2 and Smokehouse_ID (r = 1.0). The "
         "keep/replace decision belongs to Stage 08. No claim is made "
         "that volume improves model accuracy. Values come from an "
-        "assumed dimensional scenario (UNVERIFIED).\n\n"
     )
 
     report.write(

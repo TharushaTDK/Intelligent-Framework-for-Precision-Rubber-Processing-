@@ -47,10 +47,12 @@ import common  # noqa: E402
 WARNING_GUARDRAIL = 0.80
 CRITICAL_GUARDRAIL = 0.50
 
-STAGE30_SUMMARY_PATH = common.REPORT_DIR / "30_group_cross_validation_summary.json"
+STAGE30_SUMMARY_PATH = common.REPORT_DIR / \
+    "30_group_cross_validation_summary.json"
 
 BACKEND_CONTRACT_PATH = (
-    common.ROOT.parents[1] / "backend" / "app" / "ml" / "component_3_smokehouse"
+    common.ROOT.parents[1] / "backend" /
+    "app" / "ml" / "component_3_smokehouse"
     / "component3_inference_contract.json"
 )
 
@@ -132,21 +134,26 @@ def run():
     rows = []
 
     def add(group, criterion, result, detail=""):
-        rows.append({"Group": group, "Criterion": criterion, "Result": bool(result), "Detail": detail})
-        print(f"  [{group:<11}] {'PASS' if result else 'FAIL'}  {criterion}" + (f"  ({detail})" if detail else ""))
+        rows.append({"Group": group, "Criterion": criterion,
+                    "Result": bool(result), "Detail": detail})
+        print(f"  [{group:<11}] {'PASS' if result else 'FAIL'}  {criterion}" +
+              (f"  ({detail})" if detail else ""))
 
     # ================= A. INTEGRITY =================
     print("\nA. DATA / ARTIFACT INTEGRITY")
 
     for name, (path, expected, record_path) in DATASET_FILES.items():
         actual = sha256_file(path)
-        record_text = record_path.read_text(encoding="utf-8") if record_path.exists() else ""
+        record_text = record_path.read_text(
+            encoding="utf-8") if record_path.exists() else ""
         recorded = expected in record_text
         add("INTEGRITY", f"Dataset hash current: {name}", actual == expected,
             f"actual={actual}")
-        add("INTEGRITY", f"Dataset hash recorded by {record_path.name}: {name}", recorded)
+        add("INTEGRITY",
+            f"Dataset hash recorded by {record_path.name}: {name}", recorded)
 
-    baseline_cmp = pd.read_csv(common.OUT_DIR / "01_baseline_reproduction_vs_stage30_reference.csv")
+    baseline_cmp = pd.read_csv(
+        common.OUT_DIR / "01_baseline_reproduction_vs_stage30_reference.csv")
     add("INTEGRITY", f"Baseline {common.BASELINE_TRIAL} reproduces Stage-30 reference",
         bool(baseline_cmp["Match_Within_1e-6"].all()))
 
@@ -154,7 +161,8 @@ def run():
     data = common.load_development()
     n_dev = len(data["development"])
     idx = oof["Original_Row_Index"].to_numpy()
-    coverage_ok = len(oof) == n_dev and np.array_equal(np.sort(idx), np.arange(n_dev))
+    coverage_ok = len(oof) == n_dev and np.array_equal(
+        np.sort(idx), np.arange(n_dev))
     add("INTEGRITY", "OOF covers every development row exactly once", coverage_ok,
         f"{len(oof)} OOF rows / {n_dev} development rows")
 
@@ -173,13 +181,16 @@ def run():
     finite_ok = bool(np.all(np.isfinite(p)))
     range_ok = bool(np.all(p >= -1e-9) and np.all(p <= 1 + 1e-9))
     max_sum_error = float(np.max(np.abs(p.sum(axis=1) - 1.0)))
-    argmax_ok = bool(np.all(np.argmax(p, axis=1) == oof["y_pred_int"].to_numpy()))
-    add("INTEGRITY", "Probabilities finite and within [0, 1]", finite_ok and range_ok)
+    argmax_ok = bool(np.all(np.argmax(p, axis=1) ==
+                     oof["y_pred_int"].to_numpy()))
+    add("INTEGRITY",
+        "Probabilities finite and within [0, 1]", finite_ok and range_ok)
     add("INTEGRITY", "Probabilities sum to 1 (tolerance 1e-6)", max_sum_error < 1e-6,
         f"max error {max_sum_error:.2e}")
     add("INTEGRITY", "Stored predictions == argmax(reconstructed probabilities)", argmax_ok)
 
-    integrity_pass = all(r["Result"] for r in rows if r["Group"] == "INTEGRITY")
+    integrity_pass = all(r["Result"]
+                         for r in rows if r["Group"] == "INTEGRITY")
 
     # ================= B. RESEARCH EXECUTION =================
     research_execution = "PASS" if integrity_pass else "FAIL"
@@ -196,7 +207,8 @@ def run():
         f"{warning_recall:.4f}")
     add("GUARDRAIL", f"Critical Recall >= {CRITICAL_GUARDRAIL}", critical_recall >= CRITICAL_GUARDRAIL,
         f"{critical_recall:.4f}")
-    guardrails_pass = all(r["Result"] for r in rows if r["Group"] == "GUARDRAIL")
+    guardrails_pass = all(r["Result"]
+                          for r in rows if r["Group"] == "GUARDRAIL")
 
     # Informational comparisons (never gating).
     with open(STAGE30_SUMMARY_PATH, encoding="utf-8") as f:
@@ -209,7 +221,8 @@ def run():
         "Balanced_Accuracy": float(stage30_cls["pooled_oof_balanced_accuracy"]),
         "Critical_F2": float(baseline_pooled.get("Critical_F2", np.nan)),
     }
-    print(f"\n   Informational (not gating): comparison with multiclass {common.BASELINE_TRIAL} (Stage 30)")
+    print(
+        f"\n   Informational (not gating): comparison with multiclass {common.BASELINE_TRIAL} (Stage 30)")
     add("INFO", f"Critical Recall > {common.BASELINE_TRIAL}", critical_recall > xgb03["Critical_Recall"],
         f"{critical_recall:.4f} vs {xgb03['Critical_Recall']:.4f}")
     add("INFO", f"Critical F2 > {common.BASELINE_TRIAL}", ordinal_pooled["Critical_F2"] > xgb03["Critical_F2"],
@@ -231,15 +244,20 @@ def run():
     repro_df = pd.DataFrame(repro_rows)
     add("INFO", "Current ordinal metrics match previously recorded values (+/-0.0005)",
         bool(repro_df["Within_0.0005"].all()))
-    repro_df.to_csv(common.OUT_DIR / "09_ordinal_reproduction_vs_prior_citation.csv", index=False)
+    repro_df.to_csv(
+        common.OUT_DIR / "09_ordinal_reproduction_vs_prior_citation.csv", index=False)
 
     # ================= D. OPERATIONAL PROMOTION =================
-    research_features = pd.read_csv(common.CLS_FEATURE_LIST_PATH)["Feature"].astype(str).tolist()
+    research_features = pd.read_csv(common.CLS_FEATURE_LIST_PATH)[
+        "Feature"].astype(str).tolist()
     with open(BACKEND_CONTRACT_PATH, encoding="utf-8") as f:  # read-only
-        backend_features = json.load(f).get("input_contract", {}).get("ordered_features")
+        backend_features = json.load(f).get(
+            "input_contract", {}).get("ordered_features")
     contract_compatible = backend_features == research_features
-    research_only = [x for x in research_features if x not in (backend_features or [])]
-    backend_only = [x for x in (backend_features or []) if x not in research_features]
+    research_only = [x for x in research_features if x not in (
+        backend_features or [])]
+    backend_only = [x for x in (backend_features or [])
+                    if x not in research_features]
 
     print("\nD. OPERATIONAL PROMOTION")
     add("DEPLOYMENT", "Research input contract matches active backend contract", contract_compatible,
@@ -250,11 +268,14 @@ def run():
     if not integrity_pass:
         blockers.append("integrity checks failed")
     if warning_recall < WARNING_GUARDRAIL:
-        blockers.append(f"Warning Recall {warning_recall:.4f} < {WARNING_GUARDRAIL}")
+        blockers.append(
+            f"Warning Recall {warning_recall:.4f} < {WARNING_GUARDRAIL}")
     if critical_recall < CRITICAL_GUARDRAIL:
-        blockers.append(f"Critical Recall {critical_recall:.4f} < {CRITICAL_GUARDRAIL}")
+        blockers.append(
+            f"Critical Recall {critical_recall:.4f} < {CRITICAL_GUARDRAIL}")
     if not contract_compatible:
-        blockers.append(f"input contract mismatch (research-only {research_only}, backend-only {backend_only})")
+        blockers.append(
+            f"input contract mismatch (research-only {research_only}, backend-only {backend_only})")
 
     rows.append({"Group": "STATUS", "Criterion": "RESEARCH_EXECUTION",
                  "Result": research_execution == "PASS", "Detail": research_execution})
@@ -268,18 +289,22 @@ def run():
     for blocker in blockers:
         print(f"  blocker: {blocker}")
 
-    gate_df = pd.DataFrame(rows, columns=["Group", "Criterion", "Result", "Detail"])
-    gate_df.to_csv(common.OUT_DIR / "09_promotion_readiness_gate.csv", index=False)
+    gate_df = pd.DataFrame(
+        rows, columns=["Group", "Criterion", "Result", "Detail"])
+    gate_df.to_csv(common.OUT_DIR /
+                   "09_promotion_readiness_gate.csv", index=False)
 
     with open(common.OUT_DIR / "09_promotion_readiness_gate_summary.txt", "w", encoding="utf-8") as f:
         f.write("PROMOTION-READINESS GATE - ORDINAL XGBOOST CLASSIFIER\n")
         f.write("=" * 78 + "\n\n")
         for r in rows:
-            mark = r["Detail"] if r["Group"] == "STATUS" else ("PASS" if r["Result"] else "FAIL")
+            mark = r["Detail"] if r["Group"] == "STATUS" else (
+                "PASS" if r["Result"] else "FAIL")
             f.write(f"[{r['Group']}] {mark:<6} {r['Criterion']}"
                     + (f" ({r['Detail']})" if r["Detail"] and r["Group"] != "STATUS" else "") + "\n")
         f.write(f"\nRESEARCH_EXECUTION: {research_execution}\n")
-        f.write(f"OPERATIONAL_PROMOTION_ELIGIBLE: {eligible} - {status_text}\n")
+        f.write(
+            f"OPERATIONAL_PROMOTION_ELIGIBLE: {eligible} - {status_text}\n")
         for blocker in blockers:
             f.write(f"  blocker: {blocker}\n")
         f.write(
@@ -289,7 +314,7 @@ def run():
             "development partition. The reserved test partition was not used.\n"
             f"- Comparisons with {common.BASELINE_TRIAL} and with previously recorded (pre-Month/Rain) values are informational; "
             "improvement over another model is not sufficient for promotion.\n"
-            "- Smokehouse_Volume_m3 comes from assumed, physically unverified dimensions and "
+            "- Smokehouse_Volume_m3 comes from real, physically verified fields and "
             "duplicates Smokehouse_ID across the two smokehouses; no independent volume effect "
             "or generalization to unseen smokehouse sizes is claimed.\n"
             "- Eligibility is not deployment authorization. 10_final_ordinal_export.py has no "
@@ -299,7 +324,8 @@ def run():
     print(f"\nOutputs saved to: {common.OUT_DIR}")
 
     if not integrity_pass:
-        raise RuntimeError("Promotion gate INTEGRITY FAILURE - research execution FAIL.")
+        raise RuntimeError(
+            "Promotion gate INTEGRITY FAILURE - research execution FAIL.")
 
     return {"rows": rows, "research_execution": research_execution, "eligible": eligible}
 

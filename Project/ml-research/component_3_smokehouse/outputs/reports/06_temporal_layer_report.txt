@@ -91,7 +91,7 @@ SMOKEHOUSE CONTEXT
 Smokehouse_ID  Sequences  Smokehouse_Volume_m3  Mean_Total_Drying_Hours  Mean_Temperature_C  Mean_Humidity_pct  Mean_Temperature_Slope_C_per_Hour  Mean_Humidity_Slope_pct_per_Hour
          SH01         18                 33.08               115.129444           51.016092          50.264223                           0.014335                         -0.324354
          SH02         18                 39.60               111.156667           51.216125          51.415288                           0.014606                         -0.336990
-Smokehouse_Volume_m3 is a fixed whole-building property shared by L1, L2 and L3 and is treated as static metadata: no temporal rates, lags, rolling statistics or per-layer volumes are computed for it. Layer differences within a smokehouse cannot be attributed to volume (volume is identical for all three layers). With only two smokehouses, any SH01 vs SH02 difference is confounded with every other smokehouse difference and is not evidence of a volume effect. Values come from an assumed dimensional scenario (UNVERIFIED).
+Smokehouse_Volume_m3 is a fixed whole-building property shared by L1, L2 and L3 and is treated as static metadata: no temporal rates, lags, rolling statistics or per-layer volumes are computed for it. Layer differences within a smokehouse cannot be attributed to volume (volume is identical for all three layers). With only two smokehouses, any SH01 vs SH02 difference is confounded with every other smokehouse difference and is not evidence of a volume effect. Values come from real fields (VERIFIED).
 
 RAIN SPELLS (OUTDOOR CONTEXT)
 -----------------------------

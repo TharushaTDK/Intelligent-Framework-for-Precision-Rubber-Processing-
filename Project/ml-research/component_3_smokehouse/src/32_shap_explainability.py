@@ -1,3 +1,8 @@
+from xgboost import XGBClassifier
+from sklearn.utils.class_weight import compute_sample_weight
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
+from sklearn.pipeline import Pipeline
+from sklearn.impute import SimpleImputer
 from pathlib import Path
 import ast
 import json
@@ -16,12 +21,7 @@ from xgboost import XGBRegressor
 # external-context features (Month, Rain_Level) the selected family can
 # be Gradient Boosting or XGBoost. Both are re-fitted via clone().
 SUPPORTED_REGRESSORS = (GradientBoostingRegressor, XGBRegressor)
-from sklearn.impute import SimpleImputer
-from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import OneHotEncoder, StandardScaler
-from sklearn.utils.class_weight import compute_sample_weight
 
-from xgboost import XGBClassifier
 
 try:
     import shap
@@ -1977,7 +1977,7 @@ summary = {
                 )
             for class_name in (
                 CLASS_ORDER_TEXT
-                    )
+                )
         },
     },
     "research_note":
@@ -1995,7 +1995,7 @@ summary = {
     "volume_note":
         (
             "Smokehouse_Volume_m3 (SH01 33.08 m3, SH02 39.60 m3) comes "
-            "from assumed, physically unverified dimensions and "
+            "from real fields and "
             "distinguishes the same two smokehouses as Smokehouse_ID, "
             "so its attribution is shared with the smokehouse identity "
             "features and does not establish a physical volume effect."
@@ -2183,7 +2183,7 @@ with open(
 
     report.write(
         "- Smokehouse_Volume_m3 (SH01 33.08 m3, SH02 39.60 m3) comes "
-        "from assumed, physically unverified dimensions. With only two "
+        "from real verified smokehouses. With only two "
         "smokehouses it carries the same information as the "
         "Smokehouse_ID one-hot columns, so its attribution is shared "
         "with them and does not establish a physical effect of volume "

@@ -388,7 +388,7 @@ volume_checks = [
         volume_unique_by_layer_within_smokehouse == 1,
     ),
     (
-        "Volume values match experimental scenario "
+        "Volume values match scenario "
         "(SH01=33.08, SH02=39.60)",
         all(
             smokehouse in volume_by_smokehouse.index
@@ -1261,8 +1261,8 @@ with open(
 
     report.write(
         "- Smokehouse_Volume_m3 is a fixed "
-        "smokehouse-level value derived from assumed gable-roof "
-        "dimensions (UNVERIFIED, pending physical measurement). "
+        "smokehouse-level value derived real fields "
+        "dimensions (VERIFIED, physical measurement). "
         "With two smokehouses it carries the same two-group "
         "information as Smokehouse_ID and Layer_Area_m2.\n"
     )

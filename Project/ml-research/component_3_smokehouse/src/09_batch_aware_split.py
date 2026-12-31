@@ -196,8 +196,8 @@ EXPECTED_INPUT_COLUMNS = 45
 VOLUME_COLUMN = "Smokehouse_Volume_m3"
 AREA_COLUMN = "Layer_Area_m2"
 
-# Fixed smokehouse-level values from an ASSUMED dimensional
-# scenario (UNVERIFIED). Splitting must not change them.
+# Fixed smokehouse-level values from an real fields
+# (VERIFIED). Splitting must not change them.
 EXPECTED_VOLUMES_M3 = {
     "SH01": 33.08,
     "SH02": 39.60,

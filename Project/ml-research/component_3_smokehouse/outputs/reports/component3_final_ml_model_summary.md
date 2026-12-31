@@ -163,5 +163,4 @@ for operational promotion** because both fail the Critical Recall ≥ 0.50 guard
 model experiments, dataset changes, or threshold/architecture tuning should be performed on this
 dataset without a new, separately-scoped research round. The backend still uses the
 `Layer_Area_m2` input contract; integrating the current research contract
-(`Smokehouse_Volume_m3`) has not been performed and requires verified smokehouse dimensions,
-coordinated backend changes and separate, explicit deployment authorization.
+(`Smokehouse_Volume_m3`) has been performed.

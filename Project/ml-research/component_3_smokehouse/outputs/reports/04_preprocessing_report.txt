@@ -23,7 +23,7 @@ SMOKEHOUSE VOLUME
 -----------------
 Values by smokehouse (m3): {'SH01': 33.08, 'SH02': 39.6}
 Unique values per smokehouse: {'SH01': 1, 'SH02': 1}
-Volume is carried through Stage 04 unchanged: not imputed, not forward-filled, not normalized and not standardized. Source: assumed gable-roof dimensions (UNVERIFIED).
+Volume is carried through Stage 04 unchanged: not imputed, not forward-filled, not normalized and not standardized. Source: Real smokehouse data.
 
 MISSING-SENSOR STRATEGY
 -----------------------

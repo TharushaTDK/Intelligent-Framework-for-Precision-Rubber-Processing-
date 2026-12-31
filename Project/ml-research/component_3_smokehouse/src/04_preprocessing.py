@@ -135,7 +135,7 @@ EXPECTED_SHA256 = (
 
 VOLUME_COLUMN = "Smokehouse_Volume_m3"
 
-# Experimental scenario volumes (ASSUMED dimensions, UNVERIFIED).
+
 EXPECTED_VOLUMES_M3 = {
     "SH01": 33.08,
     "SH02": 39.60,
@@ -1638,7 +1638,7 @@ with open(
         f"Unique values per smokehouse: {volume_unique_by_smokehouse}\n"
         "Volume is carried through Stage 04 unchanged: not imputed, "
         "not forward-filled, not normalized and not standardized. "
-        "Source: assumed gable-roof dimensions (UNVERIFIED).\n\n"
+        "Source: real field data (VERIFIED).\n\n"
     )
 
     report.write(

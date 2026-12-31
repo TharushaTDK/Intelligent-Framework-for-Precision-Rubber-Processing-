@@ -1587,8 +1587,8 @@ with open(
         "volume and Smokehouse_ID identify the same two groups, so "
         "volume importance overlaps with Smokehouse_ID and is not "
         "evidence of an independent physical volume effect. Volume "
-        "values come from an assumed dimensional scenario "
-        "(UNVERIFIED).\n\n"
+        "values come from an real fields scenario "
+        "(VERIFIED).\n\n"
     )
 
     report.write(

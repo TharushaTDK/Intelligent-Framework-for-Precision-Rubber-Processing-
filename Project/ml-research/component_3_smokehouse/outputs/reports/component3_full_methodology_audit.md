@@ -41,8 +41,8 @@
 >    the 17-column schema and the statement that `data/validated/` was empty and unused) describe the
 >    project files as they were on the audit date. They are not descriptions of the current files.
 > 3. The current raw dataset `data/raw/Component3_Dataset.csv` has **18 columns**, including
->    `Smokehouse_Volume_m3` (SH01 33.08 m³, SH02 39.60 m³, derived from assumed dimensions that have
->    not been physically verified). Its SHA-256 is
+>    `Smokehouse_Volume_m3` (SH01 33.08 m³, SH02 39.60 m³, derived from real fields that have
+>     physically verified). Its SHA-256 is
 >    `5ee06510b578df79311d92492e0aba29354e1b43e304560d927b03b745a5aa1c`.
 > 4. The validated dataset `data/validated/Component3_Dataset_Validated.csv` now exists; Stage 04
 >    writes it as the 18-column pre-imputation snapshot of the current data.

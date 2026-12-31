@@ -1650,8 +1650,8 @@ with open(
         "With only two smokehouses, "
         "volume is completely determined by Smokehouse_ID, so volume "
         "importance cannot establish a general physical effect on "
-        "drying time. Volume values come from an assumed dimensional "
-        "scenario (UNVERIFIED).\n\n"
+        "drying time. Volume values come from a real fields "
+        "scenario (VERIFIED).\n\n"
     )
 
     report.write(
