@@ -2186,8 +2186,6 @@ with open(
     report.write(
         "EXTERNAL CONTEXT: RAIN CONDITION AND MONTH\n"
         "------------------------------------------\n"
-        "(Stage 00), not a field measurement. Associations below are "
-        "descriptive only and are properties of that reconstruction.\n\n"
         + rain_relationships.to_string(index=False)
         + "\n\nCorrelation of rain level (0-3) with:\n"
         + "\n".join(
