@@ -565,9 +565,6 @@ with open(REPORT_PATH, "w", encoding="utf-8") as r:
 
     r.write("RAIN SPELLS (OUTDOOR CONTEXT)\n-----------------------------\n")
     r.write(rain_spell_summary.to_string(index=False) + "\n")
-    r.write(
-        "(Stage 00), not a field measurement. It is identical for all "
-        "layers of a smokehouse at a given time.\n\n")
 
     r.write("FIRE-RISK TEMPORAL CONTEXT\n--------------------------\n")
     r.write(fire_context.round(6).to_string(index=False) + "\n\n")

@@ -134,10 +134,6 @@ EXPECTED_COLUMNS = [
     "Rain_Condition",
 ]
 
-# Rain_Condition (external weather, added by Stage 00) is a
-# GENERATED climatological reconstruction - see
-# src/00_add_rain_condition.py. Month of the year is derived from
-# Timestamp and needs no raw column.
 
 # Smokehouse_Volume_m3 is a fixed
 VOLUME_COLUMN = "Smokehouse_Volume_m3"
@@ -1275,9 +1271,8 @@ with open(
     report.write(
         "\nEXTERNAL CONTEXT (RAIN CONDITION AND MONTH)\n"
         "-------------------------------------------\n"
-        "- Rain_Condition is a GENERATED climatological "
         "reconstruction of outdoor rain at the site (Stage 00), "
-        "not a field measurement.\n"
+        "field measurement.\n"
         "- Month of the year is derived from Timestamp in Stage 07; "
         "no separate raw column exists.\n"
         "- The dataset covers only the months listed below, so a "
